@@ -40,10 +40,10 @@
 
 | | |
 |---|---|
-| **Plan** | Multi-stop route (any number of stops). Add, edit, delete, drag to reorder, or insert a stop between two others. Travel mode for every leg: car/cab, bus, train, flight, bike/two-wheeler, walking (+ ferry, metro). Each stop has arrival/departure time, length of stay and notes. Live OpenStreetMap map with each leg drawn in its mode's colour, with real road distance and time. |
+| **Plan** | Multi-stop route (any number of stops). Add, edit, delete, drag to reorder, or insert a stop between two others. Travel mode for every leg: car/cab, bus, train, flight, bike/two-wheeler, walking (+ ferry, metro). Each stop has arrival/departure time, length of stay and notes. Live OpenStreetMap map with each leg drawn in its mode's colour, with real road distance and time. **Suggested times** fill every stop from the travel times, a hint shows when another way to travel is clearly faster, and every leg opens in **Google Maps** for directions. |
 | **Collaborate** | Invite by link, 6-letter code, QR code or WhatsApp. Join with just a name (no account). Join time is recorded. Admin and Member roles. The admin chooses whether anyone with the link can join, joins need approval, or the trip is locked. Real-time sync: every change shows up on everyone's screen within a second. **Group chat** with sections (#general, #payments, #travel, plus your own), **private messages** only the two people can read, replies, photos, polls and pinned notes. Shared packing list and to-dos. Activity feed and a personal inbox. |
 | **Track** | Add an expense in 3 taps. Title, amount, category, date and time, who paid, who it's split between. Equal, exact, shares or percent splits. Fixed / pre-booked costs. Any currency, converted at that day's rate. Type the expense as a sentence, or scan a receipt. Or **post the bill in the chat**: everyone taps **＋ I had this** with what they had, and it becomes an exact-split expense. Comments on any expense. |
-| **Settle** | Running net balance for everyone, plus a **time slider** to see balances at any moment of the trip. **"Why do I owe ₹X?"**: the line-by-line breakdown behind any balance. At the end: total and per-person spend, category chart, day-wise chart, paid vs. consumed, and a **provably minimal** settlement plan. **Pay screen** for each payment (UPI ID, phone if public, open UPI app, QR). The payer taps **I paid** with a note; the receiver confirms with their own note. A read-only summary link for people without the app, and personal **spending insights** across trips. |
+| **Settle** | Running net balance for everyone, plus a **time slider** to see balances at any moment of the trip. **"Why do I owe ₹X?"**: the line-by-line breakdown behind any balance. At the end: total and per-person spend, category chart, day-wise chart, paid vs. consumed, and a **provably minimal** settlement plan. **Pay screen** for each payment (UPI ID, phone if public, open UPI app, QR). The payer taps **I paid** with a note; the receiver confirms with their own note. A read-only summary link for people without the app, personal **spending insights** across trips, and an **AI chat** to ask anything about a trip. **Reminders** reach the payer's inbox. |
 
 ---
 
@@ -190,7 +190,7 @@ All of these work on the deployed site.
 24. **Pay screen.** For each payment: the payee's UPI ID with a copy button, their phone number if they made it public (call, WhatsApp, copy), **Pay ₹X in UPI app** (amount filled in), **Open payments app**, and a QR code to scan from another phone.
 25. **Payment confirmation with notes on both sides.** The payer taps *I paid* and says what it's for; the receiver gets it in their inbox and taps *Received* (or *Didn't get it*) with their own note. Only confirmed payments change balances.
 26. **Phone number privacy.** Each person chooses whether their number is public to the trip or hidden. A hidden number is stored in a private document only its owner can read.
-27. **Reminders.** The person who is owed can send a WhatsApp reminder with the amount, their UPI ID and a link back to the trip.
+27. **Reminders.** The person who is owed taps **Remind**: the payer gets it in their inbox (and a live pop-up or browser notification) until they pay. At most one reminder per person every 6 hours. WhatsApp is offered too, with the amount, UPI ID and a link back to the trip.
 28. **Inbox.** A bell with an unread count: payments to confirm (confirm right there), money sent, received or declined, private messages and replies to you.
 29. **Group chat with sections.** #general, #payments and #travel, plus any section anyone adds with **＋** (e.g. #food-spots). Replies quote the original message. Photos are shrunk in the browser. Admins and authors can pin a message to the top of a section.
 30. **Private messages.** One-to-one chats that **only the two people can read** (enforced by the security rules, not just hidden in the UI). Tap anyone's name in a group chat, or *Reply privately* on their message, to talk to them alone.
@@ -201,12 +201,18 @@ All of these work on the deployed site.
 35. **Add to calendar.** Download the itinerary as an `.ics` file: the whole trip, every stay and every journey with its travel mode.
 36. **Read-only summary link.** An admin can share the trip summary (totals, paid vs. consumed, categories, days, settlement) with people who don't use the app, refresh it, or remove it so the link stops working. It contains no chat, phone numbers or UPI IDs.
 37. **Spending insights.** Across the trips on your device: your total share, what you spend per day, how you compare with your group's average, your category mix, trip by trip, and your payment notes. All calculated by the app. Press **Show insights** and AI adds tips to spend smarter, a recap of your last trip and ideas for where to go next.
+38. **Chat with AI about your trips.** On the insights page (all your trips) and on each trip's Analytics tab. The app packs a compact summary (route and times, people and join dates, expenses, exact balances and the settle-up plan, no phone numbers, UPI IDs or chat messages) plus your last few messages. Ask "who should pay whom and why?", "what should we do in Pushkar?" or anything else. One AI request per question; the chat is kept on your device.
+39. **Guided tour.** The demo opens with a step-by-step tour that highlights the real buttons and explains each part: overview, route, expenses, balances, chat, analytics, people and AI. Go back, **skip a section**, **jump to any section**, or end it; restart any time with **Guide**.
+40. **Rich demo.** One click gives you your own copy of the §9 trip with chat (pinned note, poll, half-claimed bill), a payment waiting for you to confirm, expense comments and a checklist, so every feature has something to show.
+41. **Suggested times and directions.** *Suggest times* fills arrive/leave times for every stop from the leave time plus each leg's travel time (rounded to 15 min), keeping stays you planned; nothing changes until you apply. Each leg shows a faster way to travel when there clearly is one (e.g. *Train ≈ 5 h*), and **Directions** opens Google Maps (Google Flights for flights). *Whole route in Google Maps* opens all stops at once. No API key needed.
+42. **Notifications.** New inbox items (payments to confirm, confirmations, reminders, private messages and replies) pop up while TripSplit is open, and show as browser notifications when it's in a background tab (after you turn them on in the inbox).
 
 ### AI, used carefully
 - **AI never calculates money.** It only proposes form values, which the user reviews before saving. The split, balance and settlement code never calls AI.
 - **Several providers in order:** text uses Groq → Gemini → Mistral → OpenRouter (free) → Cerebras; vision uses Gemini → Mistral. If a provider hits its rate limit, times out or returns bad JSON, the next one is tried, and a rate-limited provider is paused for its `retry-after` time.
 - **Small and cheap:** short prompts, low token limits, JSON mode, replies validated with zod, a per-IP limit, server-side caching, and suggestions saved in Firestore so they're only generated once.
 - **Works without AI:** with no keys set, sentences use the built-in parser, receipts use in-browser OCR, and suggestions show a friendly "try later". The rest of the app is unaffected.
+- **Trip chat is capped:** the trip summary is at most ~6,000 characters (newest expenses kept), only the last 10 messages are sent, replies are limited to 450 tokens, and the AI is told to quote the app's amounts, never recalculate them.
 - **Insights cost one small call, only when asked.** The page sends a summary of about 250 tokens (no names, phone numbers or chats) and allows at most 380 tokens back. The answer is saved on the device and on the server under a hash of the numbers, so pressing the button again without new spending makes **no new request**.
 
 ---
@@ -261,7 +267,7 @@ flowchart LR
   UI --> OSM["OSM tiles · Photon · OSRM"] & FX[Frankfurter] & WX[Open-Meteo]
 ```
 
-**Data model** (`trips/{tripId}/…`): `members` (role, join/leave periods, UPI ID) · `stops` (position, times, notes, `skippedBy`, `version`) · `legs` (`{from}__{to}`, mode, distance, geometry) · `expenses` (amount in minor units, currency, `fxRate`, split type, participants with `explicit` flags, `version`, soft delete) · `settlements` (status, both notes) · `activity` · `joinRequests` · `ai` (cached suggestions) · `channels` (custom chat sections) · `messages` (group or private; text, photo, poll with votes, bill with claims) · `checklist`. `joinCodes/{code}` lets someone look up a trip from its code before they're a member. `publicReports/{id}` holds read-only summaries an admin chose to share. `users/{uid}` is private to its owner (a hidden phone number).
+**Data model** (`trips/{tripId}/…`): `members` (role, join/leave periods, UPI ID) · `stops` (position, times, notes, `skippedBy`, `version`) · `legs` (`{from}__{to}`, mode, distance, geometry) · `expenses` (amount in minor units, currency, `fxRate`, split type, participants with `explicit` flags, `version`, soft delete) · `settlements` (status, both notes) · `activity` · `joinRequests` · `ai` (cached suggestions) · `channels` (custom chat sections) · `messages` (group or private; text, photo, poll with votes, bill with claims) · `checklist` · `reminders` (who owes whom, amount, when). `joinCodes/{code}` lets someone look up a trip from its code before they're a member. `publicReports/{id}` holds read-only summaries an admin chose to share. `users/{uid}` is private to its owner (a hidden phone number).
 
 **Security** ([`firestore.rules`](firestore.rules)):
 - Only members can read a trip.
@@ -272,7 +278,7 @@ flowchart LR
 - A closed trip rejects new or edited expenses.
 - Only the receiver of a payment (or an admin) can confirm it.
 - Private messages can only be read by the two people in them; members may change only their own vote or claim on a message.
-- `users/{uid}` can only be read and written by that user. Read-only report links can be published or removed only by an admin of the trip.
+- `users/{uid}` can only be read and written by that user. Read-only report links can be published or removed only by an admin of the trip. Reminders can only be created as yourself, with a positive whole amount and no extra fields. Demo messages "from" the sample friends can only be written by the admin of a demo trip.
 
 ---
 
@@ -308,8 +314,8 @@ See [`.env.example`](.env.example). No secrets are committed.
 ## Testing
 
 ```bash
-npm test          # 54 unit + property-based tests (money engine, payments, bills, calendar, insights)
-npm run e2e       # Playwright: 8 multi-user tests (needs `npm run dev`)
+npm test          # 63 unit + property-based tests (money engine, payments, bills, calendar, insights, route suggestions, AI trip context)
+npm run e2e       # Playwright: 11 multi-user tests (needs `npm run dev`)
 npm run lint && npm run typecheck && npm run build
 ```
 
@@ -335,6 +341,10 @@ npm run lint && npm run typecheck && npm run build
   - Bill in the chat: two people claim, it becomes an exact-split expense, one pays back and gets the ✓; a poll; an expense comment.
   - Checklist live between users, the `.ics` download, and the read-only link opening for a stranger and dying when removed.
   - Insights with the AI mocked: no request until the button is pressed, no other people's names sent, and no second request for the same data.
+- **End-to-end, round 3** (`tests/e2e/round3.spec.ts`):
+  - Reminder: the receiver taps *Remind*, the payer sees a live pop-up and an inbox item; a second tap is throttled; the reminder clears once the payer pays.
+  - Demo and tour: seeded chat and pending payment; Next, Back, *Skip section*, *Jump to section* and *End tour*; it stays closed after a reload and *Guide* restarts it.
+  - Suggested times applied to every stop, Google Maps links, and the AI trip chat with the AI mocked (checks the trip summary has the exact settle-up amounts and no phone numbers, and that history is sent and kept).
 - **Local testing without touching the live project:** `npm run emulators` (Firebase Auth + Firestore emulators with the real security rules; needs Java) and `npm run dev:emu` (port 3100). Then `E2E_BASE_URL=http://localhost:3100 npm run e2e`.
 - **CI** runs lint, type check, unit tests and a production build on every push.
 
