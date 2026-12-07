@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, ChevronDown, CloudOff, Home, LayoutGrid, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2 } from "lucide-react";
+import { BarChart3, ChevronDown, CloudOff, Home, LayoutGrid, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -216,6 +216,9 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
                 <DropdownMenuItem onClick={() => go("people")}>
                   <Settings /> People & settings {pending > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{pending}</Badge>}
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push("/insights")}>
+                  <Sparkles /> My spending insights
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => router.push("/")}>
                   <LayoutGrid /> All trips
@@ -343,6 +346,9 @@ function TripSwitcher({ trip }: { trip: Trip }) {
         {list.length > 0 && <DropdownMenuSeparator />}
         <DropdownMenuItem onClick={() => router.push("/new")}>
           <Plus /> Plan a new trip
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push("/insights")}>
+          <Sparkles /> My spending insights
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push("/")}>
           <LayoutGrid /> All trips

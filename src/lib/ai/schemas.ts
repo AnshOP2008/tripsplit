@@ -26,3 +26,12 @@ export const SuggestionSchema = z.object({
   alongTheWay: z.array(z.object({ name: z.string().max(80), why: z.string().max(200).catch("") })).max(4).optional().catch(undefined),
 });
 export type Suggestion = z.infer<typeof SuggestionSchema>;
+
+/** Personal spending insights. Words only: every number shown in the app comes from code. */
+export const InsightsSchema = z.object({
+  summary: z.string().max(400).catch(""),
+  spending: z.array(z.string().max(220)).max(4).catch([]),
+  lastTrip: z.string().max(300).catch(""),
+  nextTrips: z.array(z.object({ place: z.string().max(60), why: z.string().max(200).catch("") })).max(3).catch([]),
+});
+export type InsightsAI = z.infer<typeof InsightsSchema>;

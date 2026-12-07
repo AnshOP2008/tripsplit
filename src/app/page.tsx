@@ -217,6 +217,12 @@ export default function Home() {
                 ))}
               </ul>
             )}
+            {recent.length > 0 && (
+              <Link href="/insights" className="mx-(--card-spacing) flex items-center gap-2 rounded-[8px] border-2 border-ink bg-primary/15 px-3 py-2 text-sm font-semibold hover:bg-primary/25">
+                <Sparkles className="size-4 text-primary-text" /> Your spending insights
+                <ArrowRight className="ml-auto size-4" />
+              </Link>
+            )}
           </Card>
         </section>
 

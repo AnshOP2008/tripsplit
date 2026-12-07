@@ -121,3 +121,15 @@ export function totalFromText(text: string): ParsedExpense {
   const title = lines.find((l) => /[a-z]{3,}/i.test(l))?.slice(0, 40);
   return { amount: amount || undefined, title };
 }
+
+export interface InsightsResult {
+  summary: string;
+  spending: string[];
+  lastTrip: string;
+  nextTrips: { place: string; why: string }[];
+}
+
+/** One AI call per click, and only when the numbers changed since the last answer (cached by hash). */
+export async function fetchInsights(hash: string, data: unknown): Promise<{ data: InsightsResult; source: string; cached?: boolean }> {
+  return post("insights", { hash, data });
+}

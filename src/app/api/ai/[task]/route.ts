@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { allow, cached, chatJSON, remember } from "@/lib/ai/providers";
-import { ParsedExpenseSchema, SuggestionSchema } from "@/lib/ai/schemas";
+import { InsightsSchema, ParsedExpenseSchema, SuggestionSchema } from "@/lib/ai/schemas";
 
 /**
  * POST /api/ai/parse    { text, members[], currency, me, today }   → proposed expense fields
  * POST /api/ai/receipt  { image (data URL), currency, today }       → proposed expense fields from a photo
  * POST /api/ai/suggest  { place, next?, mode?, days? }              → places to visit, food, tips, stops along the way
+ * POST /api/ai/insights { hash, data }                              → spending suggestions, last-trip recap, next-trip ideas
  *
  * Keys stay on the server. Responses are suggestions only and are validated with zod.
  */
@@ -20,6 +21,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ task: stri
     if (task === "parse") return NextResponse.json(await parse(body));
     if (task === "receipt") return NextResponse.json(await receipt(body));
     if (task === "suggest") return NextResponse.json(await suggest(body));
+    if (task === "insights") return NextResponse.json(await insights(body));
     return NextResponse.json({ error: "Unknown task" }, { status: 404 });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -90,6 +92,54 @@ async function suggest(body: unknown) {
           'You are a concise travel guide for group trips. Reply ONLY JSON: {"summary":1 sentence,"bestTime":"when to visit / ideal stay","mustSee":[{"name","why"}] (4),"food":[{"name","why"}] (3 local dishes or famous eateries),"tips":[2 short practical tips],"alongTheWay":[{"name","why"}] (up to 2 worthwhile stops between this place and the next one, only if a next place is given)}. Keep each "why" under 15 words.',
       },
       { role: "user", content: `Place: ${i.place}.${i.days ? ` Staying ~${i.days} day(s).` : ""}${i.next ? ` Next stop: ${i.next}${i.mode ? ` by ${i.mode}` : ""}.` : ""}` },
+    ],
+  });
+  const out = { data, source: provider };
+  remember(key, out);
+  return out;
+}
+
+// Small, already-aggregated numbers computed by the app (lib/insights.ts). ~250 tokens in, ≤380 out.
+const InsightsIn = z.object({
+  hash: z.string().max(20),
+  data: z.object({
+    currency: z.string().length(3),
+    avgPerDay: z.number(),
+    vsGroupAverage: z.number(),
+    categoriesPct: z.record(z.string().max(20), z.number()),
+    trips: z
+      .array(
+        z.object({
+          name: z.string().max(40),
+          route: z.string().max(120),
+          days: z.number(),
+          people: z.number(),
+          myShare: z.number(),
+          groupAvgShare: z.number(),
+          topCategory: z.string().max(20).nullable(),
+          biggest: z.string().max(60).nullable(),
+        }),
+      )
+      .max(5),
+    notes: z.array(z.string().max(60)).max(8),
+  }),
+});
+
+async function insights(body: unknown) {
+  const i = InsightsIn.parse(body);
+  const key = `i:${i.hash}`;
+  const hit = cached<{ data: unknown; source: string }>(key);
+  if (hit) return { ...hit, cached: true };
+  const { data, provider } = await chatJSON({
+    maxTokens: 380,
+    validate: (x) => InsightsSchema.parse(x),
+    messages: [
+      {
+        role: "system",
+        content:
+          'You are a friendly travel-budget coach. Use ONLY the numbers given; never invent or recalculate amounts. Reply ONLY JSON: {"summary":"2 short sentences on how this person spends on trips","spending":[up to 3 specific, practical tips to spend less or smarter, citing their category % or vs-group figure],"lastTrip":"1-2 sentences recapping their most recent trip","nextTrips":[3 {"place","why"} ideas for a next trip that fit their style, budget per day and usual group size; why under 18 words]}. vsGroupAverage 1.2 means they consumed 20% more than the average member.',
+      },
+      { role: "user", content: JSON.stringify(i.data) },
     ],
   });
   const out = { data, source: provider };

@@ -245,3 +245,31 @@ test("shared checklist, calendar export and a read-only report link for people w
   await stranger.reload();
   await expect(stranger.getByText("This link doesn't work any more")).toBeVisible();
 });
+
+test("insights: exact numbers from this device's trips; AI only on click, mocked here (no tokens used)", async ({ browser }) => {
+  const aman = await newUser(browser);
+  const riya = await newUser(browser);
+  const { url, code } = await createTrip(aman, "Aman", "Insight Trip");
+  await joinTrip(riya, code, "Riya");
+  await aman.goto(url);
+  await addExpense(aman, { amount: "3000", title: "Beach hut" });
+
+  let calls = 0;
+  await aman.route("**/api/ai/insights", async (route) => {
+    calls++;
+    const body = route.request().postDataJSON();
+    expect(JSON.stringify(body)).not.toContain("Riya"); // no other people's names leave the device
+    await route.fulfill({ json: { source: "mock", data: { summary: "You mostly spend on food.", spending: ["Share platters"], lastTrip: "A short beach trip.", nextTrips: [{ place: "Gokarna", why: "Quiet beaches" }] } } });
+  });
+
+  await aman.goto("/insights");
+  await expect(aman.getByText("Your total share")).toBeVisible();
+  await expect(aman.getByText("₹1,500").first()).toBeVisible(); // his half of ₹3,000
+  expect(calls).toBe(0); // nothing is sent until he asks
+  await aman.getByRole("button", { name: "Show insights" }).click();
+  await expect(aman.getByText("Gokarna")).toBeVisible();
+  await aman.getByRole("button", { name: "Show insights" }).click();
+  await expect(aman.getByText(/no new AI request/)).toBeVisible();
+  expect(calls).toBe(1);
+  await maybeShot(aman, "insights");
+});
