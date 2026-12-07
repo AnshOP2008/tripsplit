@@ -1,9 +1,9 @@
 "use client";
 
-import { collection, doc, limit, onSnapshot, orderBy, query } from "firebase/firestore";
+import { collection, doc, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
 import { firestore } from "@/lib/firebase";
-import type { Activity, Expense, JoinRequest, Leg, Member, Settlement, Stop, Trip } from "@/lib/domain";
+import type { Activity, Channel, Expense, JoinRequest, Leg, Member, Message, Settlement, Stop, Trip } from "@/lib/domain";
 import type { ExpenseInput, MemberInfo, SettlementInput } from "@/lib/money";
 
 export interface TripData {
@@ -16,6 +16,10 @@ export interface TripData {
   settlements: Settlement[];
   activity: Activity[];
   joinRequests: JoinRequest[];
+  /** Custom chat sections. */
+  channels: Channel[];
+  /** Group messages and my private messages, oldest first. */
+  messages: Message[];
   /** "loading" until the trip doc arrives; "denied" if this device is not a member. */
   status: "loading" | "ready" | "denied" | "missing" | "error";
   error: string | null;
@@ -36,6 +40,9 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
   const [settlements, setSettlements] = useState<Settlement[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [groupMsgs, setGroupMsgs] = useState<Message[]>([]);
+  const [dmMsgs, setDmMsgs] = useState<Message[]>([]);
   const [status, setStatus] = useState<TripData["status"]>("loading");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<Record<string, boolean>>({});
@@ -88,6 +95,14 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
     subscribe<Expense>("expenses", setExpenses);
     subscribe<Settlement>("settlements", setSettlements);
     subscribe<Activity>("activity", setActivity, (c) => query(c, orderBy("at", "desc"), limit(100)));
+    // Chat: group messages are readable by every member; private ones only by their two people,
+    // so they're a separate query the security rules can check.
+    const listen = <T,>(set: (rows: T[]) => void, q: ReturnType<typeof query>) =>
+      unsubs.push(onSnapshot(q, (snap) => set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as object) }) as T)), () => set([])));
+    const msgs = collection(db, "trips", tripId, "messages");
+    listen<Channel>(setChannels, query(collection(db, "trips", tripId, "channels")));
+    listen<Message>(setGroupMsgs, query(msgs, where("scope", "==", "group")));
+    listen<Message>(setDmMsgs, query(msgs, where("dmUids", "array-contains", uid)));
     return () => unsubs.forEach((u) => u());
   }, [tripId, uid]);
 
@@ -115,11 +130,13 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
       settlements: [...settlements].sort((a, b) => b.paidAt - a.paidAt),
       activity,
       joinRequests: [...joinRequests].sort((a, b) => a.at - b.at),
+      channels: [...channels].sort((a, b) => a.createdAt - b.createdAt),
+      messages: [...groupMsgs, ...dmMsgs].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id)),
       status,
       error,
       pendingWrites: Object.values(pending).some(Boolean),
     };
-  }, [trip, members, stops, legs, allExpenses, settlements, activity, joinRequests, status, error, pending]);
+  }, [trip, members, stops, legs, allExpenses, settlements, activity, joinRequests, channels, groupMsgs, dmMsgs, status, error, pending]);
 }
 
 /** Adapters from Firestore docs to the pure money engine's inputs. */

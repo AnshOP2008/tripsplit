@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, ChevronDown, CloudOff, Home, LayoutGrid, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2 } from "lucide-react";
+import { BarChart3, ChevronDown, CloudOff, Home, LayoutGrid, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -21,11 +21,12 @@ import { ReportTab } from "./report";
 import { PeopleTab } from "./people";
 import { ExpenseSheet } from "./expense-sheet";
 import { InviteDialog } from "./invite-dialog";
-import { InboxButton, InboxSheet, useInbox } from "./inbox";
+import { InboxButton, InboxSheet, useInbox, type InboxItem } from "./inbox";
+import { ChatTab, conversations, messagesIn, snippet, useUnread } from "./chat";
 import { touchPresence } from "@/lib/db/ops";
 import { useNow } from "@/lib/use-now";
 
-export type TabKey = "overview" | "route" | "expenses" | "balances" | "report" | "people";
+export type TabKey = "overview" | "route" | "expenses" | "balances" | "chat" | "report" | "people";
 
 /** Desktop sidebar order (design 10.1 shell). */
 const NAV: { key: TabKey; label: string; title: string; icon: typeof Home }[] = [
@@ -33,6 +34,7 @@ const NAV: { key: TabKey; label: string; title: string; icon: typeof Home }[] = 
   { key: "route", label: "Route & map", title: "Route planner", icon: RouteIcon },
   { key: "expenses", label: "Expenses", title: "Expenses", icon: Receipt },
   { key: "balances", label: "Balances", title: "Balances", icon: Scale },
+  { key: "chat", label: "Chat", title: "Group chat", icon: MessageCircle },
   { key: "report", label: "Analytics", title: "Trip summary", icon: BarChart3 },
   { key: "people", label: "People & settings", title: "Trip settings", icon: Settings },
 ];
@@ -46,6 +48,7 @@ const DOING: Record<string, string> = {
   balances: "viewing Balances",
   report: "viewing Analytics",
   people: "viewing Settings",
+  chat: "in the chat",
   adding: "adding an expense",
 };
 
@@ -72,7 +75,9 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
   const go = (k: TabKey) => router.replace(`/trip/${trip.id}?tab=${k}`, { scroll: false });
   const goTo = (k: string, extra = "") => router.replace(`/trip/${trip.id}?tab=${k}${extra}`, { scroll: false });
   const [inboxOpen, setInboxOpen] = useState(false);
-  const inbox = useInbox();
+  const unread = useUnread(ctx);
+  const chatUnread = [...unread.counts.values()].reduce((a, b) => a + b, 0);
+  const inbox = useInbox(messageInboxItems(ctx));
 
   // Presence: tell others we're here (and which section we have open) every 45 s while the tab is visible.
   const myId = ctx.me?.id;
@@ -128,6 +133,7 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
             >
               <t.icon className="size-[18px]" /> {t.label}
               {t.key === "people" && pending > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{pending}</Badge>}
+              {t.key === "chat" && chatUnread > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{chatUnread}</Badge>}
             </button>
           ))}
         </nav>
@@ -234,14 +240,16 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
           {tab === "balances" && <BalancesTab />}
           {tab === "report" && <ReportTab />}
           {tab === "people" && <PeopleTab />}
+          {tab === "chat" && <ChatTab />}
         </main>
       </div>
 
       {/* ---------------- mobile tab bar: Trip / Route / + / Expenses / Balances ---------------- */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-card pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Trip sections">
-        <div className="grid h-16 grid-cols-5 items-center">
+        <div className="grid h-16 grid-cols-6 items-center">
           <TabBtn k="overview" label="Trip" icon={Home} tab={tab} go={go} />
           <TabBtn k="route" label="Route" icon={RouteIcon} tab={tab} go={go} />
+          <TabBtn k="chat" label="Chat" icon={MessageCircle} tab={tab} go={go} badge={chatUnread} />
           <div className="grid place-items-center">
             {!ctx.closed ? (
               <button
@@ -275,12 +283,13 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
   );
 }
 
-function TabBtn({ k, label, icon: Icon, tab, go }: { k: TabKey; label: string; icon: typeof Home; tab: TabKey; go: (k: TabKey) => void }) {
+function TabBtn({ k, label, icon: Icon, tab, go, badge }: { k: TabKey; label: string; icon: typeof Home; tab: TabKey; go: (k: TabKey) => void; badge?: number }) {
   const active = tab === k;
   return (
-    <button onClick={() => go(k)} aria-current={active ? "page" : undefined} className="flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold">
-      <span className={cn("grid h-7 w-11 place-items-center rounded-full transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
+    <button onClick={() => go(k)} aria-current={active ? "page" : undefined} aria-label={badge ? `${label}, ${badge} unread` : undefined} className="flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold">
+      <span className={cn("relative grid h-7 w-11 place-items-center rounded-full transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
         <Icon className="size-[18px]" />
+        {!!badge && <span className="absolute -top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[9px] font-bold text-accent-foreground tabular">{badge > 9 ? "9+" : badge}</span>}
       </span>
       <span className={active ? "text-foreground" : "text-muted-foreground"}>{label}</span>
     </button>
@@ -341,4 +350,21 @@ function TripSwitcher({ trip }: { trip: Trip }) {
       </DropdownMenuContent>
     </DropdownMenu>
   );
+}
+
+/** Private messages to me and replies to my messages, for the inbox. */
+function messageInboxItems(ctx: ReturnType<typeof useTripCtx>): InboxItem[] {
+  const me = ctx.me?.id;
+  if (!me) return [];
+  const out: InboxItem[] = [];
+  const { sections, dms } = conversations(ctx);
+  for (const c of dms)
+    for (const m of messagesIn(ctx, c).filter((x) => x.authorId !== me && !x.deleted).slice(-5))
+      out.push({ id: `m-${m.id}`, at: m.at, kind: "message", title: <><b>{m.authorName}</b> sent you a private message</>, note: snippet(m), go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` } });
+  const byId = new Map(ctx.messages.map((m) => [m.id, m]));
+  for (const c of sections)
+    for (const m of messagesIn(ctx, c))
+      if (m.authorId !== me && m.replyTo && byId.get(m.replyTo.id)?.authorId === me && !m.deleted)
+        out.push({ id: `m-${m.id}`, at: m.at, kind: "message", title: <><b>{m.authorName}</b> replied to you in #{c.label}</>, note: snippet(m), go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` } });
+  return out;
 }

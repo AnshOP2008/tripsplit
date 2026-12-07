@@ -153,3 +153,73 @@ export interface Activity {
 }
 
 export const MEMBER_COLORS = ["#6366F1", "#EC4899", "#F59E0B", "#10B981", "#0EA5E9", "#8B5CF6", "#EF4444", "#14B8A6", "#F97316", "#84CC16"];
+
+// ---------------------------------------------------------------- chat
+
+/** Built-in chat sections. Custom ones are docs in `channels`. */
+export const BUILTIN_SECTIONS = [
+  { id: "general", name: "general", emoji: "💬", hint: "Anything for the whole group" },
+  { id: "payments", name: "payments", emoji: "💸", hint: "Bills, who had what, paying back" },
+  { id: "travel", name: "travel", emoji: "🧭", hint: "Plans, timings, polls on where to go" },
+] as const;
+
+export interface Channel {
+  id: string;
+  name: string;
+  emoji: string;
+  createdBy: string;
+  createdAt: number;
+}
+
+export interface PollOption {
+  id: string;
+  text: string;
+}
+
+/** A bill posted in the chat: people claim what they had, then it becomes an exact-split expense. */
+export interface Bill {
+  title: string;
+  /** Minor units, trip base currency. */
+  total: number;
+  paidBy: string; // member id
+  spentAt: number;
+  category: Category;
+  /** Set once it has been added as an expense. */
+  expenseId?: string | null;
+  /** How any unclaimed remainder was handled when it became an expense. */
+  remainder?: "payer" | "equal" | null;
+}
+
+export interface Claim {
+  /** Minor units, base currency. */
+  amount: number;
+  items?: string;
+  at: number;
+}
+
+export interface Message {
+  id: string;
+  /** "group": everyone in the trip can read it. "dm": only the two people in `dmUids`. */
+  scope: "group" | "dm";
+  /** Group only: section id ("general", a custom channel id, or `exp:{expenseId}` for expense comments). */
+  section?: string | null;
+  /** DM only: the two uids, sorted. */
+  dmUids?: string[] | null;
+  authorUid: string;
+  authorId: string; // member id
+  authorName: string;
+  at: number;
+  kind: "text" | "image" | "poll" | "bill";
+  text?: string;
+  /** Small JPEG data URL (compressed in the browser). */
+  image?: string | null;
+  replyTo?: { id: string; authorName: string; snippet: string; scope?: "group" | "dm" } | null;
+  poll?: { question: string; options: PollOption[] } | null;
+  /** member uid → option id. */
+  votes?: Record<string, string>;
+  bill?: Bill | null;
+  /** member uid → what they had. */
+  claims?: Record<string, Claim>;
+  pinned?: boolean;
+  deleted?: boolean;
+}
