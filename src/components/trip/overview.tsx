@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { ArrowRight, ChevronRight, Clock, Crown, History, MapPin, Plus, Radio, Receipt, Sparkles, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -255,6 +256,7 @@ export function Overview({ onAdd, go, onInvite, others }: { onAdd: () => void; g
         <div className="space-y-3.5">
           {hero}
           {stats}
+          <AiCard go={go} />
           <div className="lg:hidden">{nextLegCard}</div>
           {routeStrip}
           {members}
@@ -319,3 +321,24 @@ export function ActivityFeed() {
   );
 }
 
+
+/** Where the AI features live, so they're easy to find. AI only runs when you click; it never does the maths. */
+function AiCard({ go }: { go: (k: TabKey) => void }) {
+  return (
+    <Card className="gap-2 p-4" data-tour="ai">
+      <p className="flex items-center gap-2 font-heading text-[15px] font-bold">
+        <Sparkles className="size-4 text-primary-text" /> AI help
+      </p>
+      <p className="text-xs text-muted-foreground">Ideas for places and food at each stop, spending insights across your trips, and a chat to ask anything about them.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={() => go("route")}>
+          <MapPin /> Ideas for a stop
+        </Button>
+        <Button size="sm" nativeButton={false} render={<Link href="/insights" />}>
+          <Sparkles /> Insights & AI chat
+        </Button>
+      </div>
+      <p className="text-[11px] text-muted-foreground">Tip: on the Route tab, tap Edit on any stop to see AI suggestions for it.</p>
+    </Card>
+  );
+}
