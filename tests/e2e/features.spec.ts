@@ -202,3 +202,46 @@ test("chat bill: post receipt → people claim what they had → exact-split exp
   await riya.goto(`${url}?tab=expenses`);
   await expect(riya.getByLabel("1 comment")).toBeVisible();
 });
+
+test("shared checklist, calendar export and a read-only report link for people without the app", async ({ browser }) => {
+  const aman = await newUser(browser);
+  const riya = await newUser(browser);
+  const { url, code } = await createTrip(aman, "Aman", "List Trip");
+  await joinTrip(riya, code, "Riya");
+
+  // Checklist: Aman adds a packing item for Riya; she ticks it; Aman sees it done.
+  await aman.goto(url);
+  await aman.getByLabel("Add to packing").fill("Power bank");
+  await aman.getByLabel("Assign to").selectOption({ label: "Riya" });
+  await aman.getByRole("button", { name: "Add item" }).click();
+  await riya.goto(url);
+  await riya.getByLabel("Tick Power bank").click();
+  await expect(riya.getByLabel("Untick Power bank")).toBeChecked();
+  await expect(aman.getByLabel("Untick Power bank")).toBeChecked();
+  await expect(aman.getByText("1 of 1 done")).toBeVisible();
+  await maybeShot(aman, "checklist");
+
+  // Calendar export downloads a valid .ics with the trip in it.
+  await aman.goto(`${url}?tab=route`);
+  const [download] = await Promise.all([aman.waitForEvent("download"), aman.getByRole("button", { name: "Add to calendar" }).click()]);
+  expect(download.suggestedFilename()).toBe("List-Trip.ics");
+  const ics = (await (await download.createReadStream()).toArray()).join("");
+  expect(ics).toContain("BEGIN:VCALENDAR");
+  expect(ics).toContain("SUMMARY:🧳 List Trip");
+
+  // Read-only link: anyone can open it without joining; removing it kills it.
+  await addExpense(aman, { amount: "900", title: "Ferry tickets" });
+  await aman.goto(`${url}?tab=report`);
+  await aman.getByRole("button", { name: "Read-only link" }).click();
+  const link = await aman.getByRole("button", { name: "Open link" }).getAttribute("href");
+  expect(link).toMatch(/\/r\/[\w-]{16}$/);
+  const stranger = await newUser(browser);
+  await stranger.goto(link!);
+  await expect(stranger.getByText("Read-only summary shared by Aman")).toBeVisible();
+  await expect(stranger.getByText("₹900").first()).toBeVisible();
+  await expect(stranger.getByText(/Riya/).first()).toBeVisible();
+  await maybeShot(stranger, "public-report");
+  await aman.getByRole("button", { name: "Remove link" }).click();
+  await stranger.reload();
+  await expect(stranger.getByText("This link doesn't work any more")).toBeVisible();
+});

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronDown, ChevronUp, Clock, GripVertical, MapPin, Pencil, Plus, Route as RouteIcon, Trash2, UserX } from "lucide-react";
+import { CalendarPlus, ChevronDown, ChevronUp, Clock, GripVertical, MapPin, Pencil, Plus, Route as RouteIcon, Trash2, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,6 +15,7 @@ import { MODE_META, tint } from "@/lib/labels";
 import { ConflictError, deleteStop, moveStop, setLeg } from "@/lib/db/ops";
 import { formatDistance, formatDuration, routeBetween } from "@/lib/geo";
 import { formatDateTime } from "@/lib/time";
+import { buildIcs } from "@/lib/ics";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 import { useNow } from "@/lib/use-now";
@@ -64,6 +65,17 @@ export function RoutePlanner() {
     }
   }
 
+  function exportCalendar() {
+    const ics = buildIcs(trip, stops, legs);
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${trip.name.replace(/[^\w-]+/g, "-")}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success("Calendar file downloaded. Open it to add the stops and journeys to your calendar.");
+  }
+
   const totalDist = stops.slice(0, -1).reduce((s, a, i) => s + (legFor(a, stops[i + 1])?.distanceM ?? 0), 0);
   const totalTime = stops.slice(0, -1).reduce((s, a, i) => s + (legFor(a, stops[i + 1])?.durationS ?? 0), 0);
   const usedModes = [...new Set(stops.slice(0, -1).map((a, i) => legFor(a, stops[i + 1])?.mode ?? "car"))];
@@ -77,6 +89,9 @@ export function RoutePlanner() {
           <Badge variant="secondary" className="h-7 px-2.5 text-[13px]">
             <RouteIcon /> {stops.length} stops
           </Badge>
+          <Button size="sm" variant="outline" className="ml-auto" onClick={exportCalendar}>
+            <CalendarPlus /> Add to calendar
+          </Button>
         </div>
         <p className="text-xs text-muted-foreground">Drag the handle (or use the arrows) to reorder. Tap a travel chip to change how you get there. Everyone sees changes instantly.</p>
 

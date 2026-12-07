@@ -23,6 +23,15 @@ service cloud.firestore {
       allow read, write: if signedIn() && userId == uid();
     }
 
+    // Read-only report snapshots an admin chose to share by link. Anyone with the link can read;
+    // only an admin of that trip can publish, refresh or remove it.
+    match /publicReports/{reportId} {
+      allow read: if true;
+      allow create: if signedIn() && isAdmin(request.resource.data.tripId);
+      allow update: if signedIn() && isAdmin(resource.data.tripId) && request.resource.data.tripId == resource.data.tripId;
+      allow delete: if signedIn() && isAdmin(resource.data.tripId);
+    }
+
     // Join codes: public lookup of the minimum needed to show the join page.
     match /joinCodes/{code} {
       allow read: if signedIn();
@@ -145,6 +154,15 @@ service cloud.firestore {
           || (isAdmin(tripId) && resource.data.scope == 'group' && onlyChanges(['pinned', 'deleted', 'bill']))
           || (resource.data.kind == 'bill' && resource.data.bill.paidBy == uid() && onlyChanges(['bill']))
         );
+      }
+
+      // Shared packing list / to-dos: any member can add, tick, assign or remove.
+      match /checklist/{itemId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId) && request.resource.data.createdBy == uid()
+          && request.resource.data.text is string && request.resource.data.text.size() <= 120;
+        allow update: if isMember(tripId) && onlyChanges(['done', 'doneBy', 'assignee', 'text']);
+        allow delete: if isMember(tripId);
       }
 
       match /ai/{docId} {

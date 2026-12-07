@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarChart3, Copy, Download, Flag, Lock, Printer, Sparkles, Trophy } from "lucide-react";
+import { BarChart3, Copy, Download, Flag, Link2, Lock, Printer, Sparkles, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,6 +13,7 @@ import { CATEGORY_META } from "@/lib/labels";
 import type { Category } from "@/lib/domain";
 import { closeTrip } from "@/lib/db/ops";
 import { downloadCsv, settlementText } from "@/lib/export";
+import { publishReport, unpublishReport } from "@/lib/db/public-report";
 import { useTripCtx } from "./context";
 import { SettlePlan } from "./balances";
 
@@ -296,6 +297,7 @@ export function ReportTab() {
         <Button variant="outline" onClick={() => window.print()}>
           <Printer /> Print / save as PDF
         </Button>
+        {ctx.isAdmin && <PublicLink report={report} />}
       </div>
 
       <Dialog open={confirm} onOpenChange={setConfirm}>
@@ -330,4 +332,53 @@ export function ReportTab() {
 
 function dayNum(day: string, start: string) {
   return Math.round((Date.parse(day) - Date.parse(start)) / 86_400_000) + 1;
+}
+
+/** Admin publishes a read-only snapshot of this summary at /r/{id} for people without the app. */
+function PublicLink({ report }: { report: TripReport }) {
+  const ctx = useTripCtx();
+  const trip = ctx.trip!;
+  const [busy, setBusy] = useState(false);
+  const url = trip.publicReportId && typeof window !== "undefined" ? `${window.location.origin}/r/${trip.publicReportId}` : null;
+  const publish = async () => {
+    setBusy(true);
+    try {
+      const id = await publishReport(trip, {
+        tripName: trip.name,
+        emoji: trip.coverEmoji ?? "🧳",
+        startDate: trip.startDate,
+        endDate: trip.endDate,
+        route: ctx.stops.map((s) => s.name),
+        currency: ctx.currency,
+        closed: ctx.closed,
+        members: ctx.members.map((m) => ({ id: m.id, name: m.name, color: m.color })),
+        report: JSON.parse(JSON.stringify(report)),
+        publishedBy: ctx.actor.name,
+      });
+      const link = `${window.location.origin}/r/${id}`;
+      await navigator.clipboard.writeText(link).catch(() => {});
+      toast.success(trip.publicReportId ? "Read-only link updated with the latest numbers (copied)" : "Read-only link created and copied");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Button variant="outline" onClick={publish} disabled={busy}>
+        <Link2 /> {url ? "Update read-only link" : "Read-only link"}
+      </Button>
+      {url && (
+        <>
+          <Button variant="ghost" nativeButton={false} render={<a href={url} target="_blank" rel="noreferrer" />}>
+            Open link
+          </Button>
+          <Button variant="ghost" onClick={() => unpublishReport(trip).then(() => toast.success("Link removed. It no longer opens."), (e) => toast.error(String(e?.message ?? e)))}>
+            Remove link
+          </Button>
+        </>
+      )}
+    </>
+  );
 }

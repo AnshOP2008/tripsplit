@@ -13,6 +13,7 @@ import type { Member, Trip } from "@/lib/domain";
 import { formatDateTime, timeAgo, tripDayNumber } from "@/lib/time";
 import { formatDistance, formatDuration } from "@/lib/geo";
 import { useTripCtx } from "./context";
+import { Checklist } from "./checklist";
 import { useNow } from "@/lib/use-now";
 import { presenceText, type TabKey } from "./shell";
 
@@ -257,6 +258,7 @@ export function Overview({ onAdd, go, onInvite, others }: { onAdd: () => void; g
           <div className="lg:hidden">{nextLegCard}</div>
           {routeStrip}
           {members}
+          <Checklist />
         </div>
         <div className="space-y-3.5">
           <div className="hidden lg:block">{nextLegCard}</div>

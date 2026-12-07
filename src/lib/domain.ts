@@ -26,6 +26,8 @@ export interface Trip {
   budget?: number | null; // minor units, base currency
   coverEmoji?: string;
   isDemo?: boolean;
+  /** Read-only public report link (`/r/{id}`), if an admin published one. */
+  publicReportId?: string | null;
 }
 
 export interface Member {
@@ -222,4 +224,17 @@ export interface Message {
   claims?: Record<string, Claim>;
   pinned?: boolean;
   deleted?: boolean;
+}
+
+// ---------------------------------------------------------------- checklist
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  kind: "packing" | "todo";
+  done: boolean;
+  doneBy?: string | null; // member id
+  assignee?: string | null; // member id
+  createdBy: string; // uid
+  createdAt: number;
 }
