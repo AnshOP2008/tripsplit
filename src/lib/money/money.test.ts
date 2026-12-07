@@ -219,7 +219,7 @@ describe("debt simplification", () => {
   it("property: transfers settle everyone exactly, with at most n−1 payments, never paying yourself", () => {
     fc.assert(
       fc.property(fc.array(fc.integer({ min: -1e6, max: 1e6 }), { minLength: 1, maxLength: 12 }), (vals) => {
-        const all = [...vals, -vals.reduce((a, b) => a + b, 0)];
+        const all = [...vals, 0 - vals.reduce((a, b) => a + b, 0)]; // 0 - x, not -x: avoids JavaScript's -0
         const nets = new Map(all.map((v, i) => [`m${String(i).padStart(2, "0")}`, v]));
         const transfers = simplifyDebts(nets);
         const after = new Map(nets);
@@ -229,7 +229,7 @@ describe("debt simplification", () => {
           after.set(t.from, after.get(t.from)! + t.amount);
           after.set(t.to, after.get(t.to)! - t.amount);
         }
-        for (const v of after.values()) expect(v).toBe(0);
+        for (const v of after.values()) expect(v + 0).toBe(0); // +0 normalises -0
         const nonZero = all.filter((v) => v !== 0).length;
         expect(transfers.length).toBeLessThanOrEqual(Math.max(0, nonZero - 1));
         expect(transfers.length).toBeLessThanOrEqual(naiveTransferCount(nets));
