@@ -1,0 +1,123 @@
+"use client";
+
+import type { Category } from "@/lib/domain";
+
+export interface ParsedExpense {
+  title?: string;
+  amount?: number;
+  currency?: string;
+  category?: string;
+  paidBy?: string;
+  splitWith?: string[];
+  date?: string;
+  notes?: string;
+}
+
+const today = () => new Date().toLocaleDateString("en-CA");
+
+const CATEGORY_WORDS: [Category, RegExp][] = [
+  ["stay", /\b(hotel|hostel|stay|room|airbnb|homestay|resort|lodge|booking)\b/i],
+  ["food", /\b(dinner|lunch|breakfast|food|snacks?|cafe|coffee|tea|chai|drinks?|restaurant|meal|thali|dhaba|pizza|biryani)\b/i],
+  ["transport", /\b(cab|taxi|uber|ola|auto|bus|train|flight|fuel|petrol|diesel|toll|parking|scooter|bike|rental|metro|ferry|ticket to)\b/i],
+  ["activities", /\b(entry|tickets?|museum|fort|tour|safari|boat|activity|show|guide|park)\b/i],
+  ["shopping", /\b(shopping|souvenirs?|market|clothes|gift)\b/i],
+];
+
+/**
+ * Rule-based parser, tried BEFORE calling any AI so common phrasings cost no API quota:
+ *   "Riya paid 2400 for dinner, split all"   "I paid ₹1200 scooter split between me, Karan and Neha"
+ */
+export function ruleParse(text: string, members: string[], me: string): ParsedExpense | null {
+  const t = text.trim();
+  const amt = t.match(/(?:₹|rs\.?|inr|\$|usd|€|eur)?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:k\b)?/i);
+  if (!amt) return null;
+  let amount = Number(amt[1].replace(/,/g, ""));
+  if (/\d\s*k\b/i.test(amt[0])) amount *= 1000;
+  if (!(amount > 0)) return null;
+  const out: ParsedExpense = { amount };
+  if (/\$|usd/i.test(amt[0])) out.currency = "USD";
+  if (/€|eur/i.test(amt[0])) out.currency = "EUR";
+
+  const lower = t.toLowerCase();
+  const findName = (s: string) => members.find((m) => s.includes(m.toLowerCase()));
+  const payer = t.match(/^(\w+)\s+(?:paid|spent|bought|gave)/i);
+  if (payer) {
+    const w = payer[1].toLowerCase();
+    out.paidBy = w === "i" || w === "me" ? "me" : (findName(w) ?? undefined);
+  }
+  const forMatch = t.match(/\bfor\s+(?:the\s+)?([a-z][\w\s'-]{1,40}?)(?:[,.]|\s+split|\s+between|\s+among|\s+with|$)/i);
+  if (forMatch) out.title = capitalise(forMatch[1].trim());
+  const split = lower.match(/(?:split|between|among|with)\s+(.+)$/);
+  if (split) {
+    if (/\b(all|everyone|everybody|group)\b/.test(split[1])) out.splitWith = ["all"];
+    else {
+      const names = members.filter((m) => split[1].includes(m.toLowerCase()));
+      if (/\b(me|myself|i)\b/.test(split[1]) && me) names.push(me);
+      if (names.length) out.splitWith = [...new Set(names)];
+    }
+  }
+  for (const [c, re] of CATEGORY_WORDS) if (re.test(t)) { out.category = c; break; }
+  if (!out.title && out.category) out.title = capitalise(t.match(CATEGORY_WORDS.find(([c]) => c === out.category)![1])![0]);
+  if (/\byesterday\b/i.test(t)) out.date = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
+  // Confident enough to skip AI only if we got an amount and a title.
+  return out.title ? out : null;
+}
+
+function capitalise(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+async function post<T>(task: string, body: unknown): Promise<T> {
+  const r = await fetch(`/api/ai/${task}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `AI request failed (${r.status})`);
+  return j as T;
+}
+
+export async function parseExpenseText(text: string, members: string[], currency: string, me: string): Promise<{ data: ParsedExpense; source: string }> {
+  const local = ruleParse(text, members, me);
+  if (local) return { data: local, source: "rules" };
+  try {
+    return await post("parse", { text, members, currency, me, today: today() });
+  } catch (e) {
+    // Last resort: at least take the amount.
+    const n = text.match(/\d[\d,]*(?:\.\d+)?/);
+    if (n) return { data: { amount: Number(n[0].replace(/,/g, "")), title: text.replace(n[0], "").trim().slice(0, 40) || undefined }, source: "rules" };
+    throw e;
+  }
+}
+
+/** Downscale to keep uploads small and fast (also saves AI tokens). */
+async function toDataUrl(file: File, max = 1280): Promise<string> {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.8);
+}
+
+export async function scanReceipt(file: File, currency: string): Promise<{ data: ParsedExpense; source: string }> {
+  const image = await toDataUrl(file);
+  try {
+    return await post("receipt", { image, currency, today: today() });
+  } catch {
+    // Offline / AI unavailable: read the text on the device with Tesseract and pick the total.
+    const { recognize } = await import("tesseract.js");
+    const { data } = await recognize(image, "eng");
+    const parsed = totalFromText(data.text);
+    if (!parsed.amount) throw new Error("Couldn't find a total on the receipt");
+    return { data: parsed, source: "ocr" };
+  }
+}
+
+/** Find the grand total in OCR text: prefer lines with "total", else the largest amount. */
+export function totalFromText(text: string): ParsedExpense {
+  const lines = text.split(/\n/).map((l) => l.trim()).filter(Boolean);
+  const num = (l: string) => [...l.matchAll(/(\d[\d,]*\.\d{2}|\d[\d,]{2,})/g)].map((m) => Number(m[1].replace(/,/g, ""))).filter((n) => n > 0 && n < 1e7);
+  const totalLine = [...lines].reverse().find((l) => /grand\s*total|total|amount\s*due|net\s*payable/i.test(l) && num(l).length);
+  const amount = totalLine ? Math.max(...num(totalLine)) : Math.max(0, ...lines.flatMap(num));
+  const title = lines.find((l) => /[a-z]{3,}/i.test(l))?.slice(0, 40);
+  return { amount: amount || undefined, title };
+}

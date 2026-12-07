@@ -1,0 +1,62 @@
+"use client";
+
+import type { TripCtx } from "@/components/trip/context";
+import { baseAmount, buildReport, computeBaseShares, formatMoney } from "@/lib/money";
+import { formatDateTime } from "@/lib/time";
+
+function save(name: string, content: string, type: string) {
+  const blob = new Blob([content], { type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+const csvCell = (v: unknown) => {
+  const s = String(v ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** One row per expense with every member's share, in base currency. Opens in Excel / Sheets. */
+export function downloadCsv(ctx: TripCtx) {
+  const t = ctx.trip!;
+  const header = ["Date", "Title", "Category", "Paid by", "Amount", "Currency", "Amount (" + t.baseCurrency + ")", "Split", ...ctx.members.map((m) => `${m.name} share`)];
+  const rows = ctx.expenses
+    .slice()
+    .sort((a, b) => a.spentAt - b.spentAt)
+    .map((e) => {
+      const shares = computeBaseShares(ctx.inputs.find((x) => x.id === e.id)!, ctx.infos);
+      return [
+        formatDateTime(e.spentAt, t.timeZone, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+        e.title,
+        e.category,
+        ctx.memberById.get(e.paidBy)?.name ?? "",
+        e.amount / 100,
+        e.currency,
+        baseAmount(e) / 100,
+        e.splitType,
+        ...ctx.members.map((m) => (shares.get(m.id) ?? 0) / 100),
+      ];
+    });
+  save(`${t.name.replace(/\W+/g, "-")}-expenses.csv`, [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
+}
+
+/** Plain-text summary for WhatsApp / chat. */
+export function settlementText(ctx: TripCtx): string {
+  const t = ctx.trip!;
+  const r = buildReport(ctx.infos, ctx.inputs, ctx.settleInputs, t.timeZone);
+  const name = (id: string) => ctx.memberById.get(id)?.name ?? "?";
+  const lines = [
+    `🧾 ${t.name}: settlement`,
+    `Total spent: ${formatMoney(r.total, t.baseCurrency)} across ${r.expenseCount} expenses`,
+    "",
+    ...r.perPerson.map((p) => `• ${name(p.memberId)}: paid ${formatMoney(p.paid, t.baseCurrency)}, share ${formatMoney(p.consumed, t.baseCurrency)}`),
+    "",
+    r.transfers.length ? "To settle up:" : "Everyone is settled up 🎉",
+    ...r.transfers.map((x) => `➡️ ${name(x.from)} pays ${name(x.to)} ${formatMoney(x.amount, t.baseCurrency)}`),
+    "",
+    "Made with TripSplit",
+  ];
+  return lines.join("\n");
+}

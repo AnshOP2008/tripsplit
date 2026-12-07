@@ -76,7 +76,7 @@ export interface NewTrip {
 }
 
 /** Creates the trip, the creator as Admin, the join code and the first two stops (origin → destination). */
-export async function createTrip(actor: Actor, input: NewTrip, opts: { isDemo?: boolean; joinedAt?: number } = {}): Promise<string> {
+export async function createTrip(actor: Actor, input: NewTrip, opts: { isDemo?: boolean; joinedAt?: number; skipStops?: boolean } = {}): Promise<string> {
   const db = firestore();
   const tripId = nanoid(12);
   const joinCode = makeCode();
@@ -114,6 +114,10 @@ export async function createTrip(actor: Actor, input: NewTrip, opts: { isDemo?: 
     createdAt: now,
   };
   batch.set(subDoc(tripId, "members", actor.uid), member);
+  if (opts.skipStops) {
+    await batch.commit();
+    return tripId;
+  }
   const p1 = generateKeyBetween(null, null);
   const p2 = generateKeyBetween(p1, null);
   const s1 = nanoid(10);

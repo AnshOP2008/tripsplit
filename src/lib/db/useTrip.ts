@@ -75,7 +75,7 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
           q ? q(c) : c,
           { includeMetadataChanges: true },
           (snap) => {
-            set(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T));
+            set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as object) }) as T));
             mark(name)(snap.metadata.hasPendingWrites);
           },
           onErr,

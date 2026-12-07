@@ -74,7 +74,7 @@ export function buildReport(
  * Returns the existing expense it most likely duplicates.
  */
 export function findDuplicate<T extends Pick<ExpenseInput, "id" | "amount" | "currency" | "paidBy" | "spentAt" | "title">>(
-  candidate: Omit<T, "id"> & { id?: string },
+  candidate: Pick<T, "amount" | "currency" | "paidBy" | "spentAt"> & { id?: string; title?: string },
   existing: T[],
 ): T | null {
   const WINDOW = 12 * 3600_000;

@@ -46,3 +46,6 @@ next-env.d.ts
 DESIGN_SESSION_PROMPT.md
 *.pdf
 .firebase/
+
+.vercel
+.env*

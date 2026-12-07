@@ -1,0 +1,98 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { allow, cached, chatJSON, remember } from "@/lib/ai/providers";
+import { ParsedExpenseSchema, SuggestionSchema } from "@/lib/ai/schemas";
+
+/**
+ * POST /api/ai/parse    { text, members[], currency, me, today }   → proposed expense fields
+ * POST /api/ai/receipt  { image (data URL), currency, today }       → proposed expense fields from a photo
+ * POST /api/ai/suggest  { place, next?, mode?, days? }              → places to visit, food, tips, stops along the way
+ *
+ * Keys stay on the server. Responses are suggestions only and are validated with zod.
+ */
+export async function POST(req: NextRequest, ctx: { params: Promise<{ task: string }> }) {
+  const { task } = await ctx.params;
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!allow(ip)) return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
+
+  try {
+    const body = await req.json();
+    if (task === "parse") return NextResponse.json(await parse(body));
+    if (task === "receipt") return NextResponse.json(await receipt(body));
+    if (task === "suggest") return NextResponse.json(await suggest(body));
+    return NextResponse.json({ error: "Unknown task" }, { status: 404 });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    // Don't leak provider details to the client beyond a short reason.
+    return NextResponse.json({ error: msg.startsWith("All AI providers failed") ? "AI is busy right now" : msg }, { status: 503 });
+  }
+}
+
+const ParseIn = z.object({ text: z.string().min(2).max(300), members: z.array(z.string().max(40)).max(30), currency: z.string().length(3), me: z.string().max(40), today: z.string() });
+
+async function parse(body: unknown) {
+  const i = ParseIn.parse(body);
+  const { data, provider } = await chatJSON({
+    maxTokens: 200,
+    validate: (x) => ParsedExpenseSchema.parse(x),
+    messages: [
+      {
+        role: "system",
+        content:
+          'Extract one shared trip expense from the user text. Reply ONLY JSON: {"title":string,"amount":number,"currency":"ISO","category":"stay|food|transport|activities|shopping|other","paidBy":name|"me","splitWith":[names] or ["all"],"date":"YYYY-MM-DD"}. Omit unknown fields. Names must be from the member list.',
+      },
+      { role: "user", content: `Members: ${i.members.join(", ")}. Speaker: ${i.me}. Default currency ${i.currency}. Today ${i.today}.\nText: ${i.text}` },
+    ],
+  });
+  return { data, source: provider };
+}
+
+const ReceiptIn = z.object({ image: z.string().startsWith("data:image/").max(1_500_000), currency: z.string().length(3), today: z.string() });
+
+async function receipt(body: unknown) {
+  const i = ReceiptIn.parse(body);
+  const { data, provider } = await chatJSON({
+    vision: true,
+    maxTokens: 250,
+    validate: (x) => ParsedExpenseSchema.parse(x),
+    messages: [
+      {
+        role: "system",
+        content:
+          'Read this bill/receipt. Reply ONLY JSON: {"title":short merchant or item,"amount":GRAND TOTAL as number,"currency":"ISO","category":"stay|food|transport|activities|shopping|other","date":"YYYY-MM-DD","notes":"up to 5 main line items, comma separated"}. Omit unknown fields.',
+      },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: `Default currency ${i.currency}. Today ${i.today}.` },
+          { type: "image_url", image_url: { url: i.image } },
+        ],
+      },
+    ],
+  });
+  return { data, source: provider };
+}
+
+const SuggestIn = z.object({ place: z.string().min(2).max(80), next: z.string().max(80).optional(), mode: z.string().max(20).optional(), days: z.number().min(0).max(30).optional() });
+
+async function suggest(body: unknown) {
+  const i = SuggestIn.parse(body);
+  const key = `s:${i.place.toLowerCase()}|${(i.next ?? "").toLowerCase()}|${i.mode ?? ""}`;
+  const hit = cached<{ data: unknown; source: string }>(key);
+  if (hit) return { ...hit, cached: true };
+  const { data, provider } = await chatJSON({
+    maxTokens: 550,
+    validate: (x) => SuggestionSchema.parse(x),
+    messages: [
+      {
+        role: "system",
+        content:
+          'You are a concise travel guide for group trips. Reply ONLY JSON: {"summary":1 sentence,"bestTime":"when to visit / ideal stay","mustSee":[{"name","why"}] (4),"food":[{"name","why"}] (3 local dishes or famous eateries),"tips":[2 short practical tips],"alongTheWay":[{"name","why"}] (up to 2 worthwhile stops between this place and the next one, only if a next place is given)}. Keep each "why" under 15 words.',
+      },
+      { role: "user", content: `Place: ${i.place}.${i.days ? ` Staying ~${i.days} day(s).` : ""}${i.next ? ` Next stop: ${i.next}${i.mode ? ` by ${i.mode}` : ""}.` : ""}` },
+    ],
+  });
+  const out = { data, source: provider };
+  remember(key, out);
+  return out;
+}

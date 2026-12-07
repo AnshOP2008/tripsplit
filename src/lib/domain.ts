@@ -78,7 +78,9 @@ export interface Leg {
   distanceM?: number | null;
   durationS?: number | null;
   estimated?: boolean; // true when straight-line estimate instead of real routing
-  geometry?: string | null; // encoded polyline (JSON array) for the map
+  geometry?: string | null; // JSON array of [lat,lng] for the map
+  /** Coordinates + mode the distance was computed for; recomputed when a stop moves or the mode changes. */
+  geoKey?: string | null;
   notes?: string;
   updatedAt: number;
   updatedBy: string;
