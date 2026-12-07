@@ -37,6 +37,8 @@ export interface Member {
   periods: Period[];
   createdAt: number;
   upiId?: string | null;
+  /** Phone number, only present when the member chose to make it public. */
+  phone?: string | null;
   /** Heartbeat for the "online now" dot. */
   lastSeenAt?: number | null;
   /** Which section of the trip this member has open right now (presence). */
@@ -124,7 +126,18 @@ export interface Settlement {
   amount: number; // minor units, base currency
   paidAt: number;
   method?: "upi" | "cash" | "bank" | "other";
+  /** Legacy single note (older payments). */
   note?: string;
+  /** "I paid": the payer says so and waits for the receiver. Missing = confirmed (older payments). */
+  status?: "pending" | "confirmed" | "declined";
+  /** Why the payer sent it. */
+  payerNote?: string | null;
+  /** Why the receiver got it / their reply when confirming or declining. */
+  receiverNote?: string | null;
+  confirmedAt?: number | null;
+  confirmedBy?: string | null;
+  /** When the payment pays back a bill posted in the chat. */
+  billMessageId?: string | null;
   createdBy: string;
 }
 

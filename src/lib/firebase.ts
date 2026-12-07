@@ -1,6 +1,6 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
-import { getAuth, type Auth } from "firebase/auth";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore, type Firestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
+import { connectFirestoreEmulator, initializeFirestore, memoryLocalCache, persistentLocalCache, persistentMultipleTabManager, getFirestore, type Firestore } from "firebase/firestore";
 
 /**
  * Firebase web config comes from NEXT_PUBLIC_* env vars (see .env.example).
@@ -15,6 +15,9 @@ const config = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
+/** Local testing against the Firebase emulators (`npm run dev:emu`): nothing touches the live project. */
+const useEmulators = process.env.NEXT_PUBLIC_USE_EMULATORS === "1";
+
 export const firebaseConfigured = Boolean(config.apiKey && config.projectId);
 
 let app: FirebaseApp | undefined;
@@ -26,8 +29,12 @@ export function firebaseApp(): FirebaseApp {
   return app;
 }
 
+let authInstance: Auth | undefined;
 export function auth(): Auth {
-  return getAuth(firebaseApp());
+  if (authInstance) return authInstance;
+  authInstance = getAuth(firebaseApp());
+  if (useEmulators && typeof window !== "undefined") connectAuthEmulator(authInstance, "http://127.0.0.1:9099", { disableWarnings: true });
+  return authInstance;
 }
 
 /**
@@ -41,7 +48,11 @@ export function firestore(): Firestore {
     db =
       typeof window === "undefined"
         ? getFirestore(a)
-        : initializeFirestore(a, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), ignoreUndefinedProperties: true });
+        : initializeFirestore(a, {
+            localCache: useEmulators ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+            ignoreUndefinedProperties: true,
+          });
+    if (useEmulators && typeof window !== "undefined") connectFirestoreEmulator(db, "127.0.0.1", 8080);
   } catch {
     db = getFirestore(a); // already initialised (hot reload)
   }

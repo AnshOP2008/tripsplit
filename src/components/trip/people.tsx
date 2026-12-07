@@ -1,17 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Check, Crown, Lock, LogIn, LogOut, RefreshCw, RotateCcw, ShieldCheck, Undo2, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { normalisePhone, UPI_RE } from "@/lib/payments";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Avatar, BalanceChip, Field, Money, ThemeToggle } from "@/components/bits";
 import { InviteBlock } from "./invite-dialog";
 import {
   addOfflineMember,
+  getPrivateProfile,
+  savePrivateProfile,
   approveJoin,
   closeTrip,
   markLeft,
@@ -272,7 +276,29 @@ function ProfileCard() {
   const me = ctx.me;
   const [name, setName] = useState(me?.name ?? "");
   const [upi, setUpi] = useState(me?.upiId ?? "");
+  const [phone, setPhone] = useState(me?.phone ?? "");
+  const [phonePublic, setPhonePublic] = useState(!!me?.phone);
+  const [loaded, setLoaded] = useState<{ phone: string; phonePublic: boolean } | null>(null);
+  const uid = ctx.actor.uid;
+
+  // A hidden phone number lives only in the private users/{uid} doc that nobody else can read.
+  useEffect(() => {
+    let alive = true;
+    getPrivateProfile(uid).then((p) => {
+      if (!alive) return;
+      const v = { phone: p.phone ?? me?.phone ?? "", phonePublic: p.phonePublic ?? !!me?.phone };
+      setLoaded(v);
+      setPhone(v.phone);
+      setPhonePublic(v.phonePublic);
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once per person
+  }, [uid]);
+
   if (!me) return null;
+  const dirty = name !== me.name || upi !== (me.upiId ?? "") || phone !== (loaded?.phone ?? me.phone ?? "") || phonePublic !== (loaded?.phonePublic ?? !!me.phone);
   return (
     <Card className="gap-3 px-(--card-spacing)">
       <div className="flex items-center justify-between gap-2">
@@ -285,13 +311,28 @@ function ProfileCard() {
       <Field label="UPI ID (optional)" htmlFor="upi" hint="Friends who owe you get a one-tap UPI pay button.">
         <Input id="upi" value={upi} onChange={(e) => setUpi(e.target.value)} placeholder="name@okbank" />
       </Field>
+      <Field label="Phone number (optional)" htmlFor="phone" hint={phonePublic ? "Shown on your “Pay” screen so people can call, WhatsApp or pay to your number." : "Hidden: saved only for you. Nobody in the trip can see it."}>
+        <Input id="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" />
+      </Field>
+      <label className="flex items-center justify-between gap-3 text-sm">
+        <span>
+          <span className="font-semibold">Show my number to the group</span>
+          <span className="block text-xs text-muted-foreground">{phonePublic ? "Public to trip members" : "Hidden"}</span>
+        </span>
+        <Switch checked={phonePublic} onCheckedChange={(v) => setPhonePublic(!!v)} aria-label="Show my phone number to the group" />
+      </label>
       <Button
         variant="outline"
-        disabled={!name.trim() || (name === me.name && upi === (me.upiId ?? ""))}
+        disabled={!name.trim() || !dirty}
         onClick={async () => {
-          if (upi && !/^[\w.-]{2,}@[a-z]{2,}$/i.test(upi.trim())) return toast.error("That doesn't look like a UPI ID (name@bank)");
+          if (upi && !UPI_RE.test(upi.trim())) return toast.error("That doesn't look like a UPI ID (name@bank)");
+          const p = phone.trim() ? normalisePhone(phone) : null;
+          if (phone.trim() && !p) return toast.error("That doesn't look like a phone number");
           try {
-            await updateMember(ctx.trip!.id, ctx.actor, me, { name: name.trim(), upiId: upi.trim() || null }, "updated their profile");
+            await savePrivateProfile(uid, { phone: p, phonePublic });
+            await updateMember(ctx.trip!.id, ctx.actor, me, { name: name.trim(), upiId: upi.trim() || null, phone: phonePublic ? p : null }, "updated their profile");
+            setLoaded({ phone: p ?? "", phonePublic });
+            setPhone(p ?? "");
             toast.success("Saved");
           } catch (e) {
             toast.error(e instanceof Error ? e.message : String(e));

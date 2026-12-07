@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo } from "react";
 import type { Member } from "@/lib/domain";
 import type { Actor } from "@/lib/db/ops";
 import { toExpenseInput, toMemberInfo, toSettlementInput, type TripData } from "@/lib/db/useTrip";
+import { countsTowardBalance } from "@/lib/payments";
 import { computeBalances, type ExpenseInput, type MemberBalance, type MemberInfo, type SettlementInput } from "@/lib/money";
 
 export interface TripCtx extends TripData {
@@ -29,7 +30,8 @@ export function TripProvider({ data, uid, name, children }: { data: TripData; ui
     const isAdmin = !!data.trip?.adminUids.includes(uid);
     const infos = data.members.map(toMemberInfo);
     const inputs = data.expenses.map(toExpenseInput);
-    const settleInputs = data.settlements.map(toSettlementInput);
+    // Only payments the receiver has confirmed move balances (see lib/payments.ts).
+    const settleInputs = data.settlements.filter(countsTowardBalance).map(toSettlementInput);
     let balances = new Map<string, MemberBalance>();
     let calcError: string | null = null;
     try {

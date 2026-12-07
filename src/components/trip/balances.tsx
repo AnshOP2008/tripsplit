@@ -3,16 +3,18 @@
 import { useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import { ArrowRight, CheckCircle2, CircleHelp, HandCoins, Lock, QrCode, Scale, Smartphone, Trash2, Wallet } from "lucide-react";
+import { ArrowRight, BellRing, CheckCircle2, CircleHelp, HandCoins, Hourglass, Lock, QrCode, Scale, Smartphone, Trash2, Wallet, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CATEGORY_META } from "@/lib/labels";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AnswerPayment, PayDialog, type PayTarget } from "./pay-dialog";
+import { paymentStatus, pendingBetween, upiLink, whatsappLink } from "@/lib/payments";
 import { Avatar, BalanceChip, EmptyState, Money } from "@/components/bits";
-import { computeBalances, explainBalance, formatMoney, fromMinor, isActiveAt, simplifyDebts, whoPaysNext, type Transfer } from "@/lib/money";
-import { deleteSettlement, recordSettlement, startOfDay } from "@/lib/db/ops";
+import { computeBalances, explainBalance, formatMoney, isActiveAt, simplifyDebts, whoPaysNext, type Transfer } from "@/lib/money";
+import { deleteSettlement, startOfDay } from "@/lib/db/ops";
 import { formatDateTime, tripDayNumber } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
@@ -131,26 +133,7 @@ export function BalancesTab() {
           </div>
         )}
 
-        {ctx.settlements.length > 0 && (
-          <Card className="gap-2">
-            <h2 className="px-(--card-spacing) font-heading text-base font-bold">Recorded payments</h2>
-            <ul className="divide-y px-(--card-spacing)">
-              {ctx.settlements.map((s) => (
-                <li key={s.id} className="flex items-center gap-2 py-2 text-sm">
-                  <CheckCircle2 className="size-4 text-positive" />
-                  <span className="flex-1">
-                    {ctx.memberById.get(s.from)?.name} paid {ctx.memberById.get(s.to)?.name}
-                    <span className="ml-1 text-xs text-muted-foreground">{formatDateTime(s.paidAt, trip.timeZone)}</span>
-                  </span>
-                  <Money minor={s.amount} currency={ctx.currency} className="font-bold" />
-                  <Button size="icon-xs" variant="ghost" aria-label="Remove payment" onClick={() => deleteSettlement(trip.id, ctx.actor, s.id).catch((e) => toast.error(String(e?.message ?? e)))}>
-                    <Trash2 />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
+        <PaymentsCard />
       </div>
 
       <div className="space-y-4">
@@ -210,23 +193,18 @@ function WhyCard({ memberId, className, onMore }: { memberId: string; className?
 export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; compact?: boolean }) {
   const ctx = useTripCtx();
   const trip = ctx.trip!;
-  const nowTs = useNow();
-  const [qr, setQr] = useState<Transfer | null>(null);
+  const [pay, setPay] = useState<PayTarget | null>(null);
   const name = (id: string) => ctx.memberById.get(id)?.name ?? "?";
-  const upiFor = (t: Transfer) => {
-    const payee = ctx.memberById.get(t.to);
-    if (!payee?.upiId || trip.baseCurrency !== "INR") return null;
-    return `upi://pay?pa=${encodeURIComponent(payee.upiId)}&pn=${encodeURIComponent(payee.name)}&am=${fromMinor(t.amount, "INR").toFixed(2)}&cu=INR&tn=${encodeURIComponent(`TripSplit: ${trip.name}`)}`;
-  };
+  const meId = ctx.me?.id;
 
-  async function markPaid(t: Transfer) {
-    try {
-      await recordSettlement(trip.id, ctx.actor, { from: t.from, to: t.to, amount: t.amount, paidAt: nowTs, method: "upi" });
-      toast.success(`Recorded: ${name(t.from)} paid ${name(t.to)} ${formatMoney(t.amount, ctx.currency)}`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-  }
+  const remindLink = (t: Transfer) => {
+    const from = ctx.memberById.get(t.from);
+    const to = ctx.memberById.get(t.to);
+    const amount = formatMoney(t.amount, ctx.currency);
+    const url = typeof window === "undefined" ? "" : `${window.location.origin}/trip/${trip.id}?tab=balances`;
+    const text = `Hi ${from?.name ?? ""}! Quick reminder from TripSplit: you owe ${to?.name ?? "me"} ${amount} for “${trip.name}”.${to?.upiId ? ` UPI: ${to.upiId}.` : ""} Pay and tap “I paid” here: ${url}`;
+    return whatsappLink(from?.phone ?? null, text);
+  };
 
   return (
     <section className="space-y-2.5" aria-label="Settle up">
@@ -240,7 +218,7 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
           </Badge>
         )}
       </div>
-      {!compact && <p className="text-xs text-muted-foreground">The fewest possible payments to make everyone even. Circular debts cancel out.</p>}
+      {!compact && <p className="text-xs text-muted-foreground">The fewest possible payments to make everyone even. Circular debts cancel out. A payment counts once the receiver confirms it.</p>}
       {transfers.length === 0 ? (
         <p className="flex items-center gap-2 rounded-[10px] border-2 border-positive bg-positive/10 p-3 text-sm font-semibold text-positive">
           <CheckCircle2 className="size-4" /> Everyone is settled up.
@@ -250,12 +228,15 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
           {transfers.map((t, i) => {
             const from = ctx.memberById.get(t.from);
             const to = ctx.memberById.get(t.to);
-            const upi = upiFor(t);
+            const upi = to?.upiId && trip.baseCurrency === "INR" ? upiLink({ upiId: to.upiId, name: to.name, amountMinor: t.amount, note: `TripSplit: ${trip.name}` }) : null;
+            const pending = pendingBetween(ctx.settlements, t.from, t.to);
+            const iPay = meId === t.from;
+            const iGet = meId === t.to;
             return (
               <li key={`${t.from}-${t.to}`} className="rounded-[10px] border-2 border-ink bg-card p-3 shadow-btn">
                 <div className="flex flex-wrap items-center gap-3">
                   {!compact && upi && i === 0 && (
-                    <button onClick={() => setQr(t)} className="shrink-0 rounded-[6px] border-[1.5px] border-ink bg-white p-1" aria-label={`Show UPI QR code to pay ${name(t.to)}`}>
+                    <button onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })} className="shrink-0 rounded-[6px] border-[1.5px] border-ink bg-white p-1" aria-label={`Show how to pay ${name(t.to)}`}>
                       <QRCodeSVG value={upi} size={52} />
                     </button>
                   )}
@@ -269,21 +250,42 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
                     </div>
                     <Money minor={t.amount} currency={ctx.currency} className="mt-1 block text-xl font-bold" />
                   </div>
+                  {pending && (
+                    <div className="w-full space-y-2 rounded-[8px] border-[1.5px] border-warning bg-warning/10 p-2 text-xs">
+                      <p className="flex items-center gap-1.5 font-semibold">
+                        <Hourglass className="size-3.5 text-warning" /> {name(t.from)} says they paid <Money minor={pending.amount} currency={ctx.currency} /> · waiting for {iGet ? "you" : name(t.to)} to confirm
+                      </p>
+                      {pending.payerNote && <p className="text-muted-foreground">“{pending.payerNote}”</p>}
+                      {!compact && iGet && <AnswerPayment s={pending} compact />}
+                    </div>
+                  )}
                   {!compact && (
                     <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2.5">
-                      {upi && (
-                        <Button size="sm" variant="accent" nativeButton={false} render={<a href={upi} />}>
-                          <Smartphone /> Pay UPI
+                      {iPay && !pending && (
+                        <Button size="sm" variant="accent" onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}>
+                          <Smartphone /> Pay {name(t.to)}
                         </Button>
                       )}
-                      {upi && i > 0 && (
-                        <Button size="sm" variant="ghost" onClick={() => setQr(t)} aria-label={`Show UPI QR code to pay ${name(t.to)}`}>
-                          <QrCode /> QR
+                      {iGet && !pending && (
+                        <Button size="sm" variant="ghost" nativeButton={false} render={<a href={remindLink(t)} target="_blank" rel="noreferrer" />}>
+                          <BellRing /> Remind
                         </Button>
                       )}
-                      <Button size="sm" variant="outline" className="ml-auto" onClick={() => markPaid(t)}>
-                        <CheckCircle2 /> Mark as paid
-                      </Button>
+                      {!iPay && !iGet && (
+                        <Button size="sm" variant="ghost" onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}>
+                          <QrCode /> How to pay
+                        </Button>
+                      )}
+                      {iGet && !pending && (
+                        <Button size="sm" variant="outline" className="ml-auto" onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}>
+                          <CheckCircle2 /> Mark as received
+                        </Button>
+                      )}
+                      {!iPay && !iGet && ctx.isAdmin && !pending && (
+                        <Button size="sm" variant="outline" className="ml-auto" onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}>
+                          <CheckCircle2 /> Record payment
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -292,23 +294,79 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
           })}
         </ul>
       )}
-      {!compact && transfers.some((t) => !upiFor(t)) && trip.baseCurrency === "INR" && (
-        <p className="text-[11px] text-muted-foreground">Add a UPI ID in People &amp; settings → Your profile to get one-tap “Pay UPI” buttons and QR codes.</p>
+      {!compact && transfers.some((t) => !ctx.memberById.get(t.to)?.upiId) && trip.baseCurrency === "INR" && (
+        <p className="text-[11px] text-muted-foreground">Add a UPI ID in People &amp; settings → Your profile to get one-tap “Pay” buttons and QR codes.</p>
       )}
-      <Dialog open={!!qr} onOpenChange={(o) => !o && setQr(null)}>
-        <DialogContent className="sm:max-w-xs">
-          <DialogHeader>
-            <DialogTitle>Scan to pay {qr && name(qr.to)}</DialogTitle>
-            <DialogDescription>{qr && formatMoney(qr.amount, ctx.currency)} with any UPI app</DialogDescription>
-          </DialogHeader>
-          {qr && upiFor(qr) && (
-            <div className="mx-auto rounded-[10px] border-2 border-ink bg-white p-3">
-              <QRCodeSVG value={upiFor(qr)!} size={200} />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <PayDialog target={pay} onOpenChange={(o) => !o && setPay(null)} />
     </section>
+  );
+}
+
+/** Every payment with its status and both people's notes. The receiver confirms pending ones here. */
+function PaymentsCard() {
+  const ctx = useTripCtx();
+  const trip = ctx.trip!;
+  const meId = ctx.me?.id;
+  if (ctx.settlements.length === 0) return null;
+  return (
+    <Card className="gap-2">
+      <h2 className="px-(--card-spacing) font-heading text-base font-bold">Payments</h2>
+      <ul className="divide-y px-(--card-spacing)">
+        {ctx.settlements.map((s) => {
+          const st = paymentStatus(s);
+          const from = ctx.memberById.get(s.from)?.name ?? "?";
+          const to = ctx.memberById.get(s.to)?.name ?? "?";
+          const payerNote = s.payerNote ?? s.note;
+          return (
+            <li key={s.id} className="space-y-1.5 py-2.5 text-sm">
+              <div className="flex items-center gap-2">
+                {st === "confirmed" ? (
+                  <CheckCircle2 className="size-4 shrink-0 text-positive" aria-label="Confirmed" />
+                ) : st === "pending" ? (
+                  <Hourglass className="size-4 shrink-0 text-warning" aria-label="Waiting for confirmation" />
+                ) : (
+                  <XCircle className="size-4 shrink-0 text-negative" aria-label="Not received" />
+                )}
+                <span className="min-w-0 flex-1">
+                  {from} paid {to}
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    {formatDateTime(s.paidAt, trip.timeZone)}
+                    {s.method && ` · ${s.method.toUpperCase()}`}
+                    {st === "pending" && " · waiting for confirmation"}
+                    {st === "declined" && ` · ${to} didn’t receive it`}
+                  </span>
+                </span>
+                <Money minor={s.amount} currency={ctx.currency} className={cn("font-bold", st !== "confirmed" && "text-muted-foreground line-through decoration-1")} />
+                {(s.createdBy === ctx.actor.uid || ctx.isAdmin) && (
+                  <Button size="icon-xs" variant="ghost" aria-label="Remove payment" onClick={() => deleteSettlement(trip.id, ctx.actor, s.id).catch((e) => toast.error(String(e?.message ?? e)))}>
+                    <Trash2 />
+                  </Button>
+                )}
+              </div>
+              {(payerNote || s.receiverNote) && (
+                <div className="ml-6 space-y-0.5 text-xs">
+                  {payerNote && (
+                    <p>
+                      <span className="font-semibold">{from}:</span> <span className="text-muted-foreground">“{payerNote}”</span>
+                    </p>
+                  )}
+                  {s.receiverNote && (
+                    <p>
+                      <span className="font-semibold">{to}:</span> <span className="text-muted-foreground">“{s.receiverNote}”</span>
+                    </p>
+                  )}
+                </div>
+              )}
+              {st === "pending" && meId === s.to && (
+                <div className="ml-6">
+                  <AnswerPayment s={s} />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }
 

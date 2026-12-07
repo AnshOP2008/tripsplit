@@ -18,6 +18,11 @@ service cloud.firestore {
     function bumpsVersion() { return request.resource.data.version == resource.data.version + 1; }
     function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
 
+    // Private per-person data (hidden phone number, trip list, cached insights): owner only.
+    match /users/{userId} {
+      allow read, write: if signedIn() && userId == uid();
+    }
+
     // Join codes: public lookup of the minimum needed to show the join page.
     match /joinCodes/{code} {
       allow read: if signedIn();
@@ -49,7 +54,7 @@ service cloud.firestore {
               && trip(tripId).joinPolicy == 'open' && trip(tripId).status != 'closed');
         // Members can edit their own name/colour/UPI id; admins can edit anything (roles, leave dates).
         allow update: if isAdmin(tripId)
-          || (isMember(tripId) && resource.data.uid == uid() && onlyChanges(['name', 'color', 'upiId', 'lastSeenAt', 'viewing']));
+          || (isMember(tripId) && resource.data.uid == uid() && onlyChanges(['name', 'color', 'upiId', 'phone', 'lastSeenAt', 'viewing']));
         allow delete: if isAdmin(tripId);
       }
 
@@ -83,10 +88,26 @@ service cloud.firestore {
         allow delete: if isAdmin(tripId) && isOpen(tripId);
       }
 
+      // Payments: the payer says "I paid" (pending); only the receiver (or an admin) can confirm it.
+      // A payment may be created already confirmed only by the receiver, an admin, or when the
+      // receiver has no app account and so could never confirm.
       match /settlements/{settlementId} {
+        function receiverUid(data) { return get(/databases/$(database)/documents/trips/$(tripId)/members/$(data.to)).data.uid; }
         allow read: if isMember(tripId);
         allow create: if isMember(tripId) && request.resource.data.createdBy == uid()
-          && request.resource.data.amount is int && request.resource.data.amount > 0;
+          && request.resource.data.amount is int && request.resource.data.amount > 0
+          && (request.resource.data.get('status', 'confirmed') == 'pending'
+              || isAdmin(tripId)
+              || receiverUid(request.resource.data) == uid()
+              || receiverUid(request.resource.data) == null);
+        allow update: if isMember(tripId)
+          && ((
+                (receiverUid(resource.data) == uid() || isAdmin(tripId))
+                && onlyChanges(['status', 'receiverNote', 'confirmedAt', 'confirmedBy'])
+                && request.resource.data.status in ['confirmed', 'declined']
+              ) || (
+                resource.data.createdBy == uid() && onlyChanges(['payerNote'])
+              ));
         allow delete: if isMember(tripId) && (resource.data.createdBy == uid() || isAdmin(tripId));
       }
 

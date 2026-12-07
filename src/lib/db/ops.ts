@@ -389,9 +389,42 @@ export async function restoreExpense(tripId: string, actor: Actor, current: Expe
 
 // ---------------------------------------------------------------- settlements
 
-export async function recordSettlement(tripId: string, actor: Actor, s: Omit<Settlement, "id" | "createdBy">) {
-  await addDoc(sub(tripId, "settlements"), { ...s, createdBy: actor.uid });
-  await log(tripId, actor, "settle.add", `recorded a payment`);
+export async function recordSettlement(tripId: string, actor: Actor, s: Omit<Settlement, "id" | "createdBy">, labels?: { from: string; to: string; amount: string }) {
+  const ref = await addDoc(sub(tripId, "settlements"), { ...s, createdBy: actor.uid });
+  const what = labels ? `${labels.from} → ${labels.to} ${labels.amount}` : "a payment";
+  await log(tripId, actor, "settle.add", s.status === "pending" ? `said they paid ${what}, waiting for confirmation` : `recorded ${what}`);
+  return ref.id;
+}
+
+/** The receiver confirms ("Received") or declines ("I didn't get this") a pending payment. */
+export async function answerPayment(tripId: string, actor: Actor, s: Settlement, accept: boolean, receiverNote: string, labels: { from: string; amount: string }) {
+  await updateDoc(subDoc(tripId, "settlements", s.id), {
+    status: accept ? "confirmed" : "declined",
+    receiverNote: receiverNote.trim() || null,
+    confirmedAt: Date.now(),
+    confirmedBy: actor.uid,
+  });
+  await log(tripId, actor, accept ? "settle.confirm" : "settle.decline", accept ? `confirmed receiving ${labels.amount} from ${labels.from}` : `said they did not receive ${labels.amount} from ${labels.from}`);
+}
+
+/** Private per-person profile (only readable by its owner): phone kept hidden, insight cache, trip list. */
+export interface PrivateProfile {
+  phone?: string | null;
+  phonePublic?: boolean;
+  trips?: { id: string; name: string; emoji?: string; at: number }[];
+  insights?: { hash: string; at: number; data: unknown } | null;
+}
+export const userRef = (uid: string) => doc(firestore(), "users", uid);
+export async function getPrivateProfile(uid: string): Promise<PrivateProfile> {
+  try {
+    const s = await getDoc(userRef(uid));
+    return (s.data() as PrivateProfile) ?? {};
+  } catch {
+    return {};
+  }
+}
+export async function savePrivateProfile(uid: string, patch: Partial<PrivateProfile>) {
+  await setDoc(userRef(uid), patch, { merge: true });
 }
 
 export async function deleteSettlement(tripId: string, actor: Actor, id: string) {

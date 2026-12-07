@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:emu": "node scripts/dev-emu.mjs",
+    "emulators": "npx firebase-tools emulators:start --only auth,firestore --project demo-tripsplit",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

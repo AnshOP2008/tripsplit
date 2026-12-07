@@ -15,6 +15,7 @@
 
 # next.js
 /.next/
+/.next-emu/
 /out/
 
 # production
@@ -44,6 +45,7 @@ next-env.d.ts
 # local-only working files
 /design/
 DESIGN_SESSION_PROMPT.md
+FEATURES_SESSION_PROMPT.md
 *.pdf
 .firebase/
 
@@ -54,3 +56,4 @@ DESIGN_SESSION_PROMPT.md
 /test-results/
 /playwright-report/
 PLAN.md
+*-debug.log

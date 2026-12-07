@@ -132,7 +132,7 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
   await aman.getByRole("button", { name: "Close trip & settle" }).click();
   await aman.getByRole("dialog").getByRole("button", { name: "Close trip" }).click();
   await expect(aman.getByText("Trip closed. This is the final analysis and settlement.")).toBeVisible();
-  const plan = aman.locator("li", { hasText: "Mark as paid" });
+  const plan = aman.locator("li", { hasText: "Mark as received" });
   await expect(plan).toHaveCount(3);
   await expect(plan.filter({ hasText: "Karan" })).toContainText("₹2,900");
   await expect(plan.filter({ hasText: "Riya" })).toContainText("₹1,700");
