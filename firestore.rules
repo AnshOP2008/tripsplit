@@ -142,7 +142,10 @@ service cloud.firestore {
         }
         allow read: if isMember(tripId) && canSee(resource.data);
         allow create: if isMember(tripId)
-          && request.resource.data.authorUid == uid()
+          && (request.resource.data.authorUid == uid()
+              // The one-click demo seeds group messages "from" the offline sample friends.
+              || (trip(tripId).get('isDemo', false) == true && isAdmin(tripId) && request.resource.data.scope == 'group'
+                  && request.resource.data.authorUid == 'demo:' + request.resource.data.authorId))
           && request.resource.data.get('text', '').size() <= 2000
           && (request.resource.data.get('image', null) == null || request.resource.data.image.size() <= 400000)
           && (request.resource.data.scope == 'group'

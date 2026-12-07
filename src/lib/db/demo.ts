@@ -4,7 +4,7 @@ import { doc, writeBatch } from "firebase/firestore";
 import { generateKeyBetween } from "fractional-indexing";
 import { nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
-import { MEMBER_COLORS, type Expense, type Leg, type Member, type Stop, type TravelMode } from "@/lib/domain";
+import { MEMBER_COLORS, type ChecklistItem, type Expense, type Leg, type Member, type Message, type Settlement, type Stop, type TravelMode } from "@/lib/domain";
 import { createTrip, startOfDay, type Actor } from "./ops";
 
 /**
@@ -91,6 +91,61 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
     exp("e_scooter", { title: "Scooter rental", amount: 120000, category: "transport", spentAt: at(4, 11), paidBy: "m_karan", participants: everyoneThen([actor.uid, "m_riya", "m_karan", "m_neha"]), stopId: "s_pushkar" }),
   ];
   for (const [id, e] of expenses) batch.set(ref("expenses", id), e);
+  // ---- Chat, polls, a bill post, a pending payment and a checklist, so every feature has something to show.
+  const me = actor.uid;
+  const who: Record<string, string> = { [me]: "Aman", m_riya: "Riya", m_karan: "Karan", m_neha: "Neha" };
+  let mi = 0;
+  const msg = (authorId: string, atMs: number, section: string, m: Partial<Message>) => {
+    const id = `msg_${String(++mi).padStart(2, "0")}`;
+    const data: Omit<Message, "id"> = {
+      scope: "group",
+      section,
+      dmUids: null,
+      // Offline friends have no account: their demo messages get a placeholder uid that matches no one.
+      authorUid: authorId === me ? me : `demo:${authorId}`,
+      authorId,
+      authorName: who[authorId],
+      at: atMs,
+      kind: "text",
+      ...m,
+    };
+    batch.set(ref("messages", id), data);
+    return id;
+  };
+  const welcome = msg("m_riya", at(1, 6, 5), "general", { text: "Welcome to the Rajasthan trip! 🐪 Post bills here, and tap “I had this” on a bill to claim your part.", pinned: true });
+  msg(me, at(1, 6, 9), "general", { text: "Hotel in Jaipur is booked and added as an expense ✅", replyTo: { id: welcome, authorName: "Riya", snippet: "Welcome to the Rajasthan trip! 🐪" } });
+  msg("m_karan", at(4, 19), "general", {
+    kind: "poll",
+    poll: { question: "Last dinner in Udaipur?", options: [{ id: "o1", text: "Ambrai (lake view)" }, { id: "o2", text: "Street food at Hathi Pol" }, { id: "o3", text: "Hotel rooftop" }] },
+    votes: { m_riya: "o1", m_karan: "o2", m_neha: "o1" },
+  });
+  msg("m_riya", at(4, 21), "general", {
+    kind: "bill",
+    text: "Lassi and snacks by Pushkar lake. Tap “I had this” and type your part!",
+    bill: { title: "Lassi & snacks, Pushkar", total: 64000, paidBy: "m_riya", spentAt: at(4, 20, 30), category: "food", expenseId: null, remainder: "payer" },
+    claims: { m_riya: { amount: 18000, items: "Mango lassi, kachori", at: at(4, 21, 2) }, m_karan: { amount: 22000, items: "2 lassis, samosa", at: at(4, 21, 5) } },
+  });
+  msg("m_neha", at(4, 9, 35), "travel", { text: "Taking the 7 AM bus from Ajmer, reaching Pushkar around 9:30 🚌" });
+  msg("m_karan", at(3, 10), "travel", { text: "Ajmer → Pushkar is only ~30 min by car. We can leave Ajmer by 4 PM and still catch the sunset." });
+  msg("m_neha", at(5, 9), "payments", { text: "Sent ₹300 for the scooter on UPI. Aman, please confirm when you see it 🙏" });
+  msg("m_karan", at(2, 21, 30), "exp:e_dinner", { text: "Was the tip included in this?" });
+  msg("m_riya", at(2, 21, 40), "exp:e_dinner", { text: "Yes, 10% tip is in the ₹2,400." });
+
+  // Neha says she paid her ₹300: it waits for Aman (you) to confirm, and doesn't count until then.
+  const pay: Omit<Settlement, "id"> = { from: "m_neha", to: me, amount: 30000, paidAt: at(5, 9), method: "upi", status: "pending", payerNote: "Scooter share, sent on UPI", receiverNote: null, confirmedAt: null, confirmedBy: null, createdBy: me };
+  batch.set(ref("settlements", "p_neha"), pay);
+
+  const list: [string, ChecklistItem["kind"], boolean, string | null][] = [
+    ["Power bank and chargers", "packing", true, me],
+    ["Sunscreen and caps", "packing", false, "m_riya"],
+    ["Book the Lake Pichola boat ride", "todo", false, "m_karan"],
+    ["Print hotel vouchers", "todo", true, me],
+  ];
+  list.forEach(([text, kind, done, assignee], i) => {
+    const c: Omit<ChecklistItem, "id"> = { text, kind, done, doneBy: done ? assignee : null, assignee, createdBy: me, createdAt: now + i };
+    batch.set(ref("checklist", `c_${i}`), c);
+  });
+
   batch.update(doc(db, "trips", tripId), { status: "active" });
   batch.set(doc(db, "trips", tripId, "activity", nanoid(12)), {
     actorUid: actor.uid,
