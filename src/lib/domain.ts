@@ -226,6 +226,16 @@ export interface Message {
   deleted?: boolean;
 }
 
+/** "Please pay me": the receiver nudges the payer; it shows in the payer's inbox (and as a browser notification). */
+export interface Reminder {
+  id: string;
+  from: string; // member who owes (payer)
+  to: string; // member who is owed (sender of the reminder)
+  amount: number; // minor units, base currency, at the time of the reminder
+  at: number;
+  createdBy: string; // uid
+}
+
 // ---------------------------------------------------------------- checklist
 
 export interface ChecklistItem {

@@ -14,8 +14,8 @@ import { AnswerPayment, PayDialog, type PayTarget } from "./pay-dialog";
 import { paymentStatus, pendingBetween, upiLink, whatsappLink } from "@/lib/payments";
 import { Avatar, BalanceChip, EmptyState, Money } from "@/components/bits";
 import { computeBalances, explainBalance, formatMoney, isActiveAt, simplifyDebts, whoPaysNext, type Transfer } from "@/lib/money";
-import { deleteSettlement, startOfDay } from "@/lib/db/ops";
-import { formatDateTime, tripDayNumber } from "@/lib/time";
+import { deleteSettlement, sendReminder, startOfDay } from "@/lib/db/ops";
+import { formatDateTime, timeAgo, tripDayNumber } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 import { useNow } from "@/lib/use-now";
@@ -206,6 +206,27 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
     return whatsappLink(from?.phone ?? null, text);
   };
 
+  // In-app reminder (shows in their inbox and as a notification); WhatsApp as an extra option.
+  async function remind(t: Transfer) {
+    const payer = ctx.memberById.get(t.from);
+    const wa = remindLink(t);
+    if (!payer?.uid) {
+      window.open(wa, "_blank", "noopener,noreferrer");
+      return;
+    }
+    const recent = ctx.reminders.find((r) => r.from === t.from && r.to === t.to && Date.now() - r.at < 6 * 3_600_000);
+    if (recent) {
+      toast(`You already reminded ${payer.name} ${timeAgo(recent.at)}.`, { action: { label: "WhatsApp", onClick: () => window.open(wa, "_blank", "noopener,noreferrer") } });
+      return;
+    }
+    try {
+      await sendReminder(trip.id, ctx.actor, { from: t.from, to: t.to, amount: t.amount });
+      toast.success(`Reminder sent. ${payer.name} will see it in their inbox.`, { action: { label: "Also WhatsApp", onClick: () => window.open(wa, "_blank", "noopener,noreferrer") } });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   return (
     <section className="space-y-2.5" aria-label="Settle up" data-tour="settle-plan">
       <div className="flex items-center justify-between gap-2">
@@ -267,7 +288,7 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
                         </Button>
                       )}
                       {iGet && !pending && (
-                        <Button size="sm" variant="ghost" nativeButton={false} render={<a href={remindLink(t)} target="_blank" rel="noreferrer" />}>
+                        <Button size="sm" variant="ghost" onClick={() => remind(t)}>
                           <BellRing /> Remind
                         </Button>
                       )}

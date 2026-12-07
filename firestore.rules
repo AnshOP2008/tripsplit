@@ -168,6 +168,15 @@ service cloud.firestore {
         allow delete: if isMember(tripId);
       }
 
+      // "Please pay me" nudges: shown in the payer's inbox. Anyone in the trip can send one as themselves.
+      match /reminders/{reminderId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId) && request.resource.data.createdBy == uid()
+          && request.resource.data.amount is int && request.resource.data.amount > 0
+          && request.resource.data.keys().hasOnly(['from', 'to', 'amount', 'at', 'createdBy']);
+        allow delete: if isMember(tripId) && resource.data.createdBy == uid();
+      }
+
       match /ai/{docId} {
         allow read, write: if isMember(tripId);
       }

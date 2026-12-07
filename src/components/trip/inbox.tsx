@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Bell, CheckCircle2, Hourglass, Inbox as InboxIcon, MessageCircle, XCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Bell, BellRing, CheckCircle2, Hourglass, Inbox as InboxIcon, MessageCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Money } from "@/components/bits";
 import { paymentStatus } from "@/lib/payments";
+import { formatMoney } from "@/lib/money";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useTripCtx, type TripCtx } from "./context";
@@ -15,8 +17,10 @@ import type { Settlement } from "@/lib/domain";
 export interface InboxItem {
   id: string;
   at: number;
-  kind: "pay-confirm" | "pay-waiting" | "pay-confirmed" | "pay-declined" | "pay-received" | "message";
+  kind: "pay-confirm" | "pay-waiting" | "pay-confirmed" | "pay-declined" | "pay-received" | "message" | "reminder";
   title: React.ReactNode;
+  /** Same as the title, as plain text (for notifications). */
+  plain?: string;
   note?: string | null;
   /** Needs something from me (confirm a payment). Always counted in the badge. */
   needsAction?: boolean;
@@ -34,20 +38,31 @@ export function inboxItems(ctx: TripCtx, extra: InboxItem[] = []): InboxItem[] {
   if (!me) return [];
   const name = (id: string) => ctx.memberById.get(id)?.name ?? "Someone";
   const out: InboxItem[] = [];
+  const money = (v: number) => formatMoney(v, ctx.currency);
   for (const s of ctx.settlements) {
     const st = paymentStatus(s);
     const amount = <Money minor={s.amount} currency={ctx.currency} className="font-bold" />;
+    const a = money(s.amount);
     if (s.to === me) {
       if (st === "pending")
-        out.push({ id: `p-${s.id}`, at: s.paidAt, kind: "pay-confirm", needsAction: true, settlement: s, note: s.payerNote, title: <>{name(s.from)} says they paid you {amount}. Did you get it?</>, go: { tab: "balances" } });
+        out.push({ id: `p-${s.id}`, at: s.paidAt, kind: "pay-confirm", needsAction: true, settlement: s, note: s.payerNote, title: <>{name(s.from)} says they paid you {amount}. Did you get it?</>, plain: `${name(s.from)} says they paid you ${a}. Did you get it?`, go: { tab: "balances" } });
       else if (st === "confirmed")
-        out.push({ id: `r-${s.id}`, at: s.confirmedAt ?? s.paidAt, kind: "pay-received", note: s.payerNote ?? s.note ?? s.receiverNote, title: <>You received {amount} from {name(s.from)}</>, go: { tab: "balances" } });
+        out.push({ id: `r-${s.id}`, at: s.confirmedAt ?? s.paidAt, kind: "pay-received", note: s.payerNote ?? s.note ?? s.receiverNote, title: <>You received {amount} from {name(s.from)}</>, plain: `You received ${a} from ${name(s.from)}`, go: { tab: "balances" } });
     } else if (s.from === me) {
       if (st === "pending") out.push({ id: `w-${s.id}`, at: s.paidAt, kind: "pay-waiting", note: s.payerNote, title: <>You sent {amount} to {name(s.to)} · waiting for them to confirm</>, go: { tab: "balances" } });
       else if (st === "confirmed")
-        out.push({ id: `c-${s.id}`, at: s.confirmedAt ?? s.paidAt, kind: "pay-confirmed", note: s.receiverNote, title: <>{name(s.to)} confirmed your {amount}. You sent this money.</>, go: { tab: "balances" } });
-      else out.push({ id: `d-${s.id}`, at: s.confirmedAt ?? s.paidAt, kind: "pay-declined", note: s.receiverNote, title: <>{name(s.to)} says they didn&apos;t receive your {amount}</>, go: { tab: "balances" } });
+        out.push({ id: `c-${s.id}`, at: s.confirmedAt ?? s.paidAt, kind: "pay-confirmed", note: s.receiverNote, title: <>{name(s.to)} confirmed your {amount}. You sent this money.</>, plain: `${name(s.to)} confirmed your ${a}`, go: { tab: "balances" } });
+      else out.push({ id: `d-${s.id}`, at: s.confirmedAt ?? s.paidAt, kind: "pay-declined", note: s.receiverNote, title: <>{name(s.to)} says they didn&apos;t receive your {amount}</>, plain: `${name(s.to)} says they didn’t receive your ${a}`, go: { tab: "balances" } });
     }
+  }
+  // Reminders to me (newest per person), until I've paid since.
+  const seenFrom = new Set<string>();
+  for (const r of ctx.reminders ?? []) {
+    if (r.from !== me || seenFrom.has(r.to)) continue;
+    seenFrom.add(r.to);
+    const paidSince = ctx.settlements.some((s) => s.from === me && s.to === r.to && s.paidAt >= r.at && paymentStatus(s) !== "declined");
+    if (paidSince) continue;
+    out.push({ id: `rem-${r.id}`, at: r.at, kind: "reminder", title: <>{name(r.to)} reminded you to pay <Money minor={r.amount} currency={ctx.currency} className="font-bold" /></>, plain: `${name(r.to)} reminded you to pay ${money(r.amount)}`, go: { tab: "balances" } });
   }
   out.push(...extra);
   return out.sort((a, b) => b.at - a.at).slice(0, 60);
@@ -60,6 +75,7 @@ const ICON: Record<InboxItem["kind"], { icon: typeof Bell; cls: string }> = {
   "pay-received": { icon: CheckCircle2, cls: "text-positive" },
   "pay-declined": { icon: XCircle, cls: "text-negative" },
   message: { icon: MessageCircle, cls: "text-primary-text" },
+  reminder: { icon: BellRing, cls: "text-warning" },
 };
 
 const seenKey = (tripId: string, memberId: string) => `tripsplit:inboxSeen:${tripId}:${memberId}`;
@@ -83,6 +99,61 @@ export function useInbox(extra: InboxItem[] = []) {
   return { items, unread, seen, markSeen };
 }
 
+const NOTIFY: InboxItem["kind"][] = ["pay-confirm", "pay-confirmed", "pay-declined", "reminder", "message"];
+
+/**
+ * Tells you about new inbox items while TripSplit is open: a toast when you're looking at it, a
+ * system notification when the tab is in the background (if you allowed notifications).
+ * Only items newer than the last one we told you about; nothing on the first load.
+ */
+export function useInboxNotifications(items: InboxItem[], tripName: string, onOpen: () => void) {
+  const ctx = useTripCtx();
+  const key = ctx.me ? `tripsplit:notified:${ctx.trip!.id}:${ctx.me.id}` : null;
+  const last = useRef<number | null>(null);
+  const openRef = useRef(onOpen);
+  useEffect(() => {
+    openRef.current = onOpen;
+  });
+  useEffect(() => {
+    if (!key || ctx.status !== "ready") return;
+    if (last.current === null) last.current = Number(localStorage.getItem(key) ?? 0) || Date.now();
+    const fresh = items.filter((i) => i.at > last.current! && NOTIFY.includes(i.kind) && i.plain).sort((a, b) => a.at - b.at);
+    if (!fresh.length) return;
+    last.current = Math.max(...fresh.map((i) => i.at));
+    localStorage.setItem(key, String(last.current));
+    for (const i of fresh.slice(-3)) {
+      if (document.visibilityState === "visible") toast(i.plain!, { icon: "🔔", action: { label: "Open", onClick: () => openRef.current() } });
+      else if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          const n = new Notification(`TripSplit · ${tripName}`, { body: i.plain, tag: i.id, icon: "/icons/icon-192.png" });
+          n.onclick = () => {
+            window.focus();
+            openRef.current();
+          };
+        } catch {
+          /* some mobile browsers only allow notifications from a service worker */
+        }
+      }
+    }
+  }, [items, key, ctx.status, tripName]);
+}
+
+function NotifyToggle() {
+  const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only API
+    setPerm("Notification" in window ? Notification.permission : "unsupported");
+  }, []);
+  if (perm === "granted") return <p className="text-xs text-positive">🔔 Notifications are on: you&apos;ll get one when TripSplit is open in the background.</p>;
+  if (perm === "unsupported") return null;
+  if (perm === "denied") return <p className="text-xs text-muted-foreground">Notifications are blocked for this site. Allow them in your browser&apos;s site settings to get reminders.</p>;
+  return (
+    <Button size="sm" variant="outline" onClick={() => Notification.requestPermission().then(setPerm)}>
+      <BellRing /> Turn on notifications
+    </Button>
+  );
+}
+
 export function InboxButton({ onOpen, unread, className }: { onOpen: () => void; unread: number; className?: string }) {
   return (
     <Button variant="outline" size="icon" onClick={onOpen} aria-label={unread ? `Inbox, ${unread} new` : "Inbox"} className={cn("relative", className)}>
@@ -101,7 +172,8 @@ export function InboxSheet({ open, onOpenChange, go, inbox }: { open: boolean; o
           <SheetTitle className="flex items-center gap-2 font-heading text-xl font-bold">
             <InboxIcon className="size-5" /> Inbox
           </SheetTitle>
-          <SheetDescription>Payments you sent and received, and messages for you.</SheetDescription>
+          <SheetDescription>Payments you sent and received, reminders and messages for you.</SheetDescription>
+          <NotifyToggle />
         </SheetHeader>
         <div className="flex-1 overflow-y-auto">
           {items.length === 0 ? (

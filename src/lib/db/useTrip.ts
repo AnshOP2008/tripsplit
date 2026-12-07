@@ -3,7 +3,7 @@
 import { collection, doc, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
 import { firestore } from "@/lib/firebase";
-import type { Activity, Channel, ChecklistItem, Expense, JoinRequest, Leg, Member, Message, Settlement, Stop, Trip } from "@/lib/domain";
+import type { Activity, Channel, ChecklistItem, Reminder, Expense, JoinRequest, Leg, Member, Message, Settlement, Stop, Trip } from "@/lib/domain";
 import type { ExpenseInput, MemberInfo, SettlementInput } from "@/lib/money";
 
 export interface TripData {
@@ -22,6 +22,7 @@ export interface TripData {
   messages: Message[];
   /** Shared packing list and to-dos. */
   checklist: ChecklistItem[];
+  reminders: Reminder[];
   /** "loading" until the trip doc arrives; "denied" if this device is not a member. */
   status: "loading" | "ready" | "denied" | "missing" | "error";
   error: string | null;
@@ -46,6 +47,7 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
   const [groupMsgs, setGroupMsgs] = useState<Message[]>([]);
   const [dmMsgs, setDmMsgs] = useState<Message[]>([]);
   const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
+  const [reminders, setReminders] = useState<Reminder[]>([]);
   const [status, setStatus] = useState<TripData["status"]>("loading");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<Record<string, boolean>>({});
@@ -107,6 +109,7 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
     listen<Message>(setGroupMsgs, query(msgs, where("scope", "==", "group")));
     listen<Message>(setDmMsgs, query(msgs, where("dmUids", "array-contains", uid)));
     listen<ChecklistItem>(setChecklist, query(collection(db, "trips", tripId, "checklist")));
+    listen<Reminder>(setReminders, query(collection(db, "trips", tripId, "reminders"), orderBy("at", "desc"), limit(50)));
     return () => unsubs.forEach((u) => u());
   }, [tripId, uid]);
 
@@ -137,11 +140,12 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
       channels: [...channels].sort((a, b) => a.createdAt - b.createdAt),
       messages: [...groupMsgs, ...dmMsgs].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id)),
       checklist: [...checklist].sort((a, b) => a.createdAt - b.createdAt),
+      reminders,
       status,
       error,
       pendingWrites: Object.values(pending).some(Boolean),
     };
-  }, [trip, members, stops, legs, allExpenses, settlements, activity, joinRequests, channels, groupMsgs, dmMsgs, checklist, status, error, pending]);
+  }, [trip, members, stops, legs, allExpenses, settlements, activity, joinRequests, channels, groupMsgs, dmMsgs, checklist, reminders, status, error, pending]);
 }
 
 /** Adapters from Firestore docs to the pure money engine's inputs. */

@@ -21,7 +21,7 @@ import { ReportTab } from "./report";
 import { PeopleTab } from "./people";
 import { ExpenseSheet } from "./expense-sheet";
 import { InviteDialog } from "./invite-dialog";
-import { InboxButton, InboxSheet, useInbox, type InboxItem } from "./inbox";
+import { InboxButton, InboxSheet, useInbox, useInboxNotifications, type InboxItem } from "./inbox";
 import { ChatTab, conversations, messagesIn, snippet, useUnread } from "./chat";
 import { touchPresence } from "@/lib/db/ops";
 import { Tour, tourDone } from "./tour";
@@ -85,6 +85,7 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
   const unread = useUnread(ctx);
   const chatUnread = [...unread.counts.values()].reduce((a, b) => a + b, 0);
   const inbox = useInbox(messageInboxItems(ctx));
+  useInboxNotifications(inbox.items, trip.name, () => setInboxOpen(true));
 
   // Presence: tell others we're here (and which section we have open) every 45 s while the tab is visible.
   const myId = ctx.me?.id;
@@ -381,11 +382,11 @@ function messageInboxItems(ctx: ReturnType<typeof useTripCtx>): InboxItem[] {
   const { sections, dms } = conversations(ctx);
   for (const c of dms)
     for (const m of messagesIn(ctx, c).filter((x) => x.authorId !== me && !x.deleted).slice(-5))
-      out.push({ id: `m-${m.id}`, at: m.at, kind: "message", title: <><b>{m.authorName}</b> sent you a private message</>, note: snippet(m), go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` } });
+      out.push({ id: `m-${m.id}`, at: m.at, kind: "message", title: <><b>{m.authorName}</b> sent you a private message</>, plain: `${m.authorName}: ${snippet(m)}`, note: snippet(m), go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` } });
   const byId = new Map(ctx.messages.map((m) => [m.id, m]));
   for (const c of sections)
     for (const m of messagesIn(ctx, c))
       if (m.authorId !== me && m.replyTo && byId.get(m.replyTo.id)?.authorId === me && !m.deleted)
-        out.push({ id: `m-${m.id}`, at: m.at, kind: "message", title: <><b>{m.authorName}</b> replied to you in #{c.label}</>, note: snippet(m), go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` } });
+        out.push({ id: `m-${m.id}`, at: m.at, kind: "message", title: <><b>{m.authorName}</b> replied to you in #{c.label}</>, plain: `${m.authorName} replied to you in #${c.label}: ${snippet(m)}`, note: snippet(m), go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` } });
   return out;
 }

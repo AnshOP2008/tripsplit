@@ -449,3 +449,8 @@ function stripId<T extends { id: string }>(x: T): Record<string, unknown> {
   const { id, ...rest } = x;
   return rest as Record<string, unknown>;
 }
+
+/** The receiver asks the payer to pay. Stored so the payer sees it in their inbox on any device. */
+export async function sendReminder(tripId: string, actor: Actor, r: { from: string; to: string; amount: number }) {
+  await addDoc(collection(firestore(), "trips", tripId, "reminders"), { ...r, at: Date.now(), createdBy: actor.uid });
+}
