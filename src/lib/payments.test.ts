@@ -52,3 +52,34 @@ describe("payment links", () => {
     expect(normalisePhone("")).toBeNull();
   });
 });
+
+describe("bill posted in chat → exact split", () => {
+  it("claims become exact shares; the payer keeps the unclaimed rest", async () => {
+    const { billShares } = await import("@/lib/money");
+    const s = billShares(240000, [{ memberId: "R", amount: 60000 }, { memberId: "K", amount: 80000 }], "A", "payer");
+    expect(Object.fromEntries(s)).toEqual({ R: 60000, K: 80000, A: 100000 });
+  });
+
+  it("or the rest is shared equally among claimers, still adding up exactly", async () => {
+    const { billShares } = await import("@/lib/money");
+    const s = billShares(100000, [{ memberId: "a", amount: 10000 }, { memberId: "b", amount: 10000 }, { memberId: "c", amount: 10000 }], "a", "equal");
+    expect([...s.values()].reduce((x, y) => x + y, 0)).toBe(100000);
+    expect(Object.fromEntries(s)).toEqual({ a: 33334, b: 33333, c: 33333 });
+  });
+
+  it("works through the normal balance engine", async () => {
+    const { billShares, billParticipants, computeBalances } = await import("@/lib/money");
+    const shares = billShares(1000, [{ memberId: "B", amount: 400 }], "A", "payer");
+    const e = { id: "b", title: "Bill", amount: 1000, currency: "INR", fxRate: 1, paidBy: "A", spentAt: 10, splitType: "exact" as const, participants: billParticipants(shares, new Set()) };
+    const b = computeBalances(members, [e]);
+    expect(b.get("B")!.net).toBe(-400);
+    expect(b.get("A")!.net).toBe(400);
+  });
+
+  it("rejects claims above the total and empty equal splits", async () => {
+    const { billShares } = await import("@/lib/money");
+    expect(() => billShares(1000, [{ memberId: "B", amount: 1200 }], "A", "payer")).toThrow(/more than the bill total/);
+    expect(() => billShares(1000, [], "A", "equal")).toThrow(/Nobody/);
+    expect(Object.fromEntries(billShares(1000, [], "A", "payer"))).toEqual({ A: 1000 });
+  });
+});

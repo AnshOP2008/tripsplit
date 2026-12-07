@@ -76,3 +76,8 @@ export async function deleteMessage(tripId: string, messageId: string) {
 }
 
 export const newOptionId = () => nanoid(6);
+
+/** Record on the bill message that it became an expense (only the payer, the poster or an admin). */
+export async function markBillAdded(tripId: string, m: Message, expenseId: string, remainder: "payer" | "equal") {
+  await updateDoc(msgDoc(tripId, m.id), { bill: { ...m.bill, expenseId, remainder } });
+}

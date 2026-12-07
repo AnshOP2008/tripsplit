@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Camera, Info, Lock, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { ExpenseComments } from "./chat-cards";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -533,6 +534,8 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
             <Field label="Notes (optional)" htmlFor="notes">
               <Input id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={200} />
             </Field>
+
+            {expense && <ExpenseComments expenseId={expense.id} />}
 
             {duplicate && (
               <p className="flex items-start gap-2 rounded-[8px] border-2 border-warning bg-warning/10 p-2.5 text-xs" role="alert">

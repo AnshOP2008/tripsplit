@@ -6,3 +6,4 @@ export * from "./balances";
 export * from "./settle";
 export * from "./analytics";
 export * from "./format";
+export * from "./bill";

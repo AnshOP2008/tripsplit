@@ -143,6 +143,7 @@ service cloud.firestore {
           || (onlyChanges(['claims']) && ownKeyOnly('claims'))
           || (resource.data.authorUid == uid() && onlyChanges(['text', 'image', 'deleted', 'bill', 'pinned']))
           || (isAdmin(tripId) && resource.data.scope == 'group' && onlyChanges(['pinned', 'deleted', 'bill']))
+          || (resource.data.kind == 'bill' && resource.data.bill.paidBy == uid() && onlyChanges(['bill']))
         );
       }
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addExpense, createTrip, joinTrip, newUser } from "./helpers";
+import { addExpense, createTrip, joinTrip, maybeShot, newUser } from "./helpers";
 
 /**
  * Round-2 features with two real users (separate anonymous identities):
@@ -124,3 +124,81 @@ async function memberIdOf(page: import("@playwright/test").Page): Promise<string
     });
   });
 }
+
+test("chat bill: post receipt → people claim what they had → exact-split expense → pay back with ✓; polls; expense comments", async ({ browser }) => {
+  const aman = await newUser(browser);
+  const riya = await newUser(browser);
+  const karan = await newUser(browser);
+  const { url, code } = await createTrip(aman, "Aman", "Bill Trip");
+  await joinTrip(riya, code, "Riya");
+  await joinTrip(karan, code, "Karan");
+
+  // Aman posts a bill in #payments.
+  await aman.goto(`${url}?tab=chat&c=payments`);
+  await aman.getByRole("button", { name: "Post a poll or a bill" }).click();
+  await aman.getByRole("menuitem", { name: /Bill/ }).click();
+  const bd = aman.getByRole("dialog");
+  await bd.locator("#billtitle").fill("Thali dinner");
+  await bd.locator("#billamt").fill("1500");
+  await bd.getByRole("button", { name: "Post bill" }).click();
+  await expect(bd).toBeHidden();
+
+  // Riya and Karan tap "I had this" with their amounts.
+  for (const [p, amt, items] of [[riya, "600", "Paneer thali"], [karan, "400", "Veg thali"]] as const) {
+    await p.goto(`${url}?tab=chat&c=payments`);
+    await p.getByRole("button", { name: "I had this" }).click();
+    await p.locator("#claimamt").fill(amt);
+    await p.locator("#claimitems").fill(items);
+    await p.getByRole("button", { name: `I had ₹${amt}` }).click();
+  }
+  await expect(aman.getByText("₹1,000 of ₹1,500 claimed")).toBeVisible();
+  await expect(aman.getByText("Paneer thali")).toBeVisible();
+
+  // Aman adds it as an expense; he keeps the unclaimed ₹500.
+  await aman.getByRole("button", { name: "Add as expense" }).click();
+  const ad = aman.getByRole("dialog");
+  await expect(ad.getByRole("listitem").filter({ hasText: "Aman" })).toContainText("₹500");
+  await ad.getByRole("button", { name: "Add expense" }).click();
+  await expect(ad).toBeHidden();
+  await aman.goto(`${url}?tab=balances`);
+  await expect(aman.getByRole("button", { name: "Explain Riya's balance" })).toContainText("−₹600");
+  await expect(aman.getByRole("button", { name: "Explain Karan's balance" })).toContainText("−₹400");
+
+  // Riya pays her part from the bill; Aman confirms; her row gets the ✓.
+  await expect(riya.getByLabel("Not paid back yet").first()).toBeVisible();
+  await riya.getByRole("button", { name: "Pay", exact: true }).click();
+  await riya.getByRole("dialog").getByRole("button", { name: "I paid ₹600" }).click();
+  await expect(riya.getByLabel("Paid, waiting for confirmation")).toBeVisible();
+  await aman.getByRole("button", { name: /^Inbox/ }).click();
+  await aman.getByRole("dialog").getByRole("button", { name: "Received" }).click();
+  await aman.keyboard.press("Escape");
+  await expect(riya.getByLabel("Paid back", { exact: true })).toBeVisible();
+  await riya.goto(`${url}?tab=chat&c=payments`);
+  await maybeShot(riya, "bill-desktop");
+  await riya.setViewportSize({ width: 390, height: 844 });
+  await maybeShot(riya, "bill-mobile");
+  await riya.setViewportSize({ width: 1280, height: 860 });
+  await expect(aman.getByRole("button", { name: "Explain Riya's balance" })).toContainText("settled");
+
+  // Poll in #travel: Riya votes, Aman sees it.
+  await karan.goto(`${url}?tab=chat&c=travel`);
+  await karan.getByRole("button", { name: "Post a poll or a bill" }).click();
+  await karan.getByRole("menuitem", { name: "Poll" }).click();
+  await karan.locator("#pollq").fill("Beach or fort tomorrow?");
+  await karan.getByLabel("Option 1").fill("Beach");
+  await karan.getByLabel("Option 2").fill("Fort");
+  await karan.getByRole("button", { name: "Post poll" }).click();
+  await riya.goto(`${url}?tab=chat&c=travel`);
+  await riya.getByRole("button", { name: /^Vote Beach/ }).click();
+  await aman.goto(`${url}?tab=chat&c=travel`);
+  await expect(aman.getByRole("button", { name: "Vote Beach, 1 vote" })).toBeVisible();
+  await maybeShot(aman, "poll-desktop");
+
+  // Comment on the expense; others see it with a count on the list.
+  await karan.goto(`${url}?tab=expenses`);
+  await karan.getByRole("button", { name: /Thali dinner/ }).click();
+  await karan.getByLabel("Add a comment").fill("Was the lassi included?");
+  await karan.getByRole("button", { name: "Post", exact: true }).click();
+  await riya.goto(`${url}?tab=expenses`);
+  await expect(riya.getByLabel("1 comment")).toBeVisible();
+});

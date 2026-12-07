@@ -38,3 +38,11 @@ export async function addExpense(page: Page, o: { amount: string; title: string;
   await sheet.getByRole("button", { name: /^Add ₹/ }).click();
   await expect(sheet).toBeHidden();
 }
+
+/** Saves a screenshot when E2E_SHOTS is set (used to review new screens). */
+export async function maybeShot(page: Page, name: string) {
+  const dir = process.env.E2E_SHOTS;
+  if (!dir) return;
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${dir}/${name}.png` });
+}

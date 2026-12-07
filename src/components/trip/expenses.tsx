@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
-import { AlertTriangle, Download, Lock, Pin, Plus, Receipt, Search, X } from "lucide-react";
+import { AlertTriangle, Download, Lock, MessageCircle, Pin, Plus, Receipt, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -264,6 +264,7 @@ function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
   const sharers = e.participants.map((p) => ctx.memberById.get(p.memberId)).filter((m): m is NonNullable<typeof m> => !!m);
   // §4.3 late-joiner rule, made visible: who was left out because they weren't on the trip yet (or had left).
   const excluded = ctx.infos.filter((m) => !ids.has(m.id) && !isActiveAt(m, e.spentAt));
+  const comments = ctx.messages.filter((m) => m.section === `exp:${e.id}` && !m.deleted).length;
   return (
     <li className="rounded-[10px] border-2 border-ink bg-card shadow-btn">
       <button onClick={onOpen} disabled={ctx.closed} className="flex w-full items-center gap-3 rounded-[8px] p-3 text-left hover:bg-muted/40 disabled:cursor-default" aria-label={`${e.title}, ${payer?.name ?? "someone"} paid`}>
@@ -274,6 +275,11 @@ function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
           <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
             {e.title}
             {hasExplicit && <Lock className="size-3 text-warning" aria-label="Includes someone added by an admin" />}
+            {comments > 0 && (
+              <span className="flex items-center gap-0.5 text-[11px] font-normal text-muted-foreground" aria-label={`${comments} comment${comments === 1 ? "" : "s"}`}>
+                <MessageCircle className="size-3" /> {comments}
+              </span>
+            )}
           </p>
           <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
             {payer && <Avatar name={payer.name} color={payer.color} size={14} />}
