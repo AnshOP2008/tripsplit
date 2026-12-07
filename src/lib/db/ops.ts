@@ -267,6 +267,15 @@ export async function rejoin(tripId: string, actor: Actor, member: Member, at = 
   await updateMember(tripId, actor, member, { periods: [...member.periods, { joinedAt: at, leftAt: null }] }, `${member.name} re-joined the trip`);
 }
 
+/** Presence heartbeat (no activity log entry). */
+export async function touchPresence(tripId: string, memberId: string) {
+  try {
+    await updateDoc(subDoc(tripId, "members", memberId), { lastSeenAt: Date.now() });
+  } catch {
+    /* offline or closed: ignore */
+  }
+}
+
 // ---------------------------------------------------------------- stops & legs
 
 export async function addStop(

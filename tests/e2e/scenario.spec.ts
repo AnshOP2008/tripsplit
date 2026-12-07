@@ -173,3 +173,39 @@ test("two people editing the same stop at once: one save wins, the other is told
   // A's edit is intact for everyone.
   await expect(b.getByText("Meet at Panjim bus stand")).toBeVisible();
 });
+
+test("approval-required trip: request, admin approves, joiner is let in automatically; locked trip refuses", async ({ browser }) => {
+  const admin = await newUser(browser);
+  await admin.goto("/new");
+  await admin.locator("#you").fill("Meera");
+  await admin.locator("#tname").fill("Approval check");
+  await admin.locator("#origin").fill("Shimla");
+  await admin.locator("#dest").fill("Manali");
+  await admin.getByRole("radio", { name: /Approve each person/ }).click();
+  await admin.getByRole("button", { name: "Create trip" }).click();
+  await expect(admin).toHaveURL(/\/trip\//);
+  const code = (await admin.getByRole("button", { name: "Copy join code" }).innerText()).trim();
+  await admin.keyboard.press("Escape");
+  const tripUrl = admin.url().split("?")[0];
+
+  const guest = await newUser(browser);
+  await guest.goto(`/join/${code}`);
+  await guest.getByPlaceholder("Your name").fill("Kabir");
+  await guest.getByRole("button", { name: "Join trip" }).click();
+  await expect(guest.getByText("Waiting for the admin to approve you")).toBeVisible();
+
+  await admin.goto(`${tripUrl}?tab=people`);
+  await expect(admin.getByText("Join requests")).toBeVisible();
+  await admin.getByRole("button", { name: "Approve" }).click();
+  // The waiting page notices the approval and opens the trip by itself.
+  await expect(guest).toHaveURL(/\/trip\//, { timeout: 20_000 });
+  await expect(guest.getByText("Approval check").first()).toBeVisible();
+
+  // Lock the trip: a third person can no longer join.
+  await admin.getByRole("radio", { name: "Locked" }).click();
+  const late = await newUser(browser);
+  await late.goto(`/join/${code}`);
+  await late.getByPlaceholder("Your name").fill("Zoya");
+  await late.getByRole("button", { name: "Join trip" }).click();
+  await expect(late.getByText("This trip isn't taking new members")).toBeVisible();
+});

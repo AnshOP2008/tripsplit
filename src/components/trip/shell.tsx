@@ -17,6 +17,8 @@ import { ReportTab } from "./report";
 import { PeopleTab } from "./people";
 import { ExpenseSheet } from "./expense-sheet";
 import { InviteDialog } from "./invite-dialog";
+import { touchPresence } from "@/lib/db/ops";
+import { useNow } from "@/lib/use-now";
 
 export type TabKey = "overview" | "route" | "expenses" | "balances" | "report" | "people";
 
@@ -36,6 +38,22 @@ export function TripShell({ tab, online, justCreated }: { tab: TabKey; online: b
   const [adding, setAdding] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(justCreated);
   const go = (k: TabKey) => router.replace(`/trip/${trip.id}?tab=${k}`, { scroll: false });
+
+  // Presence: tell others we're here every 45 s while the tab is visible.
+  const myId = ctx.me?.id;
+  useEffect(() => {
+    if (!myId) return;
+    const beat = () => document.visibilityState === "visible" && touchPresence(trip.id, myId);
+    beat();
+    const t = setInterval(beat, 45_000);
+    document.addEventListener("visibilitychange", beat);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", beat);
+    };
+  }, [trip.id, myId]);
+  const now = useNow(30_000);
+  const isOnline = (m: { lastSeenAt?: number | null }) => !!m.lastSeenAt && now - m.lastSeenAt < 100_000;
 
   // Keyboard shortcut: "n" adds an expense.
   useEffect(() => {
@@ -67,7 +85,10 @@ export function TripShell({ tab, online, justCreated }: { tab: TabKey; online: b
           {ctx.closed ? <Badge variant="secondary">Closed</Badge> : null}
           <div className="hidden -space-x-2 sm:flex" aria-label={`${ctx.members.length} members`}>
             {ctx.members.slice(0, 5).map((m) => (
-              <Avatar key={m.id} name={m.name} color={m.color} size={28} ring />
+              <span key={m.id} className="relative" title={`${m.name}${isOnline(m) ? " · online now" : ""}`}>
+                <Avatar name={m.name} color={m.color} size={28} ring />
+                {isOnline(m) && <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-green-500 ring-2 ring-background" aria-label={`${m.name} is online`} />}
+              </span>
             ))}
           </div>
           <Button variant="outline" size="sm" onClick={() => setInviteOpen(true)}>

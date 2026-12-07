@@ -37,6 +37,8 @@ export interface Member {
   periods: Period[];
   createdAt: number;
   upiId?: string | null;
+  /** Heartbeat for the "online now" dot. */
+  lastSeenAt?: number | null;
 }
 
 export interface JoinRequest {

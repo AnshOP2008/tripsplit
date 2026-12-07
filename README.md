@@ -148,7 +148,7 @@ The report also shows how many payments the group saved compared with everyone p
 
 All of these work on the deployed site.
 
-1. **Real-time collaboration.** Live updates for every member, plus an activity feed of who changed what.
+1. **Real-time collaboration.** Live updates for every member, green "online now" dots, and an activity feed of who changed what.
 2. **Join approval and lock.** The admin chooses *open*, *approval required* (with a request queue) or *locked*, and can **reset the invite link** so old links stop working.
 3. **"Why do I owe ₹X?"** Tap any balance to see every expense and payment behind it, and which expenses someone was *not* charged for because they weren't on the trip.
 4. **Balance time-travel slider.** Balances at any hour of the trip.
@@ -250,7 +250,7 @@ See [`.env.example`](.env.example). No secrets are committed.
 
 ```bash
 npm test          # 40 unit + property-based tests for the money engine
-npm run e2e       # Playwright: full §9 scenario with 4 separate users + simultaneous-edit test (needs `npm run dev`)
+npm run e2e       # Playwright: §9 scenario with 4 users, simultaneous edits, approval + lock (needs `npm run dev`)
 npm run lint && npm run typecheck && npm run build
 ```
 

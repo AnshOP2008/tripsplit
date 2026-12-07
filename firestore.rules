@@ -49,7 +49,7 @@ service cloud.firestore {
               && trip(tripId).joinPolicy == 'open' && trip(tripId).status != 'closed');
         // Members can edit their own name/colour/UPI id; admins can edit anything (roles, leave dates).
         allow update: if isAdmin(tripId)
-          || (isMember(tripId) && resource.data.uid == uid() && onlyChanges(['name', 'color', 'upiId']));
+          || (isMember(tripId) && resource.data.uid == uid() && onlyChanges(['name', 'color', 'upiId', 'lastSeenAt']));
         allow delete: if isAdmin(tripId);
       }
 
