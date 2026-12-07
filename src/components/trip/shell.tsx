@@ -186,9 +186,9 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
                 {trip.name} · {dayLabel(trip, now)}
                 {trip.isDemo && " · demo"}
               </p>
-              <h1 className="page-title mt-0.5 truncate text-[26px]">{title}</h1>
+              <h1 className="page-title mt-0.5 line-clamp-2 text-[24px] break-words">{title}</h1>
             </div>
-            <AvatarStack members={ctx.members} isOnline={isOnline} max={3} size={30} />
+            <span className="hidden min-[400px]:block"><AvatarStack members={ctx.members} isOnline={isOnline} max={3} size={30} /></span>
             <Button variant="outline" size="icon" onClick={() => setInviteOpen(true)} aria-label="Invite people">
               <Share2 />
             </Button>

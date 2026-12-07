@@ -69,7 +69,7 @@ export function RoutePlanner() {
   const usedModes = [...new Set(stops.slice(0, -1).map((a, i) => legFor(a, stops[i + 1])?.mode ?? "car"))];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-6">
+    <div className="grid grid-cols-1 *:min-w-0 gap-4 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-6">
       <div className="order-2 space-y-3 lg:order-1">
         <div className="flex flex-wrap items-center gap-2">
           {totalDist > 0 && <Badge variant="outline" className="h-7 px-2.5 text-[13px]">≈ {formatDistance(totalDist)}</Badge>}

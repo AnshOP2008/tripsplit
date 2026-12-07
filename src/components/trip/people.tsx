@@ -47,7 +47,7 @@ export function PeopleTab() {
   };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 *:min-w-0 gap-5 lg:grid-cols-2">
       <div className="space-y-4">
         <Card className="gap-3">
           <h2 className="px-(--card-spacing) font-heading text-base font-bold">Invite people</h2>

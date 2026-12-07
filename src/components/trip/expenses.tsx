@@ -84,7 +84,7 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
     );
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid grid-cols-1 gap-5 *:min-w-0 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="min-w-0 space-y-3.5">
         <section className="rounded-[10px] border-2 border-ink bg-secondary p-4 text-secondary-foreground shadow-card">
           <p className="text-[11px] font-semibold tracking-[0.04em] uppercase">Spent so far</p>
@@ -119,7 +119,7 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
           </Button>
         </div>
 
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label="Filter by category">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Filter by category">
           {(["all", ...CATEGORIES] as const).map((c) => {
             const M = c === "all" ? null : CATEGORY_META[c];
             const on = cat === c;

@@ -118,6 +118,9 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
   await neha.goto(`${neha.url().split("?")[0]}?tab=balances`);
   await expect(neha.getByRole("button", { name: "Explain Neha's balance" })).toContainText("−₹300");
   await neha.getByRole("button", { name: "Explain Neha's balance" }).click();
+  // Desktop shows the "Why…" card inline; it also opens the full breakdown.
+  await expect(neha.getByRole("heading", { name: /Why does Neha owe ₹300\?|Why do you owe ₹300\?/ })).toBeVisible();
+  await neha.getByRole("button", { name: "Open full breakdown" }).click();
   await expect(neha.getByRole("dialog")).toContainText("Scooter rental");
   await expect(neha.getByRole("dialog").locator("table")).not.toContainText("Dinner in Jaipur");
   await expect(neha.getByRole("dialog")).toContainText("because Neha wasn’t on the trip at that time");

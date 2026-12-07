@@ -288,7 +288,7 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="gap-0 overflow-y-auto p-0 md:inset-auto md:top-1/2 md:left-1/2 md:max-h-[90dvh] md:w-[min(860px,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[14px] md:border-2 md:shadow-card"
+        className="gap-0 overflow-x-hidden overflow-y-auto p-0 md:data-[side=bottom]:inset-x-auto md:data-[side=bottom]:bottom-auto md:data-[side=bottom]:top-1/2 md:data-[side=bottom]:left-1/2 md:data-[side=bottom]:max-h-[90dvh] md:data-[side=bottom]:border-b-2 md:w-[min(860px,calc(100vw-3rem))] md:data-[side=bottom]:-translate-x-1/2 md:data-[side=bottom]:-translate-y-1/2 md:rounded-[14px] md:border-2 md:shadow-card"
       >
         <SheetHeader className="gap-2 px-4 pt-2 pb-3 md:px-6 md:pt-5">
           <SheetTitle className="font-heading text-xl font-bold">{editing ? "Edit expense" : "Add expense"}</SheetTitle>
@@ -300,7 +300,7 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
           <SheetDescription className="text-xs">Splits are calculated exactly and always add up to the total.</SheetDescription>
         </SheetHeader>
 
-        <div className="grid gap-5 px-4 pb-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-7 md:px-6">
+        <div className="grid grid-cols-1 gap-5 px-4 pb-4 *:min-w-0 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-7 md:px-6">
           {/* ---- left: amount, AI fill, category ---- */}
           <div className="space-y-4">
             <div className="rounded-[10px] border-2 border-ink bg-muted/60 p-3">

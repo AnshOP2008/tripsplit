@@ -43,6 +43,13 @@ function arc(a: [number, number], b: [number, number], steps = 32): [number, num
 
 function Fit({ points }: { points: [number, number][] }) {
   const map = useMap();
+  // Keep tiles aligned when the container changes size (sticky panels, sidebar, rotation).
+  useEffect(() => {
+    const el = map.getContainer();
+    const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [map]);
   useEffect(() => {
     if (points.length === 1) map.setView(points[0], 10);
     else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [34, 34] });

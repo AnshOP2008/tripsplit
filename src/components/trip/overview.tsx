@@ -139,7 +139,7 @@ export function Overview({ onAdd, go, onInvite, others }: { onAdd: () => void; g
           Plan route <ArrowRight />
         </Button>
       </div>
-      <ol className="flex items-center gap-1.5 overflow-x-auto px-(--card-spacing) pb-1 text-sm">
+      <ol className="flex items-center gap-1.5 overflow-x-auto px-(--card-spacing) pb-1 text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {stops.map((s, i) => {
           const leg = i < stops.length - 1 ? legs.find((l) => l.fromId === s.id && l.toId === stops[i + 1].id) : null;
           const M = leg ? MODE_META[leg.mode] : null;
@@ -250,7 +250,7 @@ export function Overview({ onAdd, go, onInvite, others }: { onAdd: () => void; g
   return (
     <div className="space-y-3.5">
       {presence}
-      <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-5">
+      <div className="grid grid-cols-1 gap-3.5 *:min-w-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-5">
         <div className="space-y-3.5">
           {hero}
           {stats}

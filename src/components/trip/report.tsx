@@ -84,7 +84,7 @@ export function ReportTab() {
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.1fr)]">
+      <div className="grid grid-cols-1 *:min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.1fr)]">
         {/* column 1: hero, per-person, recap */}
         <div className="space-y-4">
           <section className="rounded-[10px] border-2 border-ink bg-primary p-4 text-primary-foreground shadow-card md:p-5">

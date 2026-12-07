@@ -52,7 +52,7 @@ export function BalancesTab() {
     );
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="grid grid-cols-1 *:min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
       <div className="space-y-4">
         <Card className="gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2 px-(--card-spacing)">
