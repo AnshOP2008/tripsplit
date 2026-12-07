@@ -70,7 +70,10 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
   const [aiBusy, setAiBusy] = useState<null | "text" | "scan">(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const spentAt = useMemo(() => (when ? fromLocalInput(when, tz) : 0), [when, tz]);
+  // Exact time of the expense. The datetime field only has minute precision, so unless the user edits
+  // the time we keep the exact millisecond (matters for someone who joined a few seconds ago).
+  const [exactAt, setExactAt] = useState<number | null>(null);
+  const spentAt = useMemo(() => exactAt ?? (when ? fromLocalInput(when, tz) : 0), [exactAt, when, tz]);
 
   // Reset the form whenever the sheet opens.
   useEffect(() => {
@@ -83,7 +86,9 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
     setFxState("idle");
     setTitle(e?.title ?? "");
     setCategory(e?.category ?? "food");
-    setWhen(toLocalInput(e?.spentAt ?? Date.now(), tz));
+    const at = e?.spentAt ?? Date.now();
+    setWhen(toLocalInput(at, tz));
+    setExactAt(at);
     setPaidBy(e?.paidBy ?? ctx.me?.id ?? ctx.members[0]?.id ?? "");
     setSplitType(e?.splitType ?? "equal");
     setStopId(e?.stopId ?? "");
@@ -95,7 +100,7 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
     for (const m of ctx.members) {
       const p = e?.participants.find((x) => x.memberId === m.id);
       r[m.id] = {
-        on: e ? !!p : isActiveAt(m, Date.now()),
+        on: e ? !!p : isActiveAt(m, at),
         value: p?.value !== undefined ? (e!.splitType === "exact" ? String(fromMinor(p.value, e!.currency)) : String(p.value)) : "",
         explicit: !!p?.explicit,
       };
@@ -183,7 +188,10 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
     if (p.currency && CURRENCIES.includes(p.currency)) setCurrency(p.currency);
     if (p.title) setTitle(p.title);
     if (p.category && (CATEGORIES as readonly string[]).includes(p.category)) setCategory(p.category as Category);
-    if (p.date) setWhen(`${p.date}T${when.slice(11, 16) || "12:00"}`);
+    if (p.date) {
+      setWhen(`${p.date}T${when.slice(11, 16) || "12:00"}`);
+      setExactAt(null);
+    }
     const byName = (n: string) => ctx.members.find((m) => m.name.toLowerCase() === n.toLowerCase() || m.name.toLowerCase().startsWith(n.toLowerCase()));
     if (p.paidBy) {
       const m = p.paidBy.toLowerCase() === "me" ? ctx.me : byName(p.paidBy);
@@ -380,7 +388,15 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
               </NativeSelect>
             </Field>
             <Field label="When" htmlFor="when">
-              <Input id="when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+              <Input
+                id="when"
+                type="datetime-local"
+                value={when}
+                onChange={(e) => {
+                  setWhen(e.target.value);
+                  setExactAt(null);
+                }}
+              />
             </Field>
           </div>
 

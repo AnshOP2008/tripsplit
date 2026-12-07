@@ -169,7 +169,7 @@ export function ReportTab() {
                 <td className="py-2">Total</td>
                 <td className="py-2 text-right tabular"><Money minor={report.total} currency={cur} /></td>
                 <td className="py-2 text-right tabular"><Money minor={people.reduce((s, p) => s + p.consumed, 0)} currency={cur} /></td>
-                <td className="py-2 text-right tabular text-muted-foreground"><Money minor={people.reduce((s, p) => s + p.net, 0) + ctx.settlements.reduce((s) => s, 0)} currency={cur} /></td>
+                <td className="py-2 text-right tabular text-muted-foreground"><Money minor={people.reduce((s, p) => s + p.net, 0)} currency={cur} /></td>
               </tr>
             </tfoot>
           </table>

@@ -49,3 +49,8 @@ DESIGN_SESSION_PROMPT.md
 
 .vercel
 .env*
+
+# test output
+/test-results/
+/playwright-report/
+PLAN.md

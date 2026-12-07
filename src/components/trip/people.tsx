@@ -23,7 +23,7 @@ import {
   updateTrip,
 } from "@/lib/db/ops";
 import type { JoinPolicy, Member } from "@/lib/domain";
-import { isActiveAt, toMinor } from "@/lib/money";
+import { fromMinor, isActiveAt, toMinor } from "@/lib/money";
 import { formatDateTime, fromLocalInput, timeAgo, toLocalInput } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
@@ -291,7 +291,7 @@ function ProfileCard() {
 function SettingsCard() {
   const ctx = useTripCtx();
   const trip = ctx.trip!;
-  const [budget, setBudget] = useState(trip.budget ? String(trip.budget / 100) : "");
+  const [budget, setBudget] = useState(trip.budget ? String(fromMinor(trip.budget, trip.baseCurrency)) : "");
   const policies: { v: JoinPolicy; label: string; icon: typeof Lock }[] = [
     { v: "open", label: "Open", icon: Users },
     { v: "approval", label: "Approval", icon: ShieldCheck },

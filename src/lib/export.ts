@@ -1,7 +1,7 @@
 "use client";
 
 import type { TripCtx } from "@/components/trip/context";
-import { baseAmount, buildReport, computeBaseShares, formatMoney } from "@/lib/money";
+import { baseAmount, buildReport, computeBaseShares, formatMoney, fromMinor } from "@/lib/money";
 import { formatDateTime } from "@/lib/time";
 
 function save(name: string, content: string, type: string) {
@@ -32,11 +32,11 @@ export function downloadCsv(ctx: TripCtx) {
         e.title,
         e.category,
         ctx.memberById.get(e.paidBy)?.name ?? "",
-        e.amount / 100,
+        fromMinor(e.amount, e.currency),
         e.currency,
-        baseAmount(e) / 100,
+        fromMinor(baseAmount(e), t.baseCurrency),
         e.splitType,
-        ...ctx.members.map((m) => (shares.get(m.id) ?? 0) / 100),
+        ...ctx.members.map((m) => fromMinor(shares.get(m.id) ?? 0, t.baseCurrency)),
       ];
     });
   save(`${t.name.replace(/\W+/g, "-")}-expenses.csv`, [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");

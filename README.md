@@ -1,36 +1,281 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TripSplit
 
-## Getting Started
+**Plan a multi-stop group trip together, track shared costs as you go, and settle up fairly with the fewest payments, even when friends join late, leave early or skip parts of the trip.**
 
-First, run the development server:
+[![CI](https://github.com/AnshOP2008/tripsplit/actions/workflows/ci.yml/badge.svg)](https://github.com/AnshOP2008/tripsplit/actions/workflows/ci.yml)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Live app:** https://tripsplit-gdg.vercel.app
+- **Try it in one click:** open the live app → **Try the demo trip**. You get your own copy of the problem statement's sample scenario (Rajasthan Trip, Delhi → Jaipur → Ajmer → Pushkar → Udaipur, Neha joins on Day 4). Nothing to sign up for.
+- **Built for:** GDG IIT Patna × Hack2Skill, PromptWars, problem statement *TripSplit*.
+
+![Trip report with minimal settlement](docs/screenshots/07-report-settlement.png)
+
+---
+
+## Contents
+
+1. [Features](#features)
+2. [How the money logic works](#how-the-money-logic-works) (late joiners, rounding, settlement)
+3. [Requirement checklist](#requirement-checklist) (every item of §4 → where it lives)
+4. [Edge cases](#edge-cases-5) (every row of §5 → how it's handled → which test proves it)
+5. [Extra features](#extra-features)
+6. [Tech stack and architecture](#tech-stack-and-architecture)
+7. [Run it locally](#run-it-locally) and [environment variables](#environment-variables)
+8. [Testing](#testing)
+9. [Screenshots](#screenshots)
+
+---
+
+## Features
+
+| | |
+|---|---|
+| **Plan** | Multi-stop route (any number of stops). Add, edit, delete, drag to reorder, or insert a stop between two others. Travel mode for every leg: car/cab, bus, train, flight, bike/two-wheeler, walking (+ ferry, metro). Each stop has arrival/departure time, length of stay and notes. Live OpenStreetMap map with each leg drawn in its mode's colour, with real road distance and time. |
+| **Collaborate** | Invite by link, 6-letter code, QR code or WhatsApp. Join with just a name (no account). Join time is recorded. Admin and Member roles. The admin chooses whether anyone with the link can join, joins need approval, or the trip is locked. Real-time sync: every change shows up on everyone's screen within a second. Activity feed. |
+| **Track** | Add an expense in 3 taps. Title, amount, category, date and time, who paid, who it's split between. Equal, exact, shares or percent splits. Fixed / pre-booked costs. Any currency, converted at that day's rate. Type the expense as a sentence, or scan a receipt. |
+| **Settle** | Running net balance for everyone, plus a **time slider** to see balances at any moment of the trip. **"Why do I owe ₹X?"**: the line-by-line breakdown behind any balance. At the end: total and per-person spend, category chart, day-wise chart, paid vs. consumed, and a **provably minimal** settlement plan with UPI pay buttons. |
+
+---
+
+## How the money logic works
+
+All money logic is deterministic TypeScript in [`src/lib/money/`](src/lib/money). It has no UI or database code and no AI. **40 unit and property-based tests** cover it ([`money.test.ts`](src/lib/money/money.test.ts)), including the exact §9 scenario.
+
+### 1. Amounts are integers
+Every amount is stored in **minor units** (paise, cents) as an integer, so there are no floating-point errors. `₹2,400` is stored as `240000`.
+
+### 2. Late joiners and early leavers ([`eligibility.ts`](src/lib/money/eligibility.ts))
+Each member has one or more **periods** `{ joinedAt, leftAt }`. A person can leave and come back, so there can be several.
+
+- A member is *on the trip* at time `t` if `joinedAt ≤ t < leftAt` for one of their periods.
+- **Default split = only people on the trip when the expense happened.** Someone who joins on Day 4 is never pre-selected for a Day 1 or Day 2 expense. Someone who left is never pre-selected after they left.
+- **The admin can include them anyway.** Ticking an off-trip person marks that share `explicit: true`. Only admins can do this, and the UI marks it with a 🔒 icon.
+- **Safety net:** even if a stale or buggy client sends an off-trip person without the explicit flag, the calculator drops them (`chargeableParticipants`). A late joiner can't be charged by accident.
+- The join time is recorded **when they actually join**, or when the admin approves their request.
+- **Skipping part of the trip:** members can be marked as skipping a stop. Expenses tagged to that stop leave them out by default.
+
+### 3. Splits and rounding ([`allocate.ts`](src/lib/money/allocate.ts), [`split.ts`](src/lib/money/split.ts))
+Equal, shares and percent splits all use the **largest remainder method**:
+
+1. Everyone gets `floor(total × weight / Σweights)`.
+2. The few paise left over go one at a time to the largest fractional remainders.
+3. Ties go to the earlier person in a fixed order, so the result is the same on every device.
+
+`₹100 ÷ 3 = 33.34 + 33.33 + 33.33`. **The shares always add up exactly to the total.** A property test checks this for random totals up to 10¹² and up to 40 people.
+
+Exact splits are rejected unless they add up to the total. Percent splits must add up to 100%. Foreign-currency expenses are converted using the exchange rate saved on the expense, and the converted shares are re-allocated the same way, so they still add up exactly.
+
+### 4. Balances ([`balances.ts`](src/lib/money/balances.ts))
+`net = paid − consumed + settlements sent − settlements received`. The payer's own share is counted in both *paid* and *consumed*, so it cancels out; nobody owes themselves. A property test checks that all balances always sum to exactly 0. Passing `asOf` gives the balance at any moment, which powers the time slider.
+
+### 5. Settlement with the fewest payments ([`settle.ts`](src/lib/money/settle.ts))
+Settling on **net** balances automatically removes circular debts (A→B→C→A cancels to nothing).
+
+Finding the fewest payments is NP-hard in general. If `n` people have a non-zero balance, the minimum number of payments is
+
+> **n − (the largest number of separate groups whose balances each add up to zero)**
+
+A group of `k` people whose balances add up to zero can always settle with `k − 1` payments, and never fewer. Trips are small, so TripSplit finds the best grouping **exactly**: it computes, for every subset of people, the largest number of zero-sum groups that subset can be split into, in O(2ⁿ·n) time. That is instant for up to 18 people with a balance. Above that it falls back to the standard greedy rule (largest debtor pays largest creditor, at most n − 1 payments).
+
+The usual greedy approach is **not** always optimal, and a test proves the difference. With balances `A +6, B +4, C −4, D −3, E −3`, greedy uses 4 payments; TripSplit uses 3: `C → B 4`, `D → A 3`, `E → A 3`.
+
+The report also shows how many payments the group saved compared with everyone paying back each payer directly.
+
+### §9 sample scenario: expected numbers (checked by tests)
+| | Paid | Consumed | Net |
+|---|---:|---:|---:|
+| Aman | ₹9,000 | ₹4,100 | **+₹4,900** |
+| Riya | ₹2,400 | ₹4,100 | **−₹1,700** |
+| Karan | ₹1,200 | ₹4,100 | **−₹2,900** |
+| Neha (joined Day 4) | ₹0 | ₹300 | **−₹300** |
+
+**Settlement (3 payments):** Karan → Aman ₹2,900 · Riya → Aman ₹1,700 · Neha → Aman ₹300. Neha is not charged for the Day 2 dinner or the Jaipur hotel.
+
+---
+
+## Requirement checklist
+
+| § | Requirement | Where |
+|---|---|---|
+| 4.1.1 | Create trip: name, origin, destination, dates, base currency | [`app/new/client.tsx`](src/app/new/client.tsx), `createTrip` in [`ops.ts`](src/lib/db/ops.ts) |
+| 4.1.2 | Invite by shareable link or join code | [`invite-dialog.tsx`](src/components/trip/invite-dialog.tsx) (link, 6-char code, QR, WhatsApp), [`/join/[code]`](src/app/join/[code]/client.tsx) |
+| 4.1.3 | Join an ongoing trip any time; join time recorded | `joinOpenTrip` / `approveJoin` write `periods[].joinedAt` |
+| 4.1.4 | Mark someone as left from a given time | People tab → *Mark as left* (`markLeft`); *Re-join* adds a new period |
+| 4.1.5 | Admin and Member roles | `adminUids` + member `role`; admin-only actions enforced in [`firestore.rules`](firestore.rules) |
+| 4.1.6 | Everyone sees the same data; changes visible to others | Firestore real-time listeners ([`useTrip.ts`](src/lib/db/useTrip.ts)); real-time sync (the bonus) is implemented |
+| 4.2.1 | Origin, destination and any number of stops | [`route-planner.tsx`](src/components/trip/route-planner.tsx) |
+| 4.2.2 | Add, remove, edit, reorder, insert in the middle | Drag and drop (dnd-kit) or arrow buttons; *Stop here* on any leg. Positions use fractional indexing (only the moved stop changes) |
+| 4.2.3 | Mode for every leg: car/cab, bus, train, flight, bike, walk | Leg selector between stops; stored per pair as `legs/{from}__{to}` |
+| 4.2.4 | Arrival/departure, stay duration, notes per stop | [`stop-sheet.tsx`](src/components/trip/stop-sheet.tsx); stay is worked out from arrival and departure |
+| 4.2.5 | Route shared by the whole group | Same real-time listeners; changes show for everyone |
+| 4.3.1 | Expense: title, amount, category, date, payer, participants | [`expense-sheet.tsx`](src/components/trip/expense-sheet.tsx) |
+| 4.3.2 | Equal and exact splits | Plus shares and percent ([`split.ts`](src/lib/money/split.ts)) |
+| 4.3.3 | Late-joiner / early-leaver rule; admin may include explicitly | [`eligibility.ts`](src/lib/money/eligibility.ts); off-trip people are greyed out and only an admin can tick them |
+| 4.3.4 | Fixed costs entered up front with who pays | *Pre-booked / fixed cost* toggle; any date and any participants |
+| 4.3.5 | Rounding always sums to the total | Largest remainder method ([`allocate.ts`](src/lib/money/allocate.ts)), property-tested |
+| 4.4 | Running net balance at any point in the trip | Balances tab plus the time slider (`computeBalances(…, asOf)`) |
+| 4.5.1 | Total cost and per-person spend | Report tab: summary cards and per-person table |
+| 4.5.2 | Category breakdown with chart | Donut chart and legend (Recharts) |
+| 4.5.3 | Day-wise spending trend | Bars per day plus a running-total line |
+| 4.5.4 | Paid vs. consumed per person | Grouped bar chart plus table |
+| 4.5.5 | Minimal settlement plan | Exact minimum-payments algorithm ([`settle.ts`](src/lib/money/settle.ts)) |
+| 4.6 | Modern, responsive, mobile-first UI, loading, empty and error states, quick entry | shadcn/ui design system, bottom navigation on mobile, skeleton loaders, empty states on every tab, toasts for errors, offline banner, `N` shortcut, 3-tap expense entry |
+| 4.7 | Live public URL plus GitHub | https://tripsplit-gdg.vercel.app · this repo |
+| 7 | Deterministic money logic; LLM only suggests | AI only fills in form fields that the user confirms. Every number comes from `src/lib/money` |
+| 7 | No committed keys; `.env.example` | [`.env.example`](.env.example); keys are only set in Vercel. AI keys are used only on the server |
+| 7 | External API failures handled | Every map, routing, exchange-rate, weather and AI call has a timeout and a fallback (see below) |
+| 8 | Pre-filled demo trip | One-click **Try the demo trip** (the §9 scenario) |
+
+---
+
+## Edge cases (§5)
+
+| Scenario | How TripSplit handles it | Proven by |
+|---|---|---|
+| Person joins mid-trip | Join time recorded; only included by default in expenses at or after it; admin can include them explicitly (🔒) | unit: *late-joiner* tests · e2e: Neha in the §9 scenario |
+| Person leaves early | *Mark as left* sets `leftAt`; later expenses leave them out | unit: *someone who left is not active after leaving* |
+| Split among only some people | Only selected participants get shares; everyone else's balance is unchanged | unit: *split among only some people affects only those people* |
+| Payer is part of the split | Their own share cancels between *paid* and *consumed* | unit: *payer's own share is not owed to themselves* |
+| Amounts that don't divide evenly | Largest remainder method; always sums exactly | unit and property: `allocate`, *₹1000 / 3* |
+| Circular debts A→B→C→A | Settled on net balances, so the cycle disappears | unit: *circular debts collapse to nothing* |
+| Two people editing at the same time | Every stop and expense carries a `version`. An edit commits only if the version hasn't changed since it was opened (Firestore transaction). **Firestore rules require `version` to go up by exactly 1**, so a stale write is rejected on the server too. The second editor sees "someone else edited this" and the first edit is kept. New expenses never conflict (each is its own document). Stop order uses fractional keys, so two people inserting at once never renumber each other's stops. | e2e: *two people editing the same stop at once* |
+| New stop added between two stops | Gets a fractional position between its neighbours; the old leg is split in two and both halves keep its travel mode; everyone sees it live | e2e: Ajmer inserted between Jaipur and Pushkar, checked from another user's browser |
+| Travel mode changed between two stops | Saved on that leg (`legs/{from}__{to}`); the map line and distance update for everyone | e2e: modes set by Aman, read by Riya |
+
+---
+
+## Extra features
+
+All of these work on the deployed site.
+
+1. **Real-time collaboration.** Live updates for every member, plus an activity feed of who changed what.
+2. **Join approval and lock.** The admin chooses *open*, *approval required* (with a request queue) or *locked*, and can **reset the invite link** so old links stop working.
+3. **"Why do I owe ₹X?"** Tap any balance to see every expense and payment behind it, and which expenses someone was *not* charged for because they weren't on the trip.
+4. **Balance time-travel slider.** Balances at any hour of the trip.
+5. **Provably minimal settlement.** Exact algorithm (not just greedy), plus "you saved N payments".
+6. **UPI settle-up.** "Pay with UPI" links and QR codes, filled in with the payee's UPI ID and the exact amount. *Mark as paid* records the payment and updates balances.
+7. **Live route map.** OpenStreetMap with numbered stops. Each leg is coloured and dashed by travel mode, with **real road distance and time** (OSRM) for car, bike and walking, and estimates for train, bus, flight and ferry. Shows the route total.
+8. **AI travel suggestions per stop** (the §9 extra): places to see, local food, best time, practical tips, and **stops worth adding on the way** to the next one. Fetched once on request and saved in the trip.
+9. **Type an expense as a sentence.** "Riya paid 2400 for dinner, split all" fills the form. Common phrasings are handled by a **built-in parser with no API call**; AI is only used for harder ones.
+10. **Receipt scanning.** Photo → amount, merchant, date and category, by a vision model. If AI isn't available, **text recognition runs in the browser** (Tesseract.js).
+11. **Multi-currency.** Any currency per expense, rate from that day (ECB data via Frankfurter), saved with the expense so balances never drift; you can type a rate by hand when offline.
+12. **More split types.** Shares (2:1:1) and percentages, in addition to equal and exact.
+13. **Skip a stop.** Mark who's skipping a stop; expenses tagged to it leave them out by default.
+14. **Duplicate warning.** Same amount, same payer, within 12 hours gets a warning before saving.
+15. **"Who pays next".** Suggests who should pick up the next bill to even things out.
+16. **Group budget.** Progress bar and over-budget warning.
+17. **Undo.** Deleted expenses can be restored; the activity log keeps the previous version of edits.
+18. **Members without the app.** The admin can add people (e.g. parents) with a join time; they're split with like anyone else.
+19. **Weather forecast** for each stop's dates (Open-Meteo).
+20. **Export and share.** Settlement summary for WhatsApp, CSV export of every expense and share, and print / save as PDF.
+21. **Works offline.** Firestore offline cache: expenses added offline sync when back online, with an offline banner.
+22. **Dark mode, keyboard shortcut (`N`), accessible controls** (labels, roles, focus rings, never colour alone).
+23. **Mobile-first layout.** Bottom tab bar, slide-in sheets, large touch targets.
+
+### AI, used carefully
+- **AI never calculates money.** It only proposes form values, which the user reviews before saving. The split, balance and settlement code never calls AI.
+- **Several providers in order:** text uses Groq → Gemini → Mistral → OpenRouter (free) → Cerebras; vision uses Gemini → Mistral. If a provider hits its rate limit, times out or returns bad JSON, the next one is tried, and a rate-limited provider is paused for its `retry-after` time.
+- **Small and cheap:** short prompts, low token limits, JSON mode, replies validated with zod, a per-IP limit, server-side caching, and suggestions saved in Firestore so they're only generated once.
+- **Works without AI:** with no keys set, sentences use the built-in parser, receipts use in-browser OCR, and suggestions show a friendly "try later". The rest of the app is unaffected.
+
+---
+
+## Tech stack and architecture
+
+| Layer | Choice |
+|---|---|
+| Framework | **Next.js 16** (App Router), **React 19**, **TypeScript** (strict) |
+| UI | **Tailwind CSS v4**, **shadcn/ui** (Base UI), lucide icons, Recharts, react-leaflet, dnd-kit, sonner |
+| Data and sync | **Cloud Firestore** (real-time listeners, offline cache, transactions) with security rules |
+| Identity | **Firebase Anonymous Auth**: a stable ID per device, nothing to sign up for |
+| Maps | OpenStreetMap tiles, Photon / Nominatim search, OSRM routing (all free, no keys) |
+| Other APIs | Frankfurter (exchange rates), Open-Meteo (weather), Groq / Gemini / Mistral / OpenRouter (AI, optional) |
+| Hosting | **Vercel** (app and AI API route), **Firebase** (database and auth) |
+| Quality | Vitest + fast-check (unit and property tests), Playwright (multi-user end-to-end), ESLint, GitHub Actions CI |
+
+```mermaid
+flowchart LR
+  subgraph Browser["Each member's browser"]
+    UI["Next.js UI<br/>(tabs, sheets, charts, map)"] --> ENG["Money engine<br/>src/lib/money (pure TS)"]
+    UI <--> FS[(Firestore SDK<br/>offline cache)]
+  end
+  FS <-->|real-time sync| DB[(Cloud Firestore<br/>+ security rules)]
+  UI -->|suggestions only| API["/api/ai/[task]<br/>(Vercel server)"]
+  API --> P1[Groq] & P2[Gemini] & P3[Mistral] & P4[OpenRouter]
+  UI --> OSM["OSM tiles · Photon · OSRM"] & FX[Frankfurter] & WX[Open-Meteo]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Data model** (`trips/{tripId}/…`): `members` (role, join/leave periods, UPI ID) · `stops` (position, times, notes, `skippedBy`, `version`) · `legs` (`{from}__{to}`, mode, distance, geometry) · `expenses` (amount in minor units, currency, `fxRate`, split type, participants with `explicit` flags, `version`, soft delete) · `settlements` · `activity` · `joinRequests` · `ai` (cached suggestions). `joinCodes/{code}` lets someone look up a trip from its code before they're a member.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Security** ([`firestore.rules`](firestore.rules)):
+- Only members can read a trip.
+- Only admins can change settings, roles and members, or approve requests.
+- A non-member can add **only themselves**, and only to an *open* trip.
+- Amounts must be positive integers.
+- Edits must increase `version` by exactly 1.
+- A closed trip rejects new or edited expenses.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Run it locally
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+git clone https://github.com/AnshOP2008/tripsplit && cd tripsplit
+npm install
+cp .env.example .env.local   # fill in the Firebase web config (AI keys are optional)
+npm run dev                  # http://localhost:3000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Firebase setup (one time):
+1. Create a Firebase project and add a **Web app**. Copy its config into `.env.local`.
+2. Authentication → Sign-in method → enable **Anonymous**.
+3. Create a **Firestore** database. Publish the rules: `npx firebase-tools deploy --only firestore:rules --project <your-project-id>`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Deploy: import the repo in Vercel and add the same variables. That's all; there's no server to manage.
 
-## Deploy on Vercel
+## Environment variables
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Required | What it's for |
+|---|---|---|
+| `NEXT_PUBLIC_FIREBASE_API_KEY`, `…_AUTH_DOMAIN`, `…_PROJECT_ID`, `…_STORAGE_BUCKET`, `…_MESSAGING_SENDER_ID`, `…_APP_ID` | yes | Firebase web app config (identifies the project to the browser; access is controlled by the security rules) |
+| `GROQ_API_KEY` | no | First choice for text AI (sentence → expense, stop suggestions) |
+| `GEMINI_API_KEY` | no | Receipt scanning (vision) and backup for text |
+| `MISTRAL_API_KEY` | no | Backup for text and vision |
+| `OPENROUTER_API_KEY` | no | Backup for text (free models) |
+| `CEREBRAS_API_KEY` | no | Backup for text |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [`.env.example`](.env.example). No secrets are committed.
+
+## Testing
+
+```bash
+npm test          # 40 unit + property-based tests for the money engine
+npm run e2e       # Playwright: full §9 scenario with 4 separate users + simultaneous-edit test (needs `npm run dev`)
+npm run lint && npm run typecheck && npm run build
+```
+
+- **Unit and property tests** (`src/lib/money/money.test.ts`):
+  - Splits always sum to the total.
+  - Balances always sum to zero.
+  - Settlement always clears every balance with at most n − 1 payments and never more than greedy.
+  - The result doesn't depend on input order.
+  - Late-joiner and early-leaver rules, including leaving and re-joining.
+  - The §9 numbers, line by line.
+- **End-to-end** (`tests/e2e/scenario.spec.ts`). Four separate browsers play Aman, Riya, Karan (on a phone viewport) and Neha. Together they:
+  - Create the trip and route, and set travel modes.
+  - Join by code.
+  - Add expenses, checking they show up live on the other users' screens.
+  - Insert Ajmer mid-route.
+  - Let Neha join late.
+  - Close the trip and check the 3-payment settlement.
+
+  A second test opens the same stop in two browsers at once and checks that the second save is refused, the user is told, and no data is lost.
+- **CI** runs lint, type check, unit tests and a production build on every push.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Landing](docs/screenshots/01-landing.png) | ![Invite](docs/screenshots/02-invite.png) |
+| ![Route planner with map](docs/screenshots/04-route.png) | ![Explain balance](docs/screenshots/05-explain-balance.png) |
+| ![Report](docs/screenshots/06-report.png) | ![Mobile expenses](docs/screenshots/03-mobile-expenses.png) |
