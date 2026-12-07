@@ -28,7 +28,9 @@ export function AiChat({ storageKey, context, starters, privacy }: { storageKey:
       setTurns([]);
     }
   }, [key]);
-  useEffect(() => endRef.current?.scrollIntoView({ block: "nearest" }), [turns, busy]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "nearest" });
+  }, [turns, busy]);
 
   const save = (t: ChatTurn[]) => {
     setTurns(t);

@@ -15,6 +15,7 @@ import { CATEGORY_META } from "@/lib/labels";
 import { fromMinor } from "@/lib/money";
 import { countsTowardBalance } from "@/lib/payments";
 import { toExpenseInput } from "@/lib/db/useTrip";
+import { AiChat } from "@/components/ai-chat";
 import { aiPayload, buildInsights, payloadHash, type Insights, type TripInput } from "@/lib/insights";
 import { fetchInsights, type InsightsResult } from "@/lib/ai-client";
 
@@ -269,6 +270,17 @@ export default function InsightsClient() {
               )}
             </Card>
           </div>
+          <Card className="gap-3 p-4">
+            <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
+              <Sparkles className="size-4 text-primary-text" /> Chat with AI about your trips
+            </h2>
+            <AiChat
+              storageKey="insights"
+              context={ins ? JSON.stringify(aiPayload(ins, fromMinor)) : null}
+              starters={["Where am I overspending?", "Plan a cheaper next trip for 4 people", "Recap my last trip", "What should I budget per day next time?"]}
+              privacy="Sends the totals above (no names, phone numbers or chats) and your recent questions."
+            />
+          </Card>
         </>
       )}
     </div>

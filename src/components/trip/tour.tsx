@@ -141,7 +141,9 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
     return () => window.removeEventListener("keydown", onKey);
   }, [end, next, back]);
 
-  useEffect(() => cardRef.current?.focus(), [i]);
+  useEffect(() => {
+    cardRef.current?.focus();
+  }, [i]);
 
   // Put the card below the highlight if it fits, otherwise above, otherwise in the middle.
   const vw = typeof window === "undefined" ? 1024 : window.innerWidth;
