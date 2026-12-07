@@ -1,0 +1,134 @@
+"use client";
+
+import { collection, doc, limit, onSnapshot, orderBy, query } from "firebase/firestore";
+import { useEffect, useMemo, useState } from "react";
+import { firestore } from "@/lib/firebase";
+import type { Activity, Expense, JoinRequest, Leg, Member, Settlement, Stop, Trip } from "@/lib/domain";
+import type { ExpenseInput, MemberInfo, SettlementInput } from "@/lib/money";
+
+export interface TripData {
+  trip: Trip | null;
+  members: Member[];
+  stops: Stop[];
+  legs: Leg[];
+  expenses: Expense[]; // excludes soft-deleted
+  deletedExpenses: Expense[];
+  settlements: Settlement[];
+  activity: Activity[];
+  joinRequests: JoinRequest[];
+  /** "loading" until the trip doc arrives; "denied" if this device is not a member. */
+  status: "loading" | "ready" | "denied" | "missing" | "error";
+  error: string | null;
+  /** True while any write is still waiting for the server (offline queue). */
+  pendingWrites: boolean;
+}
+
+/**
+ * Real-time subscription to everything in a trip. Every change by any member
+ * (expense, stop, mode, member) arrives here within ~1 second, no refresh needed.
+ */
+export function useTrip(tripId: string | null, uid: string | null, isAdmin: boolean): TripData {
+  const [trip, setTrip] = useState<Trip | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [stops, setStops] = useState<Stop[]>([]);
+  const [legs, setLegs] = useState<Leg[]>([]);
+  const [allExpenses, setExpenses] = useState<Expense[]>([]);
+  const [settlements, setSettlements] = useState<Settlement[]>([]);
+  const [activity, setActivity] = useState<Activity[]>([]);
+  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
+  const [status, setStatus] = useState<TripData["status"]>("loading");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!tripId || !uid) return;
+    const db = firestore();
+    const mark = (k: string) => (hasPending: boolean) => setPending((p) => (p[k] === hasPending ? p : { ...p, [k]: hasPending }));
+    const onErr = (e: Error & { code?: string }) => {
+      if (e.code === "permission-denied") setStatus("denied");
+      else {
+        setStatus("error");
+        setError(e.message);
+      }
+    };
+    const unsubs: (() => void)[] = [];
+    unsubs.push(
+      onSnapshot(
+        doc(db, "trips", tripId),
+        { includeMetadataChanges: true },
+        (s) => {
+          if (!s.exists()) {
+            setStatus("missing");
+            return;
+          }
+          setTrip({ id: s.id, ...(s.data() as Omit<Trip, "id">) });
+          setStatus("ready");
+          mark("trip")(s.metadata.hasPendingWrites);
+        },
+        onErr,
+      ),
+    );
+    const subscribe = <T,>(name: string, set: (rows: T[]) => void, q?: (c: ReturnType<typeof collection>) => ReturnType<typeof query>) => {
+      const c = collection(db, "trips", tripId, name);
+      unsubs.push(
+        onSnapshot(
+          q ? q(c) : c,
+          { includeMetadataChanges: true },
+          (snap) => {
+            set(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T));
+            mark(name)(snap.metadata.hasPendingWrites);
+          },
+          onErr,
+        ),
+      );
+    };
+    subscribe<Member>("members", setMembers);
+    subscribe<Stop>("stops", setStops);
+    subscribe<Leg>("legs", setLegs);
+    subscribe<Expense>("expenses", setExpenses);
+    subscribe<Settlement>("settlements", setSettlements);
+    subscribe<Activity>("activity", setActivity, (c) => query(c, orderBy("at", "desc"), limit(100)));
+    return () => unsubs.forEach((u) => u());
+  }, [tripId, uid]);
+
+  // Join requests are only readable by admins.
+  useEffect(() => {
+    if (!tripId || !uid || !isAdmin) return;
+    return onSnapshot(
+      collection(firestore(), "trips", tripId, "joinRequests"),
+      (snap) => setJoinRequests(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as JoinRequest)),
+      () => setJoinRequests([]),
+    );
+  }, [tripId, uid, isAdmin]);
+
+  return useMemo(() => {
+    const sortedStops = [...stops].sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : a.id.localeCompare(b.id)));
+    const sortedMembers = [...members].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+    const live = allExpenses.filter((e) => !e.deletedAt).sort((a, b) => b.spentAt - a.spentAt || b.createdAt - a.createdAt);
+    return {
+      trip,
+      members: sortedMembers,
+      stops: sortedStops,
+      legs,
+      expenses: live,
+      deletedExpenses: allExpenses.filter((e) => e.deletedAt),
+      settlements: [...settlements].sort((a, b) => b.paidAt - a.paidAt),
+      activity,
+      joinRequests: [...joinRequests].sort((a, b) => a.at - b.at),
+      status,
+      error,
+      pendingWrites: Object.values(pending).some(Boolean),
+    };
+  }, [trip, members, stops, legs, allExpenses, settlements, activity, joinRequests, status, error, pending]);
+}
+
+/** Adapters from Firestore docs to the pure money engine's inputs. */
+export function toMemberInfo(m: Member): MemberInfo {
+  return { id: m.id, name: m.name, periods: m.periods };
+}
+export function toExpenseInput(e: Expense): ExpenseInput {
+  return { id: e.id, title: e.title, amount: e.amount, currency: e.currency, fxRate: e.fxRate, paidBy: e.paidBy, spentAt: e.spentAt, splitType: e.splitType, participants: e.participants, category: e.category, stopId: e.stopId };
+}
+export function toSettlementInput(s: Settlement): SettlementInput {
+  return { id: s.id, from: s.from, to: s.to, amount: s.amount, paidAt: s.paidAt };
+}

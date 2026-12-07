@@ -1,0 +1,136 @@
+import type { Participant, Period, SplitType } from "@/lib/money";
+
+/** Firestore document shapes. Times are epoch ms numbers (simple, sortable, timezone-free). */
+
+export type Role = "admin" | "member";
+export type JoinPolicy = "open" | "approval" | "locked";
+export type TripStatus = "planning" | "active" | "closed";
+
+export interface Trip {
+  id: string;
+  name: string;
+  origin: string;
+  destination: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  baseCurrency: string;
+  timeZone: string;
+  status: TripStatus;
+  joinCode: string;
+  joinPolicy: JoinPolicy;
+  memberUids: string[];
+  adminUids: string[];
+  createdBy: string;
+  createdAt: number;
+  closedAt?: number | null;
+  budget?: number | null; // minor units, base currency
+  coverEmoji?: string;
+  isDemo?: boolean;
+}
+
+export interface Member {
+  id: string;
+  uid: string | null; // null = added by admin, not using the app (can be claimed later)
+  name: string;
+  role: Role;
+  color: string;
+  periods: Period[];
+  createdAt: number;
+  upiId?: string | null;
+}
+
+export interface JoinRequest {
+  id: string; // = uid
+  uid: string;
+  name: string;
+  at: number;
+  claimMemberId?: string | null;
+}
+
+export const TRAVEL_MODES = ["car", "bus", "train", "flight", "bike", "walk", "ferry", "metro"] as const;
+export type TravelMode = (typeof TRAVEL_MODES)[number];
+
+export interface Stop {
+  id: string;
+  name: string;
+  /** Short place label from geocoder, e.g. "Jaipur, Rajasthan, India". */
+  place?: string;
+  lat?: number | null;
+  lng?: number | null;
+  /** Fractional index: sorting by this string gives route order. Inserting between two stops writes only one doc. */
+  position: string;
+  arriveAt?: number | null;
+  departAt?: number | null;
+  notes?: string;
+  /** Members who skip this stop (excluded by default from expenses tagged to it). */
+  skippedBy?: string[];
+  version: number;
+  updatedAt: number;
+  updatedBy: string;
+}
+
+/** Journey between two consecutive stops. Doc id = `${fromId}__${toId}`. */
+export interface Leg {
+  id: string;
+  fromId: string;
+  toId: string;
+  mode: TravelMode;
+  distanceM?: number | null;
+  durationS?: number | null;
+  estimated?: boolean; // true when straight-line estimate instead of real routing
+  geometry?: string | null; // encoded polyline (JSON array) for the map
+  notes?: string;
+  updatedAt: number;
+  updatedBy: string;
+}
+
+export const CATEGORIES = ["stay", "food", "transport", "activities", "shopping", "other"] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export interface Expense {
+  id: string;
+  title: string;
+  amount: number; // minor units of currency
+  currency: string;
+  fxRate: number; // to base currency
+  category: Category;
+  spentAt: number;
+  paidBy: string; // member id
+  splitType: SplitType;
+  participants: Participant[];
+  /** Pre-booked / fixed cost entered up front (PDF §4.3.4). */
+  isFixed?: boolean;
+  stopId?: string | null;
+  notes?: string;
+  receiptText?: string | null;
+  createdBy: string;
+  createdAt: number;
+  updatedAt: number;
+  updatedBy: string;
+  version: number;
+  deletedAt?: number | null;
+}
+
+export interface Settlement {
+  id: string;
+  from: string;
+  to: string;
+  amount: number; // minor units, base currency
+  paidAt: number;
+  method?: "upi" | "cash" | "bank" | "other";
+  note?: string;
+  createdBy: string;
+}
+
+export interface Activity {
+  id: string;
+  actorUid: string;
+  actorName: string;
+  type: string;
+  summary: string;
+  at: number;
+  /** Data needed to undo (previous version of a doc). */
+  undo?: { collection: string; docId: string; before: Record<string, unknown> | null } | null;
+}
+
+export const MEMBER_COLORS = ["#6366f1", "#f97316", "#10b981", "#ec4899", "#0ea5e9", "#eab308", "#8b5cf6", "#ef4444", "#14b8a6", "#84cc16"];

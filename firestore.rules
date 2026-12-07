@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// TripSplit security rules.
+// - Only trip members can read or write a trip's data.
+// - Only admins can change trip settings, members, roles and approve join requests.
+// - Edits to expenses and stops must bump `version` by exactly 1: a client holding a stale copy
+//   is rejected instead of silently overwriting someone else's change (PDF §5 "two people editing").
+// - Nobody can edit money data after the trip is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function trip(tripId) { return get(/databases/$(database)/documents/trips/$(tripId)).data; }
+    function isMember(tripId) { return signedIn() && uid() in trip(tripId).memberUids; }
+    function isAdmin(tripId) { return signedIn() && uid() in trip(tripId).adminUids; }
+    function isOpen(tripId) { return trip(tripId).status != 'closed'; }
+    function bumpsVersion() { return request.resource.data.version == resource.data.version + 1; }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // Join codes: public lookup of the minimum needed to show the join page.
+    match /joinCodes/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.createdBy == uid();
+      allow update, delete: if signedIn() && isAdmin(resource.data.tripId);
+    }
+
+    match /trips/{tripId} {
+      allow read: if signedIn() && (uid() in resource.data.memberUids);
+      allow create: if signedIn()
+        && request.resource.data.createdBy == uid()
+        && request.resource.data.adminUids == [uid()]
+        && request.resource.data.memberUids == [uid()];
+      // Admins manage settings. A non-member may add ONLY themselves when the trip is open to join.
+      allow update: if isAdmin(tripId)
+        || (signedIn()
+            && resource.data.joinPolicy == 'open'
+            && resource.data.status != 'closed'
+            && onlyChanges(['memberUids'])
+            && request.resource.data.memberUids == resource.data.memberUids.concat([uid()]));
+      allow delete: if isAdmin(tripId);
+
+      match /members/{memberId} {
+        allow read: if isMember(tripId);
+        // Self-join on an open trip (member id = own uid), or the admin adding/approving people.
+        allow create: if isAdmin(tripId)
+          || (signedIn() && memberId == uid() && request.resource.data.uid == uid()
+              && request.resource.data.role == 'member'
+              && trip(tripId).joinPolicy == 'open' && trip(tripId).status != 'closed');
+        // Members can edit their own name/colour/UPI id; admins can edit anything (roles, leave dates).
+        allow update: if isAdmin(tripId)
+          || (isMember(tripId) && resource.data.uid == uid() && onlyChanges(['name', 'color', 'upiId']));
+        allow delete: if isAdmin(tripId);
+      }
+
+      match /joinRequests/{requestUid} {
+        allow read: if isAdmin(tripId) || (signedIn() && requestUid == uid());
+        allow create: if signedIn() && requestUid == uid() && request.resource.data.uid == uid()
+          && trip(tripId).joinPolicy == 'approval' && trip(tripId).status != 'closed';
+        allow delete: if isAdmin(tripId) || (signedIn() && requestUid == uid());
+      }
+
+      match /stops/{stopId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId) && request.resource.data.version == 1;
+        allow update: if isMember(tripId) && bumpsVersion();
+        allow delete: if isMember(tripId);
+      }
+
+      match /legs/{legId} {
+        allow read: if isMember(tripId);
+        allow write: if isMember(tripId);
+      }
+
+      match /expenses/{expenseId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId) && isOpen(tripId)
+          && request.resource.data.version == 1
+          && request.resource.data.createdBy == uid()
+          && request.resource.data.amount is int && request.resource.data.amount > 0;
+        allow update: if isMember(tripId) && isOpen(tripId) && bumpsVersion()
+          && request.resource.data.amount is int && request.resource.data.amount > 0;
+        allow delete: if isAdmin(tripId) && isOpen(tripId);
+      }
+
+      match /settlements/{settlementId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId) && request.resource.data.createdBy == uid()
+          && request.resource.data.amount is int && request.resource.data.amount > 0;
+        allow delete: if isMember(tripId) && (resource.data.createdBy == uid() || isAdmin(tripId));
+      }
+
+      match /activity/{activityId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId) && request.resource.data.actorUid == uid();
+      }
+
+      match /ai/{docId} {
+        allow read, write: if isMember(tripId);
+      }
+    }
+  }
+}
