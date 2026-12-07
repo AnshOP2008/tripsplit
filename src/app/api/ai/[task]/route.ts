@@ -8,6 +8,7 @@ import { InsightsSchema, ParsedExpenseSchema, SuggestionSchema } from "@/lib/ai/
  * POST /api/ai/receipt  { image (data URL), currency, today }       → proposed expense fields from a photo
  * POST /api/ai/suggest  { place, next?, mode?, days? }              → places to visit, food, tips, stops along the way
  * POST /api/ai/insights { hash, data }                              → spending suggestions, last-trip recap, next-trip ideas
+ * POST /api/ai/chat     { context, messages[] }                     → a chat reply about the trip(s) in `context`
  *
  * Keys stay on the server. Responses are suggestions only and are validated with zod.
  */
@@ -22,6 +23,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ task: stri
     if (task === "receipt") return NextResponse.json(await receipt(body));
     if (task === "suggest") return NextResponse.json(await suggest(body));
     if (task === "insights") return NextResponse.json(await insights(body));
+    if (task === "chat") return NextResponse.json(await chat(body));
     return NextResponse.json({ error: "Unknown task" }, { status: 404 });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -145,4 +147,30 @@ async function insights(body: unknown) {
   const out = { data, source: provider };
   remember(key, out);
   return out;
+}
+
+// Chat about the user's trip(s). The app packs a compact text summary (computed exactly by the app)
+// and the recent messages. Capped in size so one question costs at most ~1.5k tokens.
+const ChatIn = z.object({
+  context: z.string().max(6000),
+  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(800) })).min(1).max(12),
+});
+const ChatOut = z.object({ reply: z.string().min(1).max(3000) });
+
+async function chat(body: unknown) {
+  const i = ChatIn.parse(body);
+  if (i.messages[i.messages.length - 1].role !== "user") throw new Error("The last message must be a question");
+  const { data, provider } = await chatJSON({
+    maxTokens: 450,
+    validate: (x) => ChatOut.parse(x),
+    messages: [
+      {
+        role: "system",
+        content:
+          `You are TripSplit's friendly travel assistant inside a group-trip app. Answer the user's questions about their trip(s) using the TRIP DATA below, and general travel questions from your own knowledge. All amounts in the data are exact and calculated by the app: quote them, never recalculate balances or invent amounts; if asked to do maths on money, point to the numbers given. Be concise (under 150 words), practical and specific. Plain text only, short lines or "- " bullets, no markdown headings. Reply ONLY JSON: {"reply": string}.\n\nTRIP DATA:\n${i.context}`,
+      },
+      ...i.messages.map((m) => ({ role: m.role === "assistant" ? ("assistant" as const) : ("user" as const), content: m.content })),
+    ],
+  });
+  return { data, source: provider };
 }

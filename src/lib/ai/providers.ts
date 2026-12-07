@@ -45,7 +45,7 @@ function providers(): Provider[] {
 /** Providers that hit a rate limit are skipped for a while instead of being retried on every request. */
 const cooldown = new Map<string, number>();
 
-export type Message = { role: "system" | "user"; content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[] };
+export type Message = { role: "system" | "user" | "assistant"; content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[] };
 
 export async function chatJSON<T>(opts: { messages: Message[]; vision?: boolean; maxTokens?: number; validate: (x: unknown) => T }): Promise<{ data: T; provider: string }> {
   const list = providers().filter((p) => (opts.vision ? !!p.visionModel : true));
