@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-full-dark.svg">
+    <img src="docs/logo-full.svg" alt="TripSplit" height="64">
+  </picture>
+</p>
+
 # TripSplit
 
 **Plan a multi-stop group trip together, track shared costs as you go, and settle up fairly with the fewest payments, even when friends join late, leave early or skip parts of the trip.**
@@ -8,7 +15,10 @@
 - **Try it in one click:** open the live app → **Try the demo trip**. You get your own copy of the problem statement's sample scenario (Rajasthan Trip, Delhi → Jaipur → Ajmer → Pushkar → Udaipur, Neha joins on Day 4). Nothing to sign up for.
 - **Built for:** GDG IIT Patna × Hack2Skill, PromptWars, problem statement *TripSplit*.
 
-![Trip report with minimal settlement](docs/screenshots/07-report-settlement.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark-overview.png">
+  <img src="docs/screenshots/light-overview.png" alt="Trip overview: who is owed, stats, route, members and live activity">
+</picture>
 
 ---
 
@@ -274,8 +284,28 @@ npm run lint && npm run typecheck && npm run build
 
 ## Screenshots
 
-| | |
+Every screen ships in light and dark mode and is built mobile-first (390 px phones up to 1280 px+ desktops).
+
+**Design system.** One set of tokens in [`src/app/globals.css`](src/app/globals.css): a neo-brutalist style (2 px ink borders, hard offset shadows, 10 px radius) on a lime `#C6F432` + coral `#FF5C39` palette, Poppins for headings and Inter (tabular figures) for text and money. Expense categories and travel modes each have one icon and one colour token, used the same way in chips, lists, charts and map lines (flights dotted and curved, bike dashed, walking dotted). Light mode uses a soft gradient background and dark mode a bandhani dot pattern. Focus rings are always visible, tap targets are at least 40 px, and animations turn off with `prefers-reduced-motion`.
+
+### Desktop
+
+| Light | Dark |
 |---|---|
-| ![Landing](docs/screenshots/01-landing.png) | ![Invite](docs/screenshots/02-invite.png) |
-| ![Route planner with map](docs/screenshots/04-route.png) | ![Explain balance](docs/screenshots/05-explain-balance.png) |
-| ![Report](docs/screenshots/06-report.png) | ![Mobile expenses](docs/screenshots/03-mobile-expenses.png) |
+| ![Landing, light](docs/screenshots/light-landing.png) | ![Landing, dark](docs/screenshots/dark-landing.png) |
+| ![Overview, light](docs/screenshots/light-overview.png) | ![Overview, dark](docs/screenshots/dark-overview.png) |
+| ![Route planner, light](docs/screenshots/light-route.png) | ![Route planner, dark](docs/screenshots/dark-route.png) |
+| ![Add expense, light](docs/screenshots/light-add-expense.png) | ![Add expense, dark](docs/screenshots/dark-add-expense.png) |
+| ![Expenses, light](docs/screenshots/light-expenses.png) | ![Expenses, dark](docs/screenshots/dark-expenses.png) |
+| ![Balances, light](docs/screenshots/light-balances.png) | ![Balances, dark](docs/screenshots/dark-balances.png) |
+| ![Analytics and settlement, light](docs/screenshots/light-report.png) | ![Analytics and settlement, dark](docs/screenshots/dark-report.png) |
+| ![Settings with invite QR, light](docs/screenshots/light-people.png) | ![Settings with invite QR, dark](docs/screenshots/dark-people.png) |
+
+### Mobile
+
+| Overview | Route | Add expense | Expenses | Balances |
+|---|---|---|---|---|
+| ![](docs/screenshots/light-mobile-overview.png) | ![](docs/screenshots/light-mobile-route.png) | ![](docs/screenshots/light-mobile-add-expense.png) | ![](docs/screenshots/light-mobile-expenses.png) | ![](docs/screenshots/light-mobile-balances.png) |
+| ![](docs/screenshots/dark-mobile-overview.png) | ![](docs/screenshots/dark-mobile-route.png) | ![](docs/screenshots/dark-mobile-add-expense.png) | ![](docs/screenshots/dark-mobile-expenses.png) | ![](docs/screenshots/dark-mobile-balances.png) |
+
+Regenerate them with `node scripts/screenshots.mjs` (uses the live site by default, or pass a URL).

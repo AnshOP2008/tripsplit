@@ -253,7 +253,7 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
             const upi = upiFor(t);
             return (
               <li key={`${t.from}-${t.to}`} className="rounded-[10px] border-2 border-ink bg-card p-3 shadow-btn">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   {!compact && upi && i === 0 && (
                     <button onClick={() => setQr(t)} className="shrink-0 rounded-[6px] border-[1.5px] border-ink bg-white p-1" aria-label={`Show UPI QR code to pay ${name(t.to)}`}>
                       <QRCodeSVG value={upi} size={52} />
@@ -270,18 +270,18 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
                     <Money minor={t.amount} currency={ctx.currency} className="mt-1 block text-xl font-bold" />
                   </div>
                   {!compact && (
-                    <div className="flex shrink-0 flex-col items-stretch gap-1.5">
+                    <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2.5">
                       {upi && (
                         <Button size="sm" variant="accent" nativeButton={false} render={<a href={upi} />}>
                           <Smartphone /> Pay UPI
                         </Button>
                       )}
                       {upi && i > 0 && (
-                        <Button size="xs" variant="ghost" onClick={() => setQr(t)} aria-label={`Show UPI QR code to pay ${name(t.to)}`}>
+                        <Button size="sm" variant="ghost" onClick={() => setQr(t)} aria-label={`Show UPI QR code to pay ${name(t.to)}`}>
                           <QrCode /> QR
                         </Button>
                       )}
-                      <Button size="sm" variant="outline" onClick={() => markPaid(t)}>
+                      <Button size="sm" variant="outline" className="ml-auto" onClick={() => markPaid(t)}>
                         <CheckCircle2 /> Mark as paid
                       </Button>
                     </div>
