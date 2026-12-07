@@ -207,7 +207,7 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
   };
 
   return (
-    <section className="space-y-2.5" aria-label="Settle up">
+    <section className="space-y-2.5" aria-label="Settle up" data-tour="settle-plan">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-heading text-base font-bold">
           <Wallet className="size-4 text-primary-text" /> {compact ? "Settle up" : "Suggested settlement"}

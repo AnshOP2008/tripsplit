@@ -6,15 +6,17 @@ import { toast } from "sonner";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarPlus, ChevronDown, ChevronUp, Clock, GripVertical, MapPin, Pencil, Plus, Route as RouteIcon, Trash2, UserX } from "lucide-react";
+import { CalendarPlus, ChevronDown, ChevronUp, Clock, ExternalLink, GripVertical, MapPin, Navigation, Pencil, Plus, Route as RouteIcon, Sparkles, Trash2, UserX, Wand2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TRAVEL_MODES, type Leg, type Stop, type TravelMode } from "@/lib/domain";
 import { MODE_META, tint } from "@/lib/labels";
-import { ConflictError, deleteStop, moveStop, setLeg } from "@/lib/db/ops";
-import { formatDistance, formatDuration, routeBetween } from "@/lib/geo";
-import { formatDateTime } from "@/lib/time";
+import { ConflictError, deleteStop, moveStop, setLeg, startOfDay, updateStop } from "@/lib/db/ops";
+import { estimateRoute, formatDistance, formatDuration, routeBetween } from "@/lib/geo";
+import { googleFlights, googleMapsDirections, suggestMode, suggestTimes } from "@/lib/route-suggest";
+import { formatDateTime, fromLocalInput, toLocalInput } from "@/lib/time";
 import { buildIcs } from "@/lib/ics";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
@@ -28,6 +30,7 @@ export function RoutePlanner() {
   const trip = ctx.trip!;
   const { stops, legs } = ctx;
   const [editing, setEditing] = useState<{ stop: Stop | null; afterIndex: number } | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const legFor = (a: Stop, b: Stop) => legs.find((l) => l.fromId === a.id && l.toId === b.id);
   useLegGeometry(stops, legs);
@@ -78,6 +81,7 @@ export function RoutePlanner() {
 
   const totalDist = stops.slice(0, -1).reduce((s, a, i) => s + (legFor(a, stops[i + 1])?.distanceM ?? 0), 0);
   const totalTime = stops.slice(0, -1).reduce((s, a, i) => s + (legFor(a, stops[i + 1])?.durationS ?? 0), 0);
+  const located = stops.filter((s) => s.lat != null && s.lng != null).map((s) => ({ lat: s.lat!, lng: s.lng! }));
   const usedModes = [...new Set(stops.slice(0, -1).map((a, i) => legFor(a, stops[i + 1])?.mode ?? "car"))];
 
   return (
@@ -93,11 +97,23 @@ export function RoutePlanner() {
             <CalendarPlus /> Add to calendar
           </Button>
         </div>
+        <div className="flex flex-wrap gap-2" data-tour="route-suggest">
+          {!ctx.closed && stops.length > 1 && (
+            <Button size="sm" variant="accent" onClick={() => setSuggesting(true)}>
+              <Wand2 /> Suggest times
+            </Button>
+          )}
+          {located.length > 1 && (
+            <Button size="sm" variant="outline" nativeButton={false} render={<a href={googleMapsDirections(located.slice(0, 11))} target="_blank" rel="noopener noreferrer" />}>
+              <Navigation /> Whole route in Google Maps
+            </Button>
+          )}
+        </div>
         <p className="text-xs text-muted-foreground">Drag the handle (or use the arrows) to reorder. Tap a travel chip to change how you get there. Everyone sees changes instantly.</p>
 
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-            <ol>
+            <ol data-tour="route-stops">
               {stops.map((s, i) => {
                 const next = stops[i + 1];
                 const leg = next ? legFor(s, next) : undefined;
@@ -126,7 +142,7 @@ export function RoutePlanner() {
       </div>
 
       <div className="order-1 lg:order-2">
-        <div className="h-[200px] overflow-hidden rounded-[10px] border-2 border-ink bg-card shadow-card sm:h-[300px] lg:sticky lg:top-24 lg:h-[calc(100dvh-8.5rem)]">
+        <div data-tour="route-map" className="h-[200px] overflow-hidden rounded-[10px] border-2 border-ink bg-card shadow-card sm:h-[300px] lg:sticky lg:top-24 lg:h-[calc(100dvh-8.5rem)]">
           <RouteMap stops={stops} legs={legs} />
         </div>
         <ul className="mt-3 hidden flex-wrap gap-x-4 gap-y-1 text-xs lg:flex" aria-label="Map legend">
@@ -145,6 +161,7 @@ export function RoutePlanner() {
       </div>
 
       <StopSheet state={editing} onClose={() => setEditing(null)} />
+      {suggesting && <SuggestTimesDialog onClose={() => setSuggesting(false)} />}
     </div>
   );
 }
@@ -258,6 +275,9 @@ function LegRow({ from, to, leg, onMode, onInsert }: { from: Stop; to: Stop; leg
         <span className="text-xs text-muted-foreground tabular">
           {leg?.distanceM ? `${formatDuration(leg.durationS ?? 0)} · ${leg.estimated ? "≈ " : ""}${formatDistance(leg.distanceM)}` : from.lat != null && to.lat != null ? "calculating…" : ""}
         </span>
+        {from.lat != null && to.lat != null && (
+          <LegHelp from={from} to={to} mode={mode} onMode={onMode} />
+        )}
         {!ctx.closed && (
           <Button size="xs" variant="ghost" className="ml-auto text-primary-text" onClick={onInsert} aria-label={`Add a stop between ${from.name} and ${to.name}`}>
             <Plus /> Stop here
@@ -301,4 +321,130 @@ function useLegGeometry(stops: Stop[], legs: Leg[]) {
       cancelled = true;
     };
   }, [stops, legs, ctx.closed, ctx.trip, ctx.actor]);
+}
+
+/** Directions in Google Maps (free link, no API key) and a hint when another way of travelling is clearly faster. */
+function LegHelp({ from, to, mode, onMode }: { from: Stop; to: Stop; mode: TravelMode; onMode: (m: TravelMode) => void }) {
+  const ctx = useTripCtx();
+  const a = { lat: from.lat!, lng: from.lng! };
+  const b = { lat: to.lat!, lng: to.lng! };
+  const best = suggestMode(a, b);
+  const current = estimateRoute(a, b, mode).durationS;
+  const faster = best.mode !== mode && best.durationS < current * 0.8;
+  const href = mode === "flight" ? googleFlights(from.name, to.name) : googleMapsDirections([a, b], mode);
+  return (
+    <>
+      <Button size="xs" variant="ghost" nativeButton={false} render={<a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Directions from ${from.name} to ${to.name} in Google Maps`} />}>
+        <ExternalLink /> Directions
+      </Button>
+      {faster && !ctx.closed && (
+        <button
+          onClick={() => onMode(best.mode)}
+          className="inline-flex items-center gap-1 rounded-full border-2 border-dashed border-primary-text px-2 py-0.5 text-[11px] font-semibold text-primary-text hover:bg-primary/10"
+          title={best.reason}
+          aria-label={`Suggested: ${MODE_META[best.mode].label}, about ${formatDuration(best.durationS)}. ${best.reason}. Tap to use it.`}
+        >
+          <Sparkles className="size-3" /> {MODE_META[best.mode].label} ≈ {formatDuration(best.durationS)}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** Proposes arrive/leave times for every stop from the travel times; nothing changes until you apply. */
+function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
+  const ctx = useTripCtx();
+  const trip = ctx.trip!;
+  const { stops, legs } = ctx;
+  const tz = trip.timeZone;
+  const [startText, setStartText] = useState(() => toLocalInputSafe(stops[0]?.departAt ?? startOfDay(trip.startDate, tz) + 8 * 3_600_000, tz));
+  const [stayH, setStayH] = useState(3);
+  const [saving, setSaving] = useState(false);
+  const startAt = fromLocalInputSafe(startText, tz);
+  const legSecs = stops.slice(0, -1).map((a, i) => {
+    const b = stops[i + 1];
+    const leg = legs.find((l) => l.fromId === a.id && l.toId === b.id);
+    if (leg?.durationS) return leg.durationS;
+    if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) return null;
+    return estimateRoute({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }, leg?.mode ?? "car").durationS;
+  });
+  const plan = startAt ? suggestTimes(stops, legSecs, startAt, stayH) : [];
+  const changed = plan.filter((p, i) => p.arriveAt !== (stops[i].arriveAt ?? null) || p.departAt !== (stops[i].departAt ?? null));
+  const t = (v: number | null) => (v ? formatDateTime(v, tz, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
+
+  async function apply() {
+    setSaving(true);
+    try {
+      for (const p of changed) {
+        const s = stops.find((x) => x.id === p.id)!;
+        await updateStop(trip.id, ctx.actor, s, { arriveAt: p.arriveAt, departAt: p.departAt });
+      }
+      toast.success(`Updated times for ${changed.length} stop${changed.length === 1 ? "" : "s"}`);
+      onClose();
+    } catch (e) {
+      toast.error(e instanceof ConflictError ? "Someone else just edited a stop. Check the new times and try again." : e instanceof Error ? e.message : String(e));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Suggested times</DialogTitle>
+          <DialogDescription>From when you leave the first stop, plus the travel time of each leg (rounded up to 15 min). Stays you already planned are kept.</DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-sm font-semibold">
+            Leave {stops[0]?.name}
+            <input type="datetime-local" value={startText} onChange={(e) => setStartText(e.target.value)} className="h-10 w-full rounded-[8px] border-2 border-ink bg-card px-2 text-sm font-normal" />
+          </label>
+          <label className="space-y-1 text-sm font-semibold">
+            Stay at new stops (hours)
+            <input type="number" min={0} max={72} value={stayH} onChange={(e) => setStayH(Math.min(72, Math.max(0, Number(e.target.value) || 0)))} className="h-10 w-full rounded-[8px] border-2 border-ink bg-card px-2 text-sm font-normal" />
+          </label>
+        </div>
+        {!startAt ? (
+          <p className="text-sm text-destructive">Pick a valid start time.</p>
+        ) : (
+          <ol className="max-h-[45dvh] space-y-1.5 overflow-y-auto text-sm" aria-label="Suggested schedule">
+            {plan.map((p, i) => {
+              const s = stops[i];
+              const diff = p.arriveAt !== (s.arriveAt ?? null) || p.departAt !== (s.departAt ?? null);
+              return (
+                <li key={p.id} className={cn("rounded-[8px] border-2 px-2.5 py-1.5", diff ? "border-primary bg-primary/10" : "border-border")}>
+                  <p className="font-semibold">{i + 1}. {s.name}</p>
+                  <p className="text-xs text-muted-foreground tabular">
+                    {i > 0 && <>Arrive {t(p.arriveAt)}</>}
+                    {i > 0 && p.departAt && " · "}
+                    {p.departAt && <>Leave {t(p.departAt)}</>}
+                  </p>
+                  {i < plan.length - 1 && legSecs[i] && <p className="text-[11px] text-muted-foreground">then {formatDuration(legSecs[i]!)} to {stops[i + 1].name}</p>}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={apply} disabled={saving || !startAt || changed.length === 0}>
+            {changed.length ? `Apply to ${changed.length} stop${changed.length === 1 ? "" : "s"}` : "Already up to date"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function toLocalInputSafe(t: number, tz: string) {
+  try {
+    return toLocalInput(t, tz);
+  } catch {
+    return "";
+  }
+}
+function fromLocalInputSafe(v: string, tz: string): number | null {
+  if (!v) return null;
+  const t = fromLocalInput(v, tz);
+  return Number.isFinite(t) ? t : null;
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, ChevronDown, CloudOff, Home, LayoutGrid, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2, Sparkles } from "lucide-react";
+import { BarChart3, ChevronDown, CircleHelp, CloudOff, Home, LayoutGrid, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -24,6 +24,7 @@ import { InviteDialog } from "./invite-dialog";
 import { InboxButton, InboxSheet, useInbox, type InboxItem } from "./inbox";
 import { ChatTab, conversations, messagesIn, snippet, useUnread } from "./chat";
 import { touchPresence } from "@/lib/db/ops";
+import { Tour, tourDone } from "./tour";
 import { useNow } from "@/lib/use-now";
 
 export type TabKey = "overview" | "route" | "expenses" | "balances" | "chat" | "report" | "people";
@@ -75,6 +76,12 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
   const go = (k: TabKey) => router.replace(`/trip/${trip.id}?tab=${k}`, { scroll: false });
   const goTo = (k: string, extra = "") => router.replace(`/trip/${trip.id}?tab=${k}${extra}`, { scroll: false });
   const [inboxOpen, setInboxOpen] = useState(false);
+  const [touring, setTouring] = useState(false);
+  // The demo trip opens with the guided tour (once per trip on this device; restart from "Guide").
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only available after mount
+    if (trip.isDemo && !justCreated && !tourDone(trip.id)) setTouring(true);
+  }, [trip.id, trip.isDemo, justCreated]);
   const unread = useUnread(ctx);
   const chatUnread = [...unread.counts.values()].reduce((a, b) => a + b, 0);
   const inbox = useInbox(messageInboxItems(ctx));
@@ -178,6 +185,9 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
             />
           </form>
           <AvatarStack members={ctx.members} isOnline={isOnline} />
+          <Button variant="outline" onClick={() => setTouring(true)} aria-label="Guide: take the guided tour">
+            <CircleHelp /> <span className="hidden lg:inline">Guide</span>
+          </Button>
           <InboxButton onOpen={() => setInboxOpen(true)} unread={inbox.unread} />
           <Button variant="outline" size="icon" onClick={() => setInviteOpen(true)} aria-label="Invite people">
             <Share2 />
@@ -219,6 +229,9 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
                 <DropdownMenuItem onClick={() => router.push("/insights")}>
                   <Sparkles /> My spending insights
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setTouring(true)}>
+                  <CircleHelp /> Guided tour
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => router.push("/")}>
                   <LayoutGrid /> All trips
@@ -246,6 +259,8 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
           {tab === "chat" && <ChatTab />}
         </main>
       </div>
+
+      {touring && <Tour tripId={trip.id} tab={tab} go={go} onClose={() => setTouring(false)} />}
 
       {/* ---------------- mobile tab bar: Trip / Route / + / Expenses / Balances ---------------- */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-card pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Trip sections">
