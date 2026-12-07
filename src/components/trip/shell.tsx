@@ -21,6 +21,7 @@ import { ReportTab } from "./report";
 import { PeopleTab } from "./people";
 import { ExpenseSheet } from "./expense-sheet";
 import { InviteDialog } from "./invite-dialog";
+import { InboxButton, InboxSheet, useInbox } from "./inbox";
 import { touchPresence } from "@/lib/db/ops";
 import { useNow } from "@/lib/use-now";
 
@@ -69,6 +70,9 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
   const [inviteOpen, setInviteOpen] = useState(justCreated);
   const [search, setSearch] = useState(query ?? "");
   const go = (k: TabKey) => router.replace(`/trip/${trip.id}?tab=${k}`, { scroll: false });
+  const goTo = (k: string, extra = "") => router.replace(`/trip/${trip.id}?tab=${k}${extra}`, { scroll: false });
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const inbox = useInbox();
 
   // Presence: tell others we're here (and which section we have open) every 45 s while the tab is visible.
   const myId = ctx.me?.id;
@@ -168,6 +172,7 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
             />
           </form>
           <AvatarStack members={ctx.members} isOnline={isOnline} />
+          <InboxButton onOpen={() => setInboxOpen(true)} unread={inbox.unread} />
           <Button variant="outline" size="icon" onClick={() => setInviteOpen(true)} aria-label="Invite people">
             <Share2 />
           </Button>
@@ -188,7 +193,8 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
               </p>
               <h1 className="page-title mt-0.5 line-clamp-2 text-[24px] break-words">{title}</h1>
             </div>
-            <span className="hidden min-[400px]:block"><AvatarStack members={ctx.members} isOnline={isOnline} max={3} size={30} /></span>
+            <span className="hidden min-[440px]:block"><AvatarStack members={ctx.members} isOnline={isOnline} max={3} size={30} /></span>
+            <InboxButton onOpen={() => setInboxOpen(true)} unread={inbox.unread} />
             <Button variant="outline" size="icon" onClick={() => setInviteOpen(true)} aria-label="Invite people">
               <Share2 />
             </Button>
@@ -256,6 +262,15 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
 
       <ExpenseSheet open={adding} onOpenChange={setAdding} />
       <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+      <InboxSheet
+        open={inboxOpen}
+        onOpenChange={(o) => {
+          setInboxOpen(o);
+          if (!o) inbox.markSeen();
+        }}
+        go={goTo}
+        inbox={inbox}
+      />
     </div>
   );
 }
