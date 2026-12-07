@@ -33,6 +33,23 @@ for (const theme of ["light", "dark"]) {
     await settle(d, tab === "route" ? 5000 : 2500);
     await d.screenshot({ path: `${OUT}/${theme}-${tab}.png` });
   }
+  // Chat: a note and a poll in #travel of this screenshot session's own demo copy.
+  await d.goto(`${trip}?tab=chat&c=travel`);
+  await settle(d);
+  await d.getByLabel("Message", { exact: true }).fill("Train to Jaipur leaves 6:10 from platform 4. Be there by 5:45!");
+  await d.getByRole("button", { name: "Send", exact: true }).click();
+  await d.getByRole("button", { name: "Post a poll or a bill" }).click();
+  await d.getByRole("menuitem", { name: "Poll" }).click();
+  await d.locator("#pollq").fill("Ajmer or Kishangarh on the way to Pushkar?");
+  await d.getByLabel("Option 1").fill("Ajmer Sharif");
+  await d.getByLabel("Option 2").fill("Kishangarh marble dump yard");
+  await d.getByRole("button", { name: "Post poll" }).click();
+  await d.getByRole("button", { name: /^Vote Ajmer Sharif/ }).click();
+  await settle(d, 1500);
+  await d.screenshot({ path: `${OUT}/${theme}-chat.png` });
+  await d.goto(`${BASE}/insights`);
+  await settle(d, 4000);
+  await d.screenshot({ path: `${OUT}/${theme}-insights.png` });
   await d.goto(`${trip}?tab=expenses`);
   await settle(d);
   await d.getByRole("button", { name: /Add expense \(shortcut: N\)/ }).click();
@@ -46,8 +63,8 @@ for (const theme of ["light", "dark"]) {
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme, storageState: state });
   await mctx.addInitScript((t) => localStorage.setItem("theme", t), theme);
   const m = await mctx.newPage();
-  for (const tab of ["overview", "route", "expenses", "balances"]) {
-    await m.goto(`${trip}?tab=${tab}`);
+  for (const tab of ["overview", "route", "expenses", "balances", "chat"]) {
+    await m.goto(`${trip}?tab=${tab}${tab === "chat" ? "&c=travel" : ""}`);
     await settle(m, tab === "route" ? 5000 : 3000);
     await m.screenshot({ path: `${OUT}/${theme}-mobile-${tab}.png` });
   }
