@@ -245,7 +245,7 @@ export function Overview({ onAdd, go, onInvite, others }: { onAdd: () => void; g
 
   const map = stops.some((s) => s.lat != null) && (
     <div className="h-64 overflow-hidden rounded-[10px] border-2 border-ink bg-card shadow-card">
-      <RouteMap stops={stops} legs={legs} showLabels={false} />
+      <RouteMap stops={stops} legs={legs} showLabels={false} timeZone={trip.timeZone} />
     </div>
   );
 

@@ -7,6 +7,8 @@ import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } fro
 import { MapPinOff, RotateCw } from "lucide-react";
 import type { Leg, Stop } from "@/lib/domain";
 import { MODE_META } from "@/lib/labels";
+import { estimateRoute, formatDistance, formatDuration } from "@/lib/geo";
+import { formatDateTime } from "@/lib/time";
 import { Button } from "@/components/ui/button";
 
 /** Numbered stop marker: lime fill for origin/destination, white fill + lime border in between (design §7). */
@@ -58,13 +60,14 @@ function Fit({ points }: { points: [number, number][] }) {
 }
 
 /** OpenStreetMap route map. Each leg is drawn in its travel mode's colour and dash style. */
-export default function RouteMap({ stops, legs, showLabels = true }: { stops: Stop[]; legs: Leg[]; showLabels?: boolean }) {
+export default function RouteMap({ stops, legs, showLabels = true, timeZone }: { stops: Stop[]; legs: Leg[]; showLabels?: boolean; timeZone?: string }) {
   const located = stops.filter((s) => s.lat != null && s.lng != null);
   const points = useMemo(() => located.map((s) => [s.lat!, s.lng!] as [number, number]), [located]);
   const [failures, setFailures] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const lines = useMemo(() => {
-    const out: { id: string; path: [number, number][]; color: string; dash?: string; label: string }[] = [];
+    const out: { id: string; path: [number, number][]; color: string; dash?: string; label: string; detail: string[] }[] = [];
+    const when = (t: number) => formatDateTime(t, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, { weekday: "short", hour: "numeric", minute: "2-digit" });
     for (let i = 0; i < stops.length - 1; i++) {
       const a = stops[i];
       const b = stops[i + 1];
@@ -78,10 +81,21 @@ export default function RouteMap({ stops, legs, showLabels = true }: { stops: St
       } catch {
         /* straight line */
       }
-      out.push({ id: `${a.id}-${b.id}`, path, color: meta.color, dash: meta.dash, label: `${a.name} → ${b.name}: ${meta.label}` });
+      // Tap a leg to see its timing: travel time and distance, and when you leave and arrive.
+      const detail = [
+        leg?.durationS
+          ? `${leg.estimated ? "≈ " : ""}${formatDuration(leg.durationS)} · ${formatDistance(leg.distanceM ?? 0)}`
+          : (() => {
+              const e = estimateRoute({ lat: a.lat, lng: a.lng! }, { lat: b.lat, lng: b.lng! }, mode);
+              return `≈ ${formatDuration(e.durationS)} · ${formatDistance(e.distanceM)} (estimate)`;
+            })(),
+        a.departAt ? `Leave ${a.name}: ${when(a.departAt)}` : "",
+        b.arriveAt ? `Arrive ${b.name}: ${when(b.arriveAt)}` : "",
+      ].filter(Boolean);
+      out.push({ id: `${a.id}-${b.id}`, path, color: meta.color, dash: meta.dash, label: `${a.name} → ${b.name}: ${meta.label}`, detail });
     }
     return out;
-  }, [stops, legs]);
+  }, [stops, legs, timeZone]);
 
   if (failures > 6)
     return (
@@ -113,7 +127,12 @@ export default function RouteMap({ stops, legs, showLabels = true }: { stops: St
       />
       {lines.map((l) => (
         <Polyline key={l.id} positions={l.path} pathOptions={{ color: l.color, weight: 5, opacity: 0.95, dashArray: l.dash, lineCap: "round" }}>
-          <Popup>{l.label}</Popup>
+          <Popup>
+            <b>{l.label}</b>
+            {l.detail.map((d) => (
+              <span key={d} className="block">{d}</span>
+            ))}
+          </Popup>
         </Polyline>
       ))}
       {stops.map((s, i) =>

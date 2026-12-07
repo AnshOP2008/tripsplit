@@ -56,6 +56,32 @@ test("demo: seeded data, guided tour with skip / jump / end, restart from Guide"
   await card.getByRole("button", { name: "Skip section" }).click();
   await expect(card).toContainText("Route and map");
   await expect(page).toHaveURL(/tab=route/);
+  // The page stays usable while a part is highlighted: toggle dark mode and open another tab.
+  await expect(page.getByTestId("tour-highlight")).toBeVisible();
+  const dark = () => page.evaluate(() => document.documentElement.classList.contains("dark"));
+  const before = await dark();
+  await page.getByRole("button", { name: "Toggle dark mode" }).first().click();
+  expect(await dark()).toBe(!before);
+  await page.getByRole("navigation", { name: "Trip sections" }).first().getByRole("button", { name: /Expenses/ }).click();
+  await expect(page).toHaveURL(/tab=expenses/);
+  await expect(card).toContainText("Route and map"); // the tour stays where it was and doesn't pull you back
+  await page.waitForTimeout(600);
+  await expect(page).toHaveURL(/tab=expenses/);
+
+  // The box can be dragged out of the way and stays there for the next step.
+  const grip = card.getByRole("button", { name: /Move this box/ });
+  const g = (await grip.boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + g.width / 2 - 150, g.y + g.height / 2 - 120, { steps: 5 });
+  await page.mouse.up();
+  const moved = (await card.boundingBox())!;
+  const g2 = (await grip.boundingBox())!;
+  expect(Math.round(g2.x - g.x)).toBe(-150);
+  await card.getByRole("button", { name: "Next" }).click();
+  await expect(card).toContainText("Plan the stops");
+  expect(Math.round((await card.boundingBox())!.y)).toBe(Math.round(moved.y));
+
   // Jump straight to Chat.
   await card.getByLabel("Jump to section").selectOption("Chat");
   await expect(card).toContainText("Group chat");

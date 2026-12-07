@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, SkipForward, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, GripHorizontal, SkipForward, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -92,10 +92,44 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
     onClose();
   }, [tripId, onClose]);
 
-  // Open the right tab for the step.
+  // Open the right tab when the step changes (only then: you can still switch tabs yourself mid-step).
+  const shownStep = useRef<Step | null>(null);
   useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
     if (step.tab && step.tab !== tab) go(step.tab);
   }, [step, tab, go]);
+
+  // The card can be dragged anywhere; it stays where you put it for the next steps.
+  const [drag, setDrag] = useState<{ left: number; top: number } | null>(null);
+  const dragFrom = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const clamp = (left: number, top: number) => {
+    const r = cardRef.current?.getBoundingClientRect();
+    const w = r?.width ?? 300;
+    return { left: Math.min(Math.max(4 - w + 80, left), window.innerWidth - 80), top: Math.min(Math.max(4, top), window.innerHeight - 48) };
+  };
+  const onGripDown = (e: React.PointerEvent) => {
+    const r = cardRef.current!.getBoundingClientRect();
+    dragFrom.current = { x: e.clientX, y: e.clientY, left: r.left, top: r.top };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+  const onGripMove = (e: React.PointerEvent) => {
+    const f = dragFrom.current;
+    if (!f) return;
+    setDrag(clamp(f.left + e.clientX - f.x, f.top + e.clientY - f.y));
+  };
+  const onGripUp = () => {
+    dragFrom.current = null;
+  };
+  const onGripKey = (e: React.KeyboardEvent) => {
+    const d = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const r = cardRef.current!.getBoundingClientRect();
+    setDrag(clamp(r.left + d[0], r.top + d[1]));
+  };
 
   // Find the target and keep the highlight on it while the page scrolls, resizes or loads.
   useLayoutEffect(() => {
@@ -131,15 +165,13 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
     else setI(nextIdx);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") end();
-      else if (e.key === "ArrowRight") next();
-      else if (e.key === "ArrowLeft") back();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [end, next, back]);
+  // Keys only steer the tour while the card has focus, so typing or using the page is never hijacked.
+  const onCardKey = (e: React.KeyboardEvent) => {
+    if ((e.target as HTMLElement).tagName === "SELECT") return;
+    if (e.key === "Escape") end();
+    else if (e.key === "ArrowRight") next();
+    else if (e.key === "ArrowLeft") back();
+  };
 
   useEffect(() => {
     cardRef.current?.focus();
@@ -159,23 +191,45 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
   }
 
   return (
-    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={`Guided tour: ${step.title}`}>
+    <>
+      {/* Highlight + light dimming. Click-through: the whole page stays usable during the tour.
+          It sits under dialogs and sheets (z-50), so anything you open is never dimmed. */}
       {box ? (
         <div
-          className="pointer-events-none fixed rounded-[12px] border-[3px] border-primary transition-all duration-200"
-          style={{ top: box.top, left: box.left, width: box.width, height: box.height, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.6)" }}
+          className="pointer-events-none fixed z-40 rounded-[12px] border-[3px] border-primary transition-all duration-200"
+          style={{ top: box.top, left: box.left, width: box.width, height: box.height, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.38)" }}
           aria-hidden
+          data-testid="tour-highlight"
         />
       ) : (
-        <div className="fixed inset-0 bg-black/60" aria-hidden />
+        <div className="pointer-events-none fixed inset-0 z-40 bg-black/30" aria-hidden />
       )}
       <div
         ref={cardRef}
         tabIndex={-1}
+        role="dialog"
+        aria-modal="false"
+        aria-label={`Guided tour: ${step.title}`}
         data-testid="tour-card"
-        className="fixed max-h-[calc(100dvh-24px)] overflow-y-auto rounded-[14px] border-2 border-ink bg-card p-4 shadow-[4px_4px_0_var(--ink)] outline-none"
-        style={{ ...pos, width: cardW }}
+        onKeyDown={onCardKey}
+        className="fixed z-[60] max-h-[calc(100dvh-24px)] overflow-y-auto rounded-[14px] border-2 border-ink bg-card px-4 pt-1 pb-4 shadow-[4px_4px_0_var(--ink)] outline-none"
+        style={{ ...(drag ?? pos), width: cardW }}
       >
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="Move this box (drag, or use the arrow keys)"
+          title="Drag to move"
+          onPointerDown={onGripDown}
+          onPointerMove={onGripMove}
+          onPointerUp={onGripUp}
+          onPointerCancel={onGripUp}
+          onKeyDown={onGripKey}
+          onDoubleClick={() => setDrag(null)}
+          className="-mx-4 mb-1 flex cursor-grab touch-none justify-center py-1 text-muted-foreground select-none hover:text-foreground active:cursor-grabbing"
+        >
+          <GripHorizontal className="size-5" />
+        </div>
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor="tour-section">Jump to section</label>
           <select
@@ -227,6 +281,6 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
           </Button>
         </div>
       </div>
-    </div>
+    </>
   );
 }

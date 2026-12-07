@@ -143,7 +143,7 @@ export function RoutePlanner() {
 
       <div className="order-1 lg:order-2">
         <div data-tour="route-map" className="h-[200px] overflow-hidden rounded-[10px] border-2 border-ink bg-card shadow-card sm:h-[300px] lg:sticky lg:top-24 lg:h-[calc(100dvh-8.5rem)]">
-          <RouteMap stops={stops} legs={legs} />
+          <RouteMap stops={stops} legs={legs} timeZone={trip.timeZone} />
         </div>
         <ul className="mt-3 hidden flex-wrap gap-x-4 gap-y-1 text-xs lg:flex" aria-label="Map legend">
           {usedModes.map((m) => {
