@@ -1,0 +1,5 @@
+.next-emu
+*-debug.log
+test-results
+design
+*.pdf
