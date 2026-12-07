@@ -26,6 +26,15 @@ for (const theme of ["light", "dark"]) {
   await d.getByRole("button", { name: "Try the demo trip" }).click();
   await d.waitForURL(/\/trip\//, { timeout: 60_000 });
   const trip = d.url().split("?")[0];
+  // The demo opens with the guided tour: capture one step, then skip it for the other shots.
+  const tour = d.getByTestId("tour-card");
+  await tour.getByRole("button", { name: "Start the tour" }).click();
+  await tour.getByLabel("Jump to section").selectOption("Balances");
+  await tour.getByRole("button", { name: "Next" }).click();
+  await settle(d, 2500);
+  await d.screenshot({ path: `${OUT}/${theme}-tour.png` });
+  await tour.getByRole("button", { name: "End tour" }).click();
+  await d.goto(`${trip}?tab=overview`);
   await settle(d, 4000);
   await d.screenshot({ path: `${OUT}/${theme}-overview.png` });
   for (const tab of ["route", "expenses", "balances", "report", "people"]) {

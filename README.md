@@ -359,6 +359,7 @@ Every screen ships in light and dark mode and is built mobile-first (390 px phon
 | Light | Dark |
 |---|---|
 | ![Landing, light](docs/screenshots/light-landing.png) | ![Landing, dark](docs/screenshots/dark-landing.png) |
+| ![Guided tour on the demo trip, light](docs/screenshots/light-tour.png) | ![Guided tour on the demo trip, dark](docs/screenshots/dark-tour.png) |
 | ![Overview, light](docs/screenshots/light-overview.png) | ![Overview, dark](docs/screenshots/dark-overview.png) |
 | ![Route planner, light](docs/screenshots/light-route.png) | ![Route planner, dark](docs/screenshots/dark-route.png) |
 | ![Add expense, light](docs/screenshots/light-add-expense.png) | ![Add expense, dark](docs/screenshots/dark-add-expense.png) |

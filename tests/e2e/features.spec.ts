@@ -72,7 +72,7 @@ test("chat: group sections, replies, custom section, photo, and private messages
   await riya.getByRole("menuitem", { name: "Reply", exact: true }).click();
   await riya.getByLabel("Message", { exact: true }).fill("I'll bring snacks");
   await riya.keyboard.press("Enter");
-  await expect(aman.getByText("I'll bring snacks")).toBeVisible();
+  await expect(aman.getByRole("main").getByText("I'll bring snacks")).toBeVisible();
   await aman.getByRole("button", { name: /^Inbox/ }).click();
   await expect(aman.getByRole("dialog")).toContainText("Riya replied to you in #general");
   await aman.keyboard.press("Escape");
