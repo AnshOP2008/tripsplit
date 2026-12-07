@@ -1,5 +1,7 @@
 "use client";
 
+import { useResetOnLeave } from "@/lib/use-reset-on-leave";
+
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -36,6 +38,7 @@ export default function JoinClient() {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [you, setYou] = useState(name);
   const [busy, setBusy] = useState(false);
+  useResetOnLeave(() => setBusy(false));
   const [locked, setLocked] = useState(false);
 
   useEffect(() => {

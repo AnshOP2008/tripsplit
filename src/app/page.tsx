@@ -14,6 +14,7 @@ import type { TravelMode } from "@/lib/domain";
 import { NameDialog } from "@/components/name-dialog";
 import { recentTrips, rememberTrip, useSession, type RecentTrip } from "@/lib/session";
 import { createDemoTrip } from "@/lib/db/demo";
+import { useResetOnLeave, withTimeout } from "@/lib/use-reset-on-leave";
 
 const FEATURES = [
   { icon: Route, color: "var(--mode-train)", title: "Multi-stop routes", text: "Any number of stops, drag to reorder, insert in the middle. Car, bus, train, flight, bike or walking for every leg, on a live map." },
@@ -93,6 +94,7 @@ export default function Home() {
   const [recent, setRecent] = useState<RecentTrip[]>([]);
   const [demoLoading, setDemoLoading] = useState(false);
   const [askName, setAskName] = useState<null | "new">(null);
+  useResetOnLeave(() => setDemoLoading(false));
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only available after mount
   useEffect(() => setRecent(recentTrips()), []);
@@ -101,7 +103,7 @@ export default function Home() {
     setDemoLoading(true);
     try {
       const user = await ensureSignedIn();
-      const id = await createDemoTrip({ uid: user.uid, name: "Aman" });
+      const id = await withTimeout(createDemoTrip({ uid: user.uid, name: "Aman" }), 25_000, "The server is taking too long to answer. Check your connection and try again.");
       rememberTrip({ id, name: "Rajasthan Trip (demo)", emoji: "🐪", at: Date.now() });
       if (!name) setName("Aman");
       router.push(`/trip/${id}`);

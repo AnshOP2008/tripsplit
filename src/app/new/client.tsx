@@ -1,5 +1,7 @@
 "use client";
 
+import { useResetOnLeave, withTimeout } from "@/lib/use-reset-on-leave";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -44,6 +46,7 @@ export default function NewTripClient() {
   const [originPlace, setOriginPlace] = useState<Place | null>(null);
   const [destPlace, setDestPlace] = useState<Place | null>(null);
   const [saving, setSaving] = useState(false);
+  useResetOnLeave(() => setSaving(false));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -64,7 +67,7 @@ export default function NewTripClient() {
     try {
       setName(form.you.trim());
       const user = await ensureSignedIn();
-      const id = await createTrip(
+      const id = await withTimeout(createTrip(
         { uid: user.uid, name: form.you.trim() },
         {
           name: form.name,
@@ -80,7 +83,7 @@ export default function NewTripClient() {
           originPlace: originPlace && { lat: originPlace.lat, lng: originPlace.lng, label: originPlace.label },
           destinationPlace: destPlace && { lat: destPlace.lat, lng: destPlace.lng, label: destPlace.label },
         },
-      );
+      ), 25_000, "The server is taking too long to answer. Check your connection and try again.");
       rememberTrip({ id, name: form.name.trim(), emoji: form.emoji, at: Date.now() });
       router.push(`/trip/${id}?created=1`);
     } catch (err) {
