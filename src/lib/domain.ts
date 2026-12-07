@@ -39,6 +39,8 @@ export interface Member {
   upiId?: string | null;
   /** Heartbeat for the "online now" dot. */
   lastSeenAt?: number | null;
+  /** Which section of the trip this member has open right now (presence). */
+  viewing?: string | null;
 }
 
 export interface JoinRequest {
@@ -137,4 +139,4 @@ export interface Activity {
   undo?: { collection: string; docId: string; before: Record<string, unknown> | null } | null;
 }
 
-export const MEMBER_COLORS = ["#6366f1", "#f97316", "#10b981", "#ec4899", "#0ea5e9", "#eab308", "#8b5cf6", "#ef4444", "#14b8a6", "#84cc16"];
+export const MEMBER_COLORS = ["#6366F1", "#EC4899", "#F59E0B", "#10B981", "#0EA5E9", "#8B5CF6", "#EF4444", "#14B8A6", "#F97316", "#84CC16"];

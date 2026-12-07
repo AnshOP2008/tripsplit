@@ -91,20 +91,21 @@ export default function NewTripClient() {
 
   return (
     <div className="min-h-dvh">
-      <header className="border-b">
-        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
-          <Logo />
+      <header className="border-b-2 border-ink bg-background/85 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4">
+          <Logo size={30} />
           <ThemeToggle />
         </div>
       </header>
       <main className="mx-auto max-w-2xl px-4 py-6">
-        <Link href="/" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/" className="mb-4 inline-flex h-10 items-center gap-1 rounded-[8px] text-sm font-semibold text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" /> Back
         </Link>
-        <h1 className="mb-1 text-2xl font-semibold tracking-tight">Plan a new trip</h1>
+        <p className="eyebrow">Step 1 · Admin creates</p>
+        <h1 className="page-title mt-1 mb-1 text-[26px]">Plan a new trip</h1>
         <p className="mb-6 text-sm text-muted-foreground">You’ll be the trip admin. Add stops in between and invite friends next.</p>
         <form onSubmit={submit} className="space-y-5">
-          <Card className="gap-4 p-5">
+          <Card className="gap-4 px-(--card-spacing)">
             <Field label="Your name" htmlFor="you" error={errors.you}>
               <Input id="you" value={form.you} onChange={(e) => set("you", e.target.value)} placeholder="e.g. Aman" maxLength={40} />
             </Field>
@@ -144,8 +145,8 @@ export default function NewTripClient() {
             </div>
           </Card>
 
-          <Card className="gap-3 p-5">
-            <p className="text-sm font-medium">Who can join?</p>
+          <Card className="gap-3 px-(--card-spacing)">
+            <p className="font-heading font-bold">Who can join?</p>
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Join policy">
               {POLICIES.map((p) => (
                 <button
@@ -154,10 +155,10 @@ export default function NewTripClient() {
                   aria-checked={form.policy === p.value}
                   key={p.value}
                   onClick={() => set("policy", p.value)}
-                  className={cn("rounded-xl border p-3 text-left transition-colors", form.policy === p.value ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted")}
+                  className={cn("rounded-[10px] border-2 p-3 text-left transition-colors", form.policy === p.value ? "border-ink bg-secondary shadow-btn" : "border-border hover:border-ink")}
                 >
-                  <p.icon className="mb-1.5 size-4 text-primary" />
-                  <p className="text-sm font-medium">{p.title}</p>
+                  <p.icon className="mb-1.5 size-5 text-primary-text" />
+                  <p className="text-sm font-semibold">{p.title}</p>
                   <p className="text-xs text-muted-foreground">{p.text}</p>
                 </button>
               ))}
@@ -165,8 +166,8 @@ export default function NewTripClient() {
             <p className="text-xs text-muted-foreground">You can change this any time in trip settings.</p>
           </Card>
 
-          <Button type="submit" size="lg" className="h-11 w-full" disabled={saving}>
-            {saving && <Spinner />} Create trip
+          <Button type="submit" size="lg" className="w-full" disabled={saving}>
+            {saving && <Spinner />} Create trip & get invite link
           </Button>
         </form>
       </main>

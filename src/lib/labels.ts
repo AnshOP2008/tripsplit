@@ -2,13 +2,14 @@ import {
   Bike,
   Bus,
   Car,
+  CarTaxiFront,
   Footprints,
   Plane,
   Ship,
   TrainFront,
   TramFront,
   BedDouble,
-  UtensilsCrossed,
+  Utensils,
   Ticket,
   ShoppingBag,
   CircleEllipsis,
@@ -16,25 +17,33 @@ import {
 } from "lucide-react";
 import type { Category, TravelMode } from "@/lib/domain";
 
+/** Travel modes (design 6.1 icons, 7.1 colours). Colours are CSS variables so they switch with the theme.
+ *  `dash` is the Leaflet/SVG dash pattern for the map line: solid for road and rail, dotted for flight and walk. */
 export const MODE_META: Record<TravelMode, { label: string; icon: LucideIcon; color: string; dash?: string }> = {
-  car: { label: "Car / cab", icon: Car, color: "#2563eb" },
-  bus: { label: "Bus", icon: Bus, color: "#16a34a" },
-  train: { label: "Train", icon: TrainFront, color: "#9333ea", dash: "10 6" },
-  flight: { label: "Flight", icon: Plane, color: "#0891b2", dash: "2 8" },
-  bike: { label: "Bike / two-wheeler", icon: Bike, color: "#ea580c" },
-  walk: { label: "Walking", icon: Footprints, color: "#64748b", dash: "1 6" },
-  ferry: { label: "Ferry", icon: Ship, color: "#0284c7", dash: "6 6" },
-  metro: { label: "Metro", icon: TramFront, color: "#db2777" },
+  car: { label: "Car / cab", icon: CarTaxiFront, color: "var(--mode-car)" },
+  bus: { label: "Bus", icon: Bus, color: "var(--mode-bus)" },
+  train: { label: "Train", icon: TrainFront, color: "var(--mode-train)" },
+  flight: { label: "Flight", icon: Plane, color: "var(--mode-flight)", dash: "2 6" },
+  bike: { label: "Bike / two-wheeler", icon: Bike, color: "var(--mode-bike)", dash: "6 5" },
+  walk: { label: "Walking", icon: Footprints, color: "var(--mode-walk)", dash: "1 5" },
+  ferry: { label: "Ferry", icon: Ship, color: "var(--mode-ferry)", dash: "8 6" },
+  metro: { label: "Metro", icon: TramFront, color: "var(--mode-metro)" },
 };
 
+/** Expense categories (design 6.1 icons, 7.1 colours). */
 export const CATEGORY_META: Record<Category, { label: string; icon: LucideIcon; color: string }> = {
-  stay: { label: "Stay", icon: BedDouble, color: "#6366f1" },
-  food: { label: "Food", icon: UtensilsCrossed, color: "#f97316" },
-  transport: { label: "Transport", icon: Car, color: "#0ea5e9" },
-  activities: { label: "Activities", icon: Ticket, color: "#10b981" },
-  shopping: { label: "Shopping", icon: ShoppingBag, color: "#ec4899" },
-  other: { label: "Other", icon: CircleEllipsis, color: "#94a3b8" },
+  stay: { label: "Stay", icon: BedDouble, color: "var(--cat-stay)" },
+  food: { label: "Food", icon: Utensils, color: "var(--cat-food)" },
+  transport: { label: "Transport", icon: Car, color: "var(--cat-transport)" },
+  activities: { label: "Activities", icon: Ticket, color: "var(--cat-activities)" },
+  shopping: { label: "Shopping", icon: ShoppingBag, color: "var(--cat-shopping)" },
+  other: { label: "Other", icon: CircleEllipsis, color: "var(--cat-other)" },
 };
+
+/** A soft tint of any colour (hex or CSS variable), e.g. for chip backgrounds. */
+export function tint(color: string, pct = 13) {
+  return `color-mix(in oklab, ${color} ${pct}%, transparent)`;
+}
 
 export function initials(name: string) {
   return name

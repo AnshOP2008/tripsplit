@@ -268,9 +268,9 @@ export async function rejoin(tripId: string, actor: Actor, member: Member, at = 
 }
 
 /** Presence heartbeat (no activity log entry). */
-export async function touchPresence(tripId: string, memberId: string) {
+export async function touchPresence(tripId: string, memberId: string, viewing?: string) {
   try {
-    await updateDoc(subDoc(tripId, "members", memberId), { lastSeenAt: Date.now() });
+    await updateDoc(subDoc(tripId, "members", memberId), { lastSeenAt: Date.now(), viewing: viewing ?? null });
   } catch {
     /* offline or closed: ignore */
   }

@@ -1,24 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
-const sans = Geist({ variable: "--font-sans", subsets: ["latin"] });
-const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap" });
+const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["600", "700", "800"], display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://tripsplit-gdg.vercel.app"),
   title: { default: "TripSplit: plan group trips, split costs fairly", template: "%s · TripSplit" },
   description:
     "Plan multi-stop group trips together, track shared expenses as you go, and settle up fairly with the fewest payments. Handles late joiners, early leavers and partial participation.",
   applicationName: "TripSplit",
   manifest: "/manifest.webmanifest",
-  openGraph: { title: "TripSplit", description: "Collaborative group trip planner with smart expense settlement.", type: "website" },
+  openGraph: { title: "TripSplit: plan the route, split the bill, stay friends", description: "Collaborative group trip planner with smart expense settlement.", type: "website" },
+  twitter: { card: "summary_large_image", title: "TripSplit", description: "Plan the route. Split the bill. Stay friends." },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFDF5" },
+    { media: "(prefers-color-scheme: dark)", color: "#111110" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -27,7 +29,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${poppins.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
       </body>

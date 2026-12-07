@@ -4,7 +4,8 @@ import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Clock, Lock, SearchX, UserPlus } from "lucide-react";
+import { ArrowRight, Clock, Hourglass, Lock, SearchX, UserPlus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -122,9 +123,9 @@ export default function JoinClient() {
 
   return (
     <div className="min-h-dvh">
-      <header className="border-b">
-        <div className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
-          <Logo />
+      <header className="border-b-2 border-ink bg-background/85 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-md items-center justify-between px-4">
+          <Logo size={30} />
           <ThemeToggle />
         </div>
       </header>
@@ -141,13 +142,14 @@ export default function JoinClient() {
         )}
         {state.kind === "error" && <EmptyState icon={SearchX} title="Something went wrong">{state.message}</EmptyState>}
         {state.kind === "ready" && !locked && (
-          <Card className="gap-5 p-6">
+          <Card className="gap-5 px-6 py-6">
             <div className="space-y-1 text-center">
-              <span className="mx-auto mb-2 grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+              <span className="mx-auto mb-3 grid size-14 place-items-center rounded-[12px] border-2 border-ink bg-primary text-primary-foreground shadow-btn">
                 <UserPlus />
               </span>
-              <p className="text-sm text-muted-foreground">You’re invited to</p>
-              <h1 className="text-2xl font-semibold tracking-tight">{state.tripName}</h1>
+              <p className="eyebrow">You’re invited to</p>
+              <h1 className="page-title text-[26px]">{state.tripName}</h1>
+              <p className="font-mono text-xs tracking-[0.2em] text-muted-foreground">CODE {code}</p>
             </div>
             <form
               onSubmit={(e) => {
@@ -157,10 +159,10 @@ export default function JoinClient() {
               className="space-y-3"
             >
               <Input value={you} onChange={(e) => setYou(e.target.value)} placeholder="Your name" maxLength={40} aria-label="Your name" autoFocus />
-              <Button type="submit" className="h-10 w-full" disabled={!you.trim() || busy}>
-                {busy && <Spinner />} Join trip
+              <Button type="submit" size="lg" className="w-full" disabled={!you.trim() || busy}>
+                {busy ? <Spinner /> : null} Join trip <ArrowRight />
               </Button>
-              <p className="text-center text-xs text-muted-foreground">Your join time is recorded, so you won’t be charged for expenses from before you joined.</p>
+              <p className="text-center text-xs text-muted-foreground"><b className="text-foreground">No account needed.</b> Your join time is recorded, so you won’t be charged for expenses from before you joined.</p>
             </form>
           </Card>
         )}
@@ -170,12 +172,19 @@ export default function JoinClient() {
           </EmptyState>
         )}
         {state.kind === "pending" && (
-          <EmptyState
-            icon={Clock}
-            title="Waiting for the admin to approve you"
-            action={
+          <Card className="items-center gap-4 px-6 py-8 text-center" role="status">
+            <span className="ts-halo grid size-20 place-items-center rounded-full border-2 border-ink bg-primary text-primary-foreground">
+              <Hourglass className="size-8 motion-safe:animate-[spin_3s_ease-in-out_infinite]" />
+            </span>
+            <Badge variant="warning">
+              <Clock /> Pending approval
+            </Badge>
+            <h1 className="font-heading text-xl font-bold">Waiting for the admin to approve you</h1>
+            <p className="max-w-xs text-sm text-muted-foreground">
+              Your request to join <b className="text-foreground">{state.tripName}</b> was sent. Keep this page open: you’ll be taken to the trip as soon as you’re approved.
+            </p>
               <Button
-                variant="ghost"
+                variant="outline"
                 onClick={async () => {
                   const user = await ensureSignedIn();
                   await cancelJoinRequest(state.tripId, user.uid);
@@ -184,10 +193,7 @@ export default function JoinClient() {
               >
                 Cancel request
               </Button>
-            }
-          >
-            Your request to join <b>{state.tripName}</b> was sent. Keep this page open: you’ll be taken to the trip as soon as you’re approved.
-          </EmptyState>
+          </Card>
         )}
       </main>
     </div>

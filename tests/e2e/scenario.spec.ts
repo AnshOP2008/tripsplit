@@ -36,7 +36,7 @@ async function addExpense(page: Page, o: { amount: string; title: string; payer?
   await sheet.locator("#amt").fill(o.amount);
   if (o.category) await sheet.getByRole("radio", { name: o.category }).click();
   await sheet.locator("#title").fill(o.title);
-  if (o.payer) await sheet.locator("#payer").selectOption({ label: o.payer });
+  if (o.payer) await sheet.getByRole("radiogroup", { name: "Paid by" }).getByRole("radio", { name: o.payer }).click();
   for (const n of o.uncheck ?? []) await sheet.getByLabel(`Include ${n}`).uncheck();
   await sheet.getByRole("button", { name: /^Add ₹/ }).click();
   await expect(sheet).toBeHidden();
@@ -48,7 +48,7 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
   await shot(aman, "01-landing");
 
   // 1. Aman creates the trip (open join policy) -------------------------------------------
-  await aman.getByRole("button", { name: "Plan a new trip" }).click();
+  await aman.getByRole("button", { name: "Create a trip" }).click();
   await aman.getByPlaceholder("Your name").fill("Aman").catch(() => {});
   if (await aman.getByRole("dialog").isVisible().catch(() => false)) await aman.getByRole("button", { name: "Continue" }).click();
   await aman.locator("#you").fill("Aman");

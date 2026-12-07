@@ -30,15 +30,18 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--normal-bg": "var(--foreground)",
+          "--normal-text": "var(--background)",
+          "--normal-border": "var(--foreground)",
+          "--border-radius": "10px",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast",
+          toast: "cn-toast !font-sans !shadow-[3px_3px_0_var(--ink)] dark:!shadow-none",
+          description: "!text-[color-mix(in_oklab,var(--background)_75%,transparent)]",
+          actionButton: "!bg-primary !text-primary-foreground !font-semibold !rounded-[6px]",
+          cancelButton: "!bg-transparent !text-[var(--background)]",
         },
       }}
       {...props}

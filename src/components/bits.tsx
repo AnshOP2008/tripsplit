@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import Link from "next/link";
 import { Moon, Sun, Loader2 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -8,43 +9,82 @@ import { formatMoney } from "@/lib/money";
 import { initials } from "@/lib/labels";
 import { Button } from "@/components/ui/button";
 
-export function Logo({ className }: { className?: string }) {
+const PIN = "M24 4C15.2 4 9 10.6 9 19c0 10.6 15 25 15 25s15-14.4 15-25C39 10.6 32.8 4 24 4z";
+
+/** Logo 1.12.1 "Pin Squad": three map pins (the group). Colours switch with the theme. */
+export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
+  const id = useId().replace(/:/g, "");
   return (
-    <Link href="/" className={cn("flex items-center gap-2 font-semibold tracking-tight", className)} aria-label="TripSplit home">
-      <span className="grid size-8 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <circle cx="6" cy="18" r="2.2" />
-          <path d="M6 15.8V12a4 4 0 0 1 4-4h2" />
-          <path d="M12 8l6-4M12 8l6 4" />
-          <circle cx="18" cy="4" r="1.6" />
-          <circle cx="18" cy="12" r="1.6" />
-        </svg>
+    <svg viewBox="0 0 48 48" width={size} height={size} className={cn("shrink-0", className)} aria-hidden>
+      <defs>
+        <mask id={`cut${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="52" height="52">
+          <rect x="-2" y="-2" width="52" height="52" fill="#fff" />
+          <path d={PIN} transform="translate(2.4 2) scale(.9)" fill="#000" stroke="#000" strokeWidth="2.6" />
+        </mask>
+        <mask id={`hole${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="52" height="52">
+          <rect x="-2" y="-2" width="52" height="52" fill="#fff" />
+          <circle cx="24" cy="19" r="5.2" transform="translate(2.4 2) scale(.9)" fill="#000" />
+        </mask>
+      </defs>
+      <g mask={`url(#cut${id})`}>
+        <path d={PIN} transform="translate(-5.48 8) scale(.72)" className="fill-[#FF5C39] dark:fill-[#FF7A5C]" />
+        <path d={PIN} transform="translate(18.92 8) scale(.72)" className="fill-[#7C5CFF] dark:fill-[#9F87FF]" />
+      </g>
+      <g mask={`url(#hole${id})`}>
+        <path d={PIN} transform="translate(2.4 2) scale(.9)" className="fill-[#7DB300] dark:fill-[#C6F432]" />
+      </g>
+    </svg>
+  );
+}
+
+export function Logo({ className, size = 30, href = "/" }: { className?: string; size?: number; href?: string }) {
+  return (
+    <Link href={href} className={cn("inline-flex items-center rounded-md", className)} style={{ gap: size * 0.25 }} aria-label="TripSplit home">
+      <LogoMark size={size} />
+      <span className="font-heading font-bold" style={{ fontSize: size * 0.62, letterSpacing: "-0.025em", lineHeight: 1 }}>
+        <span className="text-[#111111] dark:text-[#F4F4F0]">Trip</span>
+        <span className="text-[#7DB300] dark:text-[#C6F432]">Split</span>
       </span>
-      <span className="text-lg">TripSplit</span>
     </Link>
   );
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
   return (
-    <Button variant="ghost" size="icon" aria-label="Toggle dark mode" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+    <Button variant="outline" size="icon" className={className} aria-label="Toggle dark mode" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
       <Sun className="hidden dark:block" />
       <Moon className="dark:hidden" />
     </Button>
   );
 }
 
-export function Avatar({ name, color, size = 32, className, ring }: { name: string; color: string; size?: number; className?: string; ring?: boolean }) {
+export function Avatar({ name, color, size = 32, className, ring, online }: { name: string; color: string; size?: number; className?: string; ring?: boolean; online?: boolean }) {
   return (
-    <span
-      className={cn("inline-grid shrink-0 place-items-center rounded-full font-semibold text-white select-none", ring && "ring-2 ring-background", className)}
-      style={{ background: color, width: size, height: size, fontSize: Math.max(10, size * 0.38) }}
-      aria-hidden
-    >
-      {initials(name) || "?"}
+    <span className={cn("relative inline-grid shrink-0", className)} style={{ width: size, height: size }} aria-hidden>
+      <span
+        className={cn("grid size-full place-items-center rounded-full font-semibold text-white select-none", ring && "ring-2 ring-card")}
+        style={{ background: color, fontSize: Math.max(10, size * 0.4) }}
+      >
+        {initials(name) || "?"}
+      </span>
+      {online && <span className="absolute -right-0.5 -bottom-0.5 size-[38%] max-h-3 max-w-3 rounded-full border-2 border-card bg-[#22C55E]" />}
     </span>
   );
+}
+
+/** +/− balance chip: 1.5px ink border, pill, tinted by sign. */
+export function BalanceChip({ minor, currency, className }: { minor: number; currency: string; className?: string }) {
+  const tone = minor > 0 ? "border-positive bg-positive/13 text-positive" : minor < 0 ? "border-negative bg-negative/13 text-negative" : "border-ink bg-muted text-muted-foreground";
+  return (
+    <span className={cn("inline-flex h-7 items-center rounded-full border-[1.5px] px-2.5 text-[13px] font-bold tabular whitespace-nowrap", tone, className)}>
+      {minor === 0 ? "settled" : formatMoney(minor, currency, { sign: true })}
+    </span>
+  );
+}
+
+export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <p className={cn("eyebrow", className)}>{children}</p>;
 }
 
 export function Money({ minor, currency, sign, className, colored }: { minor: number; currency: string; sign?: boolean; className?: string; colored?: boolean }) {
@@ -59,7 +99,7 @@ export function NativeSelect({ className, children, ...props }: React.SelectHTML
   return (
     <select
       className={cn(
-        "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30",
+        "h-[42px] w-full rounded-[8px] border-2 border-input bg-card px-2.5 text-sm disabled:opacity-50",
         className,
       )}
       {...props}
@@ -75,12 +115,13 @@ export function Spinner({ className }: { className?: string }) {
 
 export function EmptyState({ icon: Icon, title, children, action }: { icon: React.ComponentType<{ className?: string }>; title: string; children?: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed px-6 py-12 text-center">
-      <span className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
-        <Icon className="size-6" />
+    <div className="flex flex-col items-center justify-center gap-3 rounded-[10px] border-2 border-ink bg-card px-6 py-10 text-center shadow-card">
+      <span className="relative grid size-16 place-items-center rounded-[12px] border-2 border-ink bg-muted text-muted-foreground">
+        <Icon className="size-7" />
+        <span className="absolute -right-2 -bottom-2 grid size-7 place-items-center rounded-full border-2 border-ink bg-primary text-base leading-none font-bold text-primary-foreground">+</span>
       </span>
       <div className="space-y-1">
-        <p className="font-medium">{title}</p>
+        <p className="font-heading text-lg font-bold">{title}</p>
         {children && <p className="mx-auto max-w-sm text-sm text-muted-foreground">{children}</p>}
       </div>
       {action}
@@ -91,7 +132,7 @@ export function EmptyState({ icon: Icon, title, children, action }: { icon: Reac
 export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: string; error?: string | null; children: React.ReactNode; htmlFor?: string }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-medium">
+      <label htmlFor={htmlFor} className="text-sm font-semibold">
         {label}
       </label>
       {children}

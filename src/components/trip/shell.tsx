@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, BarChart3, CloudOff, Home, Plus, Receipt, Route as RouteIcon, Scale, Share2, Users } from "lucide-react";
+import { BarChart3, ChevronDown, CloudOff, Home, LayoutGrid, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, ThemeToggle } from "@/components/bits";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Avatar, Logo, ThemeToggle } from "@/components/bits";
 import { cn } from "@/lib/utils";
+import type { Member, Trip } from "@/lib/domain";
+import { recentTrips } from "@/lib/session";
+import { tripDayNumber } from "@/lib/time";
 import { useTripCtx } from "./context";
 import { Overview } from "./overview";
 import { RoutePlanner } from "./route-planner";
@@ -22,28 +26,56 @@ import { useNow } from "@/lib/use-now";
 
 export type TabKey = "overview" | "route" | "expenses" | "balances" | "report" | "people";
 
-const TABS: { key: TabKey; label: string; icon: typeof Home }[] = [
-  { key: "overview", label: "Overview", icon: Home },
-  { key: "route", label: "Route", icon: RouteIcon },
-  { key: "expenses", label: "Expenses", icon: Receipt },
-  { key: "balances", label: "Balances", icon: Scale },
-  { key: "report", label: "Report", icon: BarChart3 },
-  { key: "people", label: "People", icon: Users },
+/** Desktop sidebar order (design 10.1 shell). */
+const NAV: { key: TabKey; label: string; title: string; icon: typeof Home }[] = [
+  { key: "overview", label: "Overview", title: "Overview", icon: Home },
+  { key: "route", label: "Route & map", title: "Route planner", icon: RouteIcon },
+  { key: "expenses", label: "Expenses", title: "Expenses", icon: Receipt },
+  { key: "balances", label: "Balances", title: "Balances", icon: Scale },
+  { key: "report", label: "Analytics", title: "Trip summary", icon: BarChart3 },
+  { key: "people", label: "People & settings", title: "Trip settings", icon: Settings },
 ];
+const NAV_BY_KEY = Object.fromEntries(NAV.map((n) => [n.key, n])) as Record<TabKey, (typeof NAV)[number]>;
 
-export function TripShell({ tab, online, justCreated }: { tab: TabKey; online: boolean; justCreated: boolean }) {
+/** What a member is doing, for presence ("Riya is viewing Expenses"). */
+const DOING: Record<string, string> = {
+  overview: "viewing the overview",
+  route: "editing the route",
+  expenses: "viewing Expenses",
+  balances: "viewing Balances",
+  report: "viewing Analytics",
+  people: "viewing Settings",
+  adding: "adding an expense",
+};
+
+export function presenceText(m: Member) {
+  return DOING[m.viewing ?? ""] ?? "online";
+}
+
+/** "Day 4 of 6", or a before/after hint. */
+export function dayLabel(trip: Trip, now: number) {
+  const total = Math.max(1, Math.round((Date.parse(trip.endDate) - Date.parse(trip.startDate)) / 86_400_000) + 1);
+  const d = tripDayNumber(now, trip.startDate, trip.timeZone);
+  if (d < 1) return `Starts in ${1 - d} day${1 - d === 1 ? "" : "s"}`;
+  if (d > total) return `${total} days · ended`;
+  return `Day ${d} of ${total}`;
+}
+
+export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; online: boolean; justCreated: boolean; query?: string }) {
   const ctx = useTripCtx();
   const router = useRouter();
   const trip = ctx.trip!;
   const [adding, setAdding] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(justCreated);
+  const [search, setSearch] = useState(query ?? "");
   const go = (k: TabKey) => router.replace(`/trip/${trip.id}?tab=${k}`, { scroll: false });
 
-  // Presence: tell others we're here every 45 s while the tab is visible.
+  // Presence: tell others we're here (and which section we have open) every 45 s while the tab is visible.
   const myId = ctx.me?.id;
+  const viewing = adding ? "adding" : tab;
   useEffect(() => {
     if (!myId) return;
-    const beat = () => document.visibilityState === "visible" && touchPresence(trip.id, myId);
+    const beat = () => document.visibilityState === "visible" && touchPresence(trip.id, myId, viewing);
     beat();
     const t = setInterval(beat, 45_000);
     document.addEventListener("visibilitychange", beat);
@@ -51,9 +83,10 @@ export function TripShell({ tab, online, justCreated }: { tab: TabKey; online: b
       clearInterval(t);
       document.removeEventListener("visibilitychange", beat);
     };
-  }, [trip.id, myId]);
+  }, [trip.id, myId, viewing]);
   const now = useNow(30_000);
-  const isOnline = (m: { lastSeenAt?: number | null }) => !!m.lastSeenAt && now - m.lastSeenAt < 100_000;
+  const isOnline = (m: Member) => !!m.lastSeenAt && now - m.lastSeenAt < 100_000;
+  const others = ctx.members.filter((m) => m.id !== myId && isOnline(m));
 
   // Keyboard shortcut: "n" adds an expense.
   useEffect(() => {
@@ -65,100 +98,232 @@ export function TripShell({ tab, online, justCreated }: { tab: TabKey; online: b
     return () => window.removeEventListener("keydown", onKey);
   }, [ctx.closed]);
 
+  const pending = ctx.isAdmin ? ctx.joinRequests.length : 0;
+  const title = tab === "overview" ? trip.name : NAV_BY_KEY[tab]?.title ?? trip.name;
+  const runSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    router.replace(`/trip/${trip.id}?tab=expenses${search.trim() ? `&q=${encodeURIComponent(search.trim())}` : ""}`, { scroll: false });
+  };
+
   return (
-    <div className="flex min-h-dvh flex-col pb-20 md:pb-0">
-      <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-3">
-          <Button variant="ghost" size="icon" nativeButton={false} render={<Link href="/" aria-label="All trips" />}>
-            <ArrowLeft />
-          </Button>
-          <span className="text-xl" aria-hidden>
-            {trip.coverEmoji ?? "🧳"}
-          </span>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate leading-tight font-semibold">{trip.name}</h1>
-            <p className="truncate text-xs text-muted-foreground">
-              {trip.origin} → {trip.destination}
-              {trip.isDemo && " · demo copy"}
-            </p>
-          </div>
-          {ctx.closed ? <Badge variant="secondary">Closed</Badge> : null}
-          <div className="hidden -space-x-2 sm:flex" aria-label={`${ctx.members.length} members`}>
-            {ctx.members.slice(0, 5).map((m) => (
-              <span key={m.id} className="relative" title={`${m.name}${isOnline(m) ? " · online now" : ""}`}>
-                <Avatar name={m.name} color={m.color} size={28} ring />
-                {isOnline(m) && <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-green-500 ring-2 ring-background" aria-label={`${m.name} is online`} />}
-              </span>
-            ))}
-          </div>
-          <Button variant="outline" size="sm" onClick={() => setInviteOpen(true)}>
-            <Share2 /> <span className="hidden sm:inline">Invite</span>
-          </Button>
-          <ThemeToggle />
-        </div>
-        <nav className="mx-auto hidden max-w-5xl gap-1 px-3 md:flex" aria-label="Trip sections">
-          {TABS.map((t) => (
+    <div className="min-h-dvh md:grid md:grid-cols-[248px_minmax(0,1fr)]">
+      {/* ---------------- desktop sidebar ---------------- */}
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-5 border-r-2 border-ink bg-sidebar/90 p-4 backdrop-blur md:flex" aria-label="Trip navigation">
+        <Logo size={30} className="px-1 pt-1" />
+        <TripSwitcher trip={trip} />
+        <nav className="flex flex-col gap-1" aria-label="Trip sections">
+          {NAV.map((t) => (
             <button
               key={t.key}
               onClick={() => go(t.key)}
               aria-current={tab === t.key ? "page" : undefined}
               className={cn(
-                "flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm transition-colors",
-                tab === t.key ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                "flex h-10 items-center gap-2.5 rounded-[8px] border-2 px-2.5 text-sm transition-colors",
+                tab === t.key ? "border-ink bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              <t.icon className="size-4" /> {t.label}
-              {t.key === "people" && ctx.isAdmin && ctx.joinRequests.length > 0 && <Badge className="h-4 px-1.5 text-[10px]">{ctx.joinRequests.length}</Badge>}
+              <t.icon className="size-[18px]" /> {t.label}
+              {t.key === "people" && pending > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{pending}</Badge>}
             </button>
           ))}
         </nav>
-      </header>
-
-      {(!online || ctx.pendingWrites) && (
-        <div className="border-b bg-amber-500/10 px-4 py-1.5 text-center text-xs text-amber-700 dark:text-amber-300" role="status">
-          <CloudOff className="mr-1 inline size-3.5" />
-          {online ? "Syncing your changes…" : "You're offline. Changes are saved on this device and will sync when you're back online."}
+        <div className="mt-auto space-y-2">
+          <p className="eyebrow">Online now</p>
+          {others.length === 0 ? (
+            <p className="text-xs text-muted-foreground">Only you right now.</p>
+          ) : (
+            <ul className="space-y-2">
+              {others.slice(0, 5).map((m) => (
+                <li key={m.id} className="flex items-center gap-2 text-xs">
+                  <Avatar name={m.name} color={m.color} size={24} online />
+                  <span className="min-w-0 truncate">
+                    <b className="font-semibold">{m.name}</b> <span className="text-muted-foreground">{presenceText(m)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex items-center gap-2 pt-2">
+            <ThemeToggle />
+            <Button variant="outline" className="flex-1" nativeButton={false} render={<Link href="/" />}>
+              <LayoutGrid /> All trips
+            </Button>
+          </div>
         </div>
-      )}
-      {ctx.calcError && <div className="bg-destructive/10 px-4 py-2 text-center text-sm text-destructive">Couldn’t calculate balances: {ctx.calcError}</div>}
+      </aside>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-3 py-4 md:px-4 md:py-6">
-        {tab === "overview" && <Overview onAdd={() => setAdding(true)} go={go} onInvite={() => setInviteOpen(true)} />}
-        {tab === "route" && <RoutePlanner />}
-        {tab === "expenses" && <ExpensesTab onAdd={() => setAdding(true)} />}
-        {tab === "balances" && <BalancesTab />}
-        {tab === "report" && <ReportTab />}
-        {tab === "people" && <PeopleTab />}
-      </main>
+      <div className="flex min-w-0 flex-col pb-28 md:pb-0">
+        {/* ---------------- desktop top bar ---------------- */}
+        <header className="sticky top-0 z-30 hidden h-16 items-center gap-3 border-b-2 border-ink bg-background/85 px-7 backdrop-blur md:flex">
+          <h1 className="page-title min-w-0 flex-1 truncate text-2xl">{title}</h1>
+          {ctx.closed && <Badge variant="secondary">Closed</Badge>}
+          <form onSubmit={runSearch} role="search" className="relative w-60 lg:w-72">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search expenses, stops…"
+              aria-label="Search expenses"
+              className="h-10 w-full rounded-[8px] border-2 border-ink bg-card pr-3 pl-9 text-sm placeholder:text-muted-foreground"
+            />
+          </form>
+          <AvatarStack members={ctx.members} isOnline={isOnline} />
+          <Button variant="outline" size="icon" onClick={() => setInviteOpen(true)} aria-label="Invite people">
+            <Share2 />
+          </Button>
+          {!ctx.closed && (
+            <Button onClick={() => setAdding(true)} aria-label="Add expense (shortcut: N)">
+              <Plus /> Add expense
+            </Button>
+          )}
+        </header>
 
-      {!ctx.closed && (
-        <Button
-          size="lg"
-          onClick={() => setAdding(true)}
-          className="fixed right-4 bottom-20 z-30 h-14 rounded-full px-5 shadow-lg md:bottom-6"
-          aria-label="Add expense (shortcut: N)"
-        >
-          <Plus className="size-5" /> Expense
-        </Button>
-      )}
+        {/* ---------------- mobile header ---------------- */}
+        <header className="px-4 pt-[max(env(safe-area-inset-top),14px)] md:hidden">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="eyebrow truncate">
+                {trip.name} · {dayLabel(trip, now)}
+                {trip.isDemo && " · demo"}
+              </p>
+              <h1 className="page-title mt-0.5 truncate text-[26px]">{title}</h1>
+            </div>
+            <AvatarStack members={ctx.members} isOnline={isOnline} max={3} size={30} />
+            <Button variant="outline" size="icon" onClick={() => setInviteOpen(true)} aria-label="Invite people">
+              <Share2 />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More sections" className="relative" />}>
+                <Settings />
+                {pending > 0 && <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-card bg-accent" />}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-52">
+                <DropdownMenuItem onClick={() => go("report")}>
+                  <BarChart3 /> Analytics & close trip
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => go("people")}>
+                  <Settings /> People & settings {pending > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{pending}</Badge>}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => router.push("/")}>
+                  <LayoutGrid /> All trips
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Trip sections">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => go(t.key)}
-            aria-current={tab === t.key ? "page" : undefined}
-            className={cn("relative flex flex-col items-center gap-0.5 py-2 text-[10px]", tab === t.key ? "text-primary" : "text-muted-foreground")}
-          >
-            <t.icon className="size-5" />
-            {t.label}
-            {t.key === "people" && ctx.isAdmin && ctx.joinRequests.length > 0 && <span className="absolute top-1.5 right-1/4 size-2 rounded-full bg-destructive" />}
-          </button>
-        ))}
+        {(!online || ctx.pendingWrites) && (
+          <div className="mx-4 mt-3 flex items-center gap-2 rounded-[10px] border-2 border-ink bg-foreground px-3 py-2 text-xs text-background md:mx-7" role="status">
+            <CloudOff className="size-4 shrink-0" />
+            {online ? <span><b>Syncing your changes…</b></span> : <span><b>You&apos;re offline.</b> Changes are saved on this device and will sync when you&apos;re back online.</span>}
+          </div>
+        )}
+        {ctx.calcError && <div className="mx-4 mt-3 rounded-[10px] border-2 border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive md:mx-7">Couldn’t calculate balances: {ctx.calcError}</div>}
+
+        <main className="w-full max-w-[1200px] flex-1 px-4 py-4 md:px-7 md:py-6">
+          {tab === "overview" && <Overview onAdd={() => setAdding(true)} go={go} onInvite={() => setInviteOpen(true)} others={others} />}
+          {tab === "route" && <RoutePlanner />}
+          {tab === "expenses" && <ExpensesTab onAdd={() => setAdding(true)} initialQuery={query} />}
+          {tab === "balances" && <BalancesTab />}
+          {tab === "report" && <ReportTab />}
+          {tab === "people" && <PeopleTab />}
+        </main>
+      </div>
+
+      {/* ---------------- mobile tab bar: Trip / Route / + / Expenses / Balances ---------------- */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-card pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Trip sections">
+        <div className="grid h-16 grid-cols-5 items-center">
+          <TabBtn k="overview" label="Trip" icon={Home} tab={tab} go={go} />
+          <TabBtn k="route" label="Route" icon={RouteIcon} tab={tab} go={go} />
+          <div className="grid place-items-center">
+            {!ctx.closed ? (
+              <button
+                onClick={() => setAdding(true)}
+                aria-label="Add expense (shortcut: N)"
+                className="-mt-7 grid size-14 place-items-center rounded-[14px] border-2 border-ink bg-primary text-primary-foreground shadow-btn transition-transform duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
+              >
+                <Plus className="size-7" strokeWidth={2.5} />
+              </button>
+            ) : (
+              <TabBtn k="report" label="Summary" icon={BarChart3} tab={tab} go={go} />
+            )}
+          </div>
+          <TabBtn k="expenses" label="Expenses" icon={Receipt} tab={tab} go={go} />
+          <TabBtn k="balances" label="Balances" icon={Scale} tab={tab} go={go} />
+        </div>
       </nav>
 
       <ExpenseSheet open={adding} onOpenChange={setAdding} />
       <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
     </div>
+  );
+}
+
+function TabBtn({ k, label, icon: Icon, tab, go }: { k: TabKey; label: string; icon: typeof Home; tab: TabKey; go: (k: TabKey) => void }) {
+  const active = tab === k;
+  return (
+    <button onClick={() => go(k)} aria-current={active ? "page" : undefined} className="flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold">
+      <span className={cn("grid h-7 w-11 place-items-center rounded-full transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
+        <Icon className="size-[18px]" />
+      </span>
+      <span className={active ? "text-foreground" : "text-muted-foreground"}>{label}</span>
+    </button>
+  );
+}
+
+function AvatarStack({ members, isOnline, max = 5, size = 32 }: { members: Member[]; isOnline: (m: Member) => boolean; max?: number; size?: number }) {
+  const shown = members.slice(0, max);
+  return (
+    <div className="flex shrink-0 -space-x-2" aria-label={`${members.length} members, ${members.filter(isOnline).length} online`} role="img">
+      {shown.map((m) => (
+        <span key={m.id} title={`${m.name}${isOnline(m) ? " · online now" : ""}`}>
+          <Avatar name={m.name} color={m.color} size={size} ring online={isOnline(m)} />
+        </span>
+      ))}
+      {members.length > max && (
+        <span className="grid place-items-center rounded-full bg-muted text-[11px] font-semibold ring-2 ring-card" style={{ width: size, height: size }}>
+          +{members.length - max}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function TripSwitcher({ trip }: { trip: Trip }) {
+  const router = useRouter();
+  const [list] = useState(() => (typeof window === "undefined" ? [] : recentTrips().filter((t) => t.id !== trip.id).slice(0, 6)));
+  const fmt = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button className="flex w-full items-center gap-2 rounded-[10px] border-2 border-ink bg-card p-2.5 text-left shadow-btn">
+            <span className="text-xl" aria-hidden>{trip.coverEmoji ?? "🧳"}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-bold">{trip.name}</span>
+              <span className="block truncate text-[11px] text-muted-foreground">
+                {fmt(trip.startDate)} – {fmt(trip.endDate)} · {trip.baseCurrency}
+              </span>
+            </span>
+            <ChevronDown className="size-4 text-muted-foreground" />
+          </button>
+        }
+      />
+      <DropdownMenuContent align="start" className="w-56">
+        {list.map((t) => (
+          <DropdownMenuItem key={t.id} onClick={() => router.push(`/trip/${t.id}`)}>
+            <span aria-hidden>{t.emoji ?? "🧳"}</span> <span className="truncate">{t.name}</span>
+          </DropdownMenuItem>
+        ))}
+        {list.length > 0 && <DropdownMenuSeparator />}
+        <DropdownMenuItem onClick={() => router.push("/new")}>
+          <Plus /> Plan a new trip
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push("/")}>
+          <LayoutGrid /> All trips
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

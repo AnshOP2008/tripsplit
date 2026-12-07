@@ -7,6 +7,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
 import { Avatar, Field, NativeSelect, Spinner } from "@/components/bits";
 import { CATEGORIES, type Category, type Expense } from "@/lib/domain";
 import { CATEGORY_META } from "@/lib/labels";
@@ -52,6 +54,7 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
   const editing = !!expense;
 
   const [amount, setAmount] = useState("");
+  const [aiOpen, setAiOpen] = useState(false);
   const [currency, setCurrency] = useState(trip.baseCurrency);
   const [fxRate, setFxRate] = useState("1");
   const [fxState, setFxState] = useState<"idle" | "loading" | "failed" | "ok">("idle");
@@ -278,243 +281,277 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
 
   const step = 1 / 10 ** currencyDigits(currency);
 
+  const steps = [amountMinor > 0, !!title.trim() && !!paidBy, amountMinor > 0 && !preview.error && participants.length > 0];
+  const each = splitType === "equal" && participants.length > 0 && amountMinor > 0 ? Math.floor(amountMinor / participants.length) : 0;
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-lg">
-        <SheetHeader className="border-b p-4">
-          <SheetTitle>{editing ? "Edit expense" : "Add expense"}</SheetTitle>
-          <SheetDescription>Splits are calculated exactly and always add up to the total.</SheetDescription>
+      <SheetContent
+        side="bottom"
+        className="gap-0 overflow-y-auto p-0 md:inset-auto md:top-1/2 md:left-1/2 md:max-h-[90dvh] md:w-[min(860px,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[14px] md:border-2 md:shadow-card"
+      >
+        <SheetHeader className="gap-2 px-4 pt-2 pb-3 md:px-6 md:pt-5">
+          <SheetTitle className="font-heading text-xl font-bold">{editing ? "Edit expense" : "Add expense"}</SheetTitle>
+          <div className="flex gap-1.5" aria-hidden>
+            {steps.map((done, i) => (
+              <span key={i} className={cn("h-1.5 flex-1 rounded-full border border-ink transition-colors", done ? "bg-primary" : "bg-muted")} />
+            ))}
+          </div>
+          <SheetDescription className="text-xs">Splits are calculated exactly and always add up to the total.</SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-5 p-4">
-          {!editing && (
-            <div className="space-y-2 rounded-xl border bg-muted/40 p-3">
-              <form
-                className="flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  runText();
-                }}
-              >
-                <Input value={aiText} onChange={(e) => setAiText(e.target.value)} placeholder="Type it: “Riya paid 2400 for dinner, split all”" aria-label="Describe the expense in words" />
-                <Button type="submit" variant="secondary" disabled={!aiText.trim() || !!aiBusy} aria-label="Fill the form from text">
-                  {aiBusy === "text" ? <Spinner /> : <Wand2 />}
-                </Button>
-                <Button type="button" variant="secondary" onClick={() => fileRef.current?.click()} disabled={!!aiBusy} aria-label="Scan a receipt">
-                  {aiBusy === "scan" ? <Spinner /> : <Camera />}
-                </Button>
-              </form>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) runScan(f);
-                  e.target.value = "";
-                }}
-              />
-              <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                <Sparkles className="size-3" /> AI only fills the form. You confirm, and the split maths is done by TripSplit’s own code.
+        <div className="grid gap-5 px-4 pb-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-7 md:px-6">
+          {/* ---- left: amount, AI fill, category ---- */}
+          <div className="space-y-4">
+            <div className="rounded-[10px] border-2 border-ink bg-muted/60 p-3">
+              <label htmlFor="amt" className="eyebrow">Amount</label>
+              <div className="mt-1 flex items-center gap-2">
+                <NativeSelect aria-label="Currency" className="h-12 w-[5.5rem] text-base font-semibold" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                  {CURRENCIES.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </NativeSelect>
+                <input
+                  id="amt"
+                  inputMode="decimal"
+                  type="number"
+                  min={0}
+                  step={step}
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="0"
+                  className="money-big h-12 min-w-0 flex-1 bg-transparent text-[40px] caret-primary-text placeholder:text-muted-foreground/50 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                  autoFocus={!editing}
+                />
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground tabular">
+                {each > 0 ? `≈ ${formatMoney(each, currency)} each · ${participants.length} people` : participants.length > 0 ? `${participants.length} people in the split` : "Pick who shares it below"}
               </p>
             </div>
-          )}
+            {currency !== trip.baseCurrency && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-muted-foreground">1 {currency} =</span>
+                <Input className="h-10 w-28" inputMode="decimal" value={fxRate} onChange={(e) => setFxRate(e.target.value)} aria-label="Exchange rate" />
+                <span className="text-muted-foreground">{trip.baseCurrency}</span>
+                {fxState === "loading" && <Spinner />}
+                {fxState === "failed" && <span className="text-xs text-warning">Live rate unavailable, enter it</span>}
+                {amountMinor > 0 && rate > 0 && <span className="ml-auto text-xs text-muted-foreground">≈ {formatMoney(Math.round(amountMinor * rate * 10 ** (currencyDigits(trip.baseCurrency) - currencyDigits(currency))), trip.baseCurrency)}</span>}
+              </div>
+            )}
 
-          <div className="flex items-end gap-2">
-            <Field label="Amount" htmlFor="amt">
-              <Input
-                id="amt"
-                inputMode="decimal"
-                type="number"
-                min={0}
-                step={step}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="0"
-                className="h-12 text-2xl font-semibold tabular"
-                autoFocus={!editing}
-              />
-            </Field>
-            <NativeSelect aria-label="Currency" className="h-12 w-24" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-              {CURRENCIES.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </NativeSelect>
-          </div>
-          {currency !== trip.baseCurrency && (
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-muted-foreground">1 {currency} =</span>
-              <Input className="h-8 w-28" inputMode="decimal" value={fxRate} onChange={(e) => setFxRate(e.target.value)} aria-label="Exchange rate" />
-              <span className="text-muted-foreground">{trip.baseCurrency}</span>
-              {fxState === "loading" && <Spinner />}
-              {fxState === "failed" && <span className="text-xs text-amber-600">Live rate unavailable, enter it</span>}
-              {amountMinor > 0 && rate > 0 && <span className="ml-auto text-xs text-muted-foreground">≈ {formatMoney(Math.round(amountMinor * rate * 10 ** (currencyDigits(trip.baseCurrency) - currencyDigits(currency))), trip.baseCurrency)}</span>}
-            </div>
-          )}
-
-          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Category">
-            {CATEGORIES.map((c) => {
-              const M = CATEGORY_META[c];
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  role="radio"
-                  aria-checked={category === c}
-                  onClick={() => setCategory(c)}
-                  className={cn("flex items-center gap-2 rounded-xl border px-2.5 py-2 text-sm transition-colors", category === c ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted")}
-                >
-                  <M.icon className="size-4" style={{ color: M.color }} /> {M.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <Field label="What was it?" htmlFor="title">
-            <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`e.g. ${CATEGORY_META[category].label === "Food" ? "Dinner" : CATEGORY_META[category].label}`} maxLength={80} />
-          </Field>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Paid by" htmlFor="payer">
-              <NativeSelect id="payer" value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
-                {ctx.members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                    {m.id === ctx.me?.id ? " (you)" : ""}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-            <Field label="When" htmlFor="when">
-              <Input
-                id="when"
-                type="datetime-local"
-                value={when}
-                onChange={(e) => {
-                  setWhen(e.target.value);
-                  setExactAt(null);
-                }}
-              />
-            </Field>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Split</span>
-              <div className="flex rounded-lg bg-muted p-0.5 text-xs" role="tablist" aria-label="Split type">
-                {SPLITS.map((s) => (
-                  <button
-                    key={s.value}
-                    role="tab"
-                    aria-selected={splitType === s.value}
-                    onClick={() => {
-                      setSplitType(s.value);
-                      setTouchedSplit(true);
+            {!editing && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} disabled={!!aiBusy} aria-label="Scan a receipt">
+                    {aiBusy === "scan" ? <Spinner /> : <Camera />} Scan receipt
+                  </Button>
+                  <Button type="button" variant={aiOpen ? "secondary" : "outline"} onClick={() => setAiOpen((v) => !v)} aria-expanded={aiOpen}>
+                    <Wand2 /> Plain English
+                  </Button>
+                </div>
+                {aiOpen && (
+                  <form
+                    className="flex gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      runText();
                     }}
-                    className={cn("rounded-md px-2 py-1", splitType === s.value ? "bg-background font-medium shadow-sm" : "text-muted-foreground")}
                   >
-                    {s.label}
-                  </button>
-                ))}
+                    <Input autoFocus value={aiText} onChange={(e) => setAiText(e.target.value)} placeholder="“Riya paid 2400 for dinner, split all”" aria-label="Describe the expense in words" />
+                    <Button type="submit" variant="secondary" size="icon" className="size-[42px]" disabled={!aiText.trim() || !!aiBusy} aria-label="Fill the form from text">
+                      {aiBusy === "text" ? <Spinner /> : <Sparkles />}
+                    </Button>
+                  </form>
+                )}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) runScan(f);
+                    e.target.value = "";
+                  }}
+                />
+                <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <Sparkles className="size-3" /> AI only fills the form. You confirm; the split maths is TripSplit’s own code.
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <p className="eyebrow">Category</p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Category">
+                {CATEGORIES.map((c) => {
+                  const M = CATEGORY_META[c];
+                  const on = category === c;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setCategory(c)}
+                      className={cn("inline-flex h-10 items-center gap-1.5 rounded-[8px] border-2 px-3 text-sm font-semibold transition-colors", on ? "border-ink bg-secondary text-secondary-foreground" : "border-border bg-card hover:border-ink")}
+                    >
+                      <M.icon className="size-4" style={{ color: M.color }} /> {M.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <ul className="divide-y rounded-xl border">
-              {ctx.members.map((m) => {
-                const r = rows[m.id];
-                if (!r) return null;
-                const active = isActiveAt(m, spentAt);
-                const share = preview.shares?.get(m.id);
-                return (
-                  <li key={m.id} className={cn("flex items-center gap-3 px-3 py-2", !active && !r.on && "opacity-60")}>
-                    <input
-                      type="checkbox"
-                      checked={r.on}
-                      onChange={() => toggle(m.id)}
-                      disabled={!active && !ctx.isAdmin && !r.on}
-                      aria-label={`Include ${m.name}`}
-                      className="size-4 accent-[var(--primary)]"
-                    />
-                    <Avatar name={m.name} color={m.color} size={26} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm">{m.name}</p>
-                      {!active && (
-                        <p className="flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400">
-                          <Lock className="size-3" />
-                          {spentAt < Math.min(...m.periods.map((p) => p.joinedAt)) ? "Hadn't joined yet" : "Had left the trip"}
-                          {r.on ? " · included by admin" : ctx.isAdmin ? " · tick to include anyway" : ""}
-                        </p>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="What was it?" htmlFor="title">
+                <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`e.g. ${category === "food" ? "Dinner" : CATEGORY_META[category].label}`} maxLength={80} />
+              </Field>
+              <Field label="When" htmlFor="when">
+                <Input
+                  id="when"
+                  type="datetime-local"
+                  value={when}
+                  onChange={(e) => {
+                    setWhen(e.target.value);
+                    setExactAt(null);
+                  }}
+                />
+              </Field>
+            </div>
+          </div>
+
+          {/* ---- right: paid by, split ---- */}
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <p className="eyebrow" id="paidby-label">Paid by</p>
+              <div className="flex gap-3 overflow-x-auto pb-1" role="radiogroup" aria-labelledby="paidby-label">
+                {ctx.members.map((m) => {
+                  const on = paidBy === m.id;
+                  return (
+                    <button key={m.id} type="button" role="radio" aria-checked={on} aria-label={m.name} onClick={() => setPaidBy(m.id)} className="flex w-14 shrink-0 flex-col items-center gap-1 rounded-[8px] py-1">
+                      <span className={cn("rounded-full p-0.5 ring-[3px] transition-shadow", on ? "ring-primary" : "ring-transparent")}>
+                        <Avatar name={m.name} color={m.color} size={40} />
+                      </span>
+                      <span className={cn("w-full truncate text-center text-xs", on ? "font-bold" : "text-muted-foreground")}>{m.id === ctx.me?.id ? "You" : m.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="eyebrow">Split between</p>
+                <div className="flex rounded-[8px] border-2 border-ink bg-muted p-0.5 text-xs" role="tablist" aria-label="Split type">
+                  {SPLITS.map((s) => (
+                    <button
+                      key={s.value}
+                      type="button"
+                      role="tab"
+                      aria-selected={splitType === s.value}
+                      onClick={() => {
+                        setSplitType(s.value);
+                        setTouchedSplit(true);
+                      }}
+                      className={cn("h-8 rounded-[6px] px-2.5 font-semibold", splitType === s.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <ul className="divide-y rounded-[10px] border-2 border-ink bg-card">
+                {ctx.members.map((m) => {
+                  const r = rows[m.id];
+                  if (!r) return null;
+                  const active = isActiveAt(m, spentAt);
+                  const share = preview.shares?.get(m.id);
+                  const joinedLater = spentAt < Math.min(...m.periods.map((p) => p.joinedAt));
+                  return (
+                    <li key={m.id} className={cn("flex min-h-12 items-center gap-3 px-3 py-1.5", !active && !r.on && "bg-muted/50")}>
+                      <Checkbox checked={r.on} onCheckedChange={() => toggle(m.id)} disabled={!active && !ctx.isAdmin && !r.on} aria-label={`Include ${m.name}`} />
+                      <Avatar name={m.name} color={m.color} size={28} />
+                      <div className="min-w-0 flex-1">
+                        <p className={cn("truncate text-sm font-medium", !active && !r.on && "text-muted-foreground")}>{m.name}</p>
+                        {!active && (
+                          <p className="flex flex-wrap items-center gap-1 text-[11px] text-warning">
+                            <Badge variant="warning" className="h-4 px-1.5 text-[10px]">
+                              <Lock /> {joinedLater ? "Joined later" : "Had left"}
+                            </Badge>
+                            {r.on ? "included by admin" : ctx.isAdmin ? "tick to include anyway" : "not charged"}
+                          </p>
+                        )}
+                      </div>
+                      {splitType !== "equal" && r.on && (
+                        <Input
+                          className="h-9 w-20 text-right tabular"
+                          inputMode="decimal"
+                          value={r.value}
+                          placeholder={splitType === "shares" ? "1" : splitType === "percent" ? "%" : "0"}
+                          onChange={(e) => setVal(m.id, e.target.value)}
+                          aria-label={`${m.name} ${splitType}`}
+                        />
                       )}
-                    </div>
-                    {splitType !== "equal" && r.on && (
-                      <Input
-                        className="h-8 w-24 text-right tabular"
-                        inputMode="decimal"
-                        value={r.value}
-                        placeholder={splitType === "shares" ? "1" : splitType === "percent" ? "%" : "0"}
-                        onChange={(e) => setVal(m.id, e.target.value)}
-                        aria-label={`${m.name} ${splitType}`}
-                      />
-                    )}
-                    <span className="w-20 text-right text-sm tabular text-muted-foreground">{share !== undefined ? formatMoney(share, currency) : "—"}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            {splitType === "exact" && amountMinor > 0 && (
-              <p className={cn("text-xs", exactSum === amountMinor ? "text-positive" : "text-muted-foreground")}>
-                {formatMoney(exactSum, currency)} of {formatMoney(amountMinor, currency)} assigned
-                {exactSum !== amountMinor && ` · ${formatMoney(amountMinor - exactSum, currency)} left`}
+                      <span className="w-20 text-right text-sm font-semibold tabular">{share !== undefined ? formatMoney(share, currency) : "—"}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {splitType === "exact" && amountMinor > 0 && (
+                <p className={cn("text-xs", exactSum === amountMinor ? "text-positive" : "text-muted-foreground")}>
+                  {formatMoney(exactSum, currency)} of {formatMoney(amountMinor, currency)} assigned
+                  {exactSum !== amountMinor && ` · ${formatMoney(amountMinor - exactSum, currency)} left`}
+                </p>
+              )}
+              {splitType === "percent" && <p className={cn("text-xs", Math.abs(pctSum - 100) < 0.01 ? "text-positive" : "text-muted-foreground")}>{Math.round(pctSum * 100) / 100}% of 100%</p>}
+              {preview.error && amountMinor > 0 && <p className="text-xs text-destructive">{preview.error}</p>}
+              {ineligibleOn.length > 0 && !ctx.isAdmin && <p className="text-xs text-destructive">Only an admin can charge someone for a time they weren’t on the trip.</p>}
+              {paidBy && preview.shares?.has(paidBy) && (
+                <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <Info className="size-3" /> The payer’s own share isn’t owed to anyone.
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="At stop (optional)" htmlFor="stop">
+                <NativeSelect id="stop" value={stopId} onChange={(e) => setStopId(e.target.value)}>
+                  <option value="">—</option>
+                  {ctx.stops.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <label className="flex h-[42px] items-center justify-between gap-2 self-end rounded-[8px] border-2 border-ink px-3 text-sm">
+                <span className="font-medium">Fixed cost</span>
+                <Switch checked={isFixed} onCheckedChange={(v) => setIsFixed(!!v)} aria-label="Pre-booked / fixed cost" />
+              </label>
+            </div>
+            <Field label="Notes (optional)" htmlFor="notes">
+              <Input id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={200} />
+            </Field>
+
+            {duplicate && (
+              <p className="flex items-start gap-2 rounded-[8px] border-2 border-warning bg-warning/10 p-2.5 text-xs" role="alert">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+                Looks like “{duplicate.title}” for the same amount was already added by the same person around this time. Save anyway if it’s a different expense.
               </p>
             )}
-            {splitType === "percent" && <p className={cn("text-xs", Math.abs(pctSum - 100) < 0.01 ? "text-positive" : "text-muted-foreground")}>{Math.round(pctSum * 100) / 100}% of 100%</p>}
-            {preview.error && amountMinor > 0 && <p className="text-xs text-destructive">{preview.error}</p>}
-            {ineligibleOn.length > 0 && !ctx.isAdmin && <p className="text-xs text-destructive">Only an admin can charge someone for a time they weren’t on the trip.</p>}
-            {paidBy && preview.shares?.has(paidBy) && <p className="flex items-center gap-1 text-[11px] text-muted-foreground"><Info className="size-3" /> The payer’s own share isn’t owed to anyone.</p>}
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="At stop (optional)" htmlFor="stop">
-              <NativeSelect
-                id="stop"
-                value={stopId}
-                onChange={(e) => setStopId(e.target.value)}
-              >
-                <option value="">—</option>
-                {ctx.stops.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-            <label className="flex items-center justify-between gap-2 self-end rounded-lg border px-3 py-2 text-sm">
-              <span>Pre-booked / fixed cost</span>
-              <Switch checked={isFixed} onCheckedChange={(v) => setIsFixed(!!v)} aria-label="Fixed cost" />
-            </label>
-          </div>
-          <Field label="Notes (optional)" htmlFor="notes">
-            <Input id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={200} />
-          </Field>
-
-          {duplicate && (
-            <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 p-2.5 text-xs text-amber-700 dark:text-amber-300" role="alert">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              Looks like “{duplicate.title}” for the same amount was already added by the same person around this time. Save anyway if it’s a different expense.
-            </p>
-          )}
         </div>
 
-        <div className="sticky bottom-0 mt-auto flex gap-2 border-t bg-background p-4">
+        <div className="sticky bottom-0 mt-auto flex gap-2 border-t-2 border-ink bg-card px-4 py-3 pb-[max(env(safe-area-inset-bottom),12px)] md:px-6">
           {editing && ctx.isAdmin && (
-            <Button variant="destructive" onClick={remove} aria-label="Delete expense">
+            <Button variant="destructive" size="icon" className="size-12" onClick={remove} aria-label="Delete expense">
               <Trash2 />
             </Button>
           )}
-          <Button className="h-11 flex-1" onClick={save} disabled={!canSave || saving}>
+          <Button size="lg" className="flex-1" onClick={save} disabled={!canSave || saving}>
             {saving && <Spinner />}
-            {editing ? "Save changes" : amountMinor > 0 ? `Add ${formatMoney(amountMinor, currency)}` : "Add expense"}
+            {editing ? "Save changes" : amountMinor > 0 ? `Add ${formatMoney(amountMinor, currency)}` : "Save expense"}
           </Button>
         </div>
       </SheetContent>

@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, Crown, History, Lock, LogIn, LogOut, RefreshCw, RotateCcw, ShieldCheck, Undo2, UserPlus, Users, X } from "lucide-react";
+import { Check, Crown, Lock, LogIn, LogOut, RefreshCw, RotateCcw, ShieldCheck, Undo2, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Avatar, EmptyState, Field, Money } from "@/components/bits";
+import { Avatar, BalanceChip, Field, Money, ThemeToggle } from "@/components/bits";
+import { InviteBlock } from "./invite-dialog";
 import {
   addOfflineMember,
   approveJoin,
@@ -24,7 +25,7 @@ import {
 } from "@/lib/db/ops";
 import type { JoinPolicy, Member } from "@/lib/domain";
 import { fromMinor, isActiveAt, toMinor } from "@/lib/money";
-import { formatDateTime, fromLocalInput, timeAgo, toLocalInput } from "@/lib/time";
+import { formatDateTime, fromLocalInput, timeAgo, toLocalInput, tripDayNumber } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 import { useNow } from "@/lib/use-now";
@@ -46,38 +47,56 @@ export function PeopleTab() {
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+    <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-4">
-        {ctx.isAdmin && ctx.joinRequests.length > 0 && (
-          <Card className="gap-3 border-primary/40 p-4">
-            <h2 className="flex items-center gap-2 font-medium">
-              <UserPlus className="size-4 text-primary" /> Join requests
-            </h2>
-            <ul className="divide-y">
-              {ctx.joinRequests.map((r) => (
-                <li key={r.id} className="flex items-center gap-3 py-2">
-                  <Avatar name={r.name} color="#94a3b8" size={30} />
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{r.name}</p>
-                    <p className="text-xs text-muted-foreground">asked {timeAgo(r.at)}</p>
-                  </div>
-                  <Button size="sm" variant="outline" onClick={() => run(rejectJoin(trip, ctx.actor, r), `Declined ${r.name}`)} aria-label={`Decline ${r.name}`}>
-                    <X />
-                  </Button>
-                  <Button size="sm" onClick={() => run(approveJoin(trip, ctx.actor, r, ctx.members.length), `${r.name} joined the trip`)}>
-                    <Check /> Approve
-                  </Button>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-muted-foreground">Their join time is recorded when you approve, so they aren’t charged for earlier expenses.</p>
+        <Card className="gap-3">
+          <h2 className="px-(--card-spacing) font-heading text-base font-bold">Invite people</h2>
+          <div className="px-(--card-spacing)">
+            <InviteBlock trip={trip} />
+          </div>
+        </Card>
+        {ctx.isAdmin && <SettingsCard />}
+        <ProfileCard />
+      </div>
+
+      <div className="space-y-4">
+        {ctx.isAdmin && (
+          <Card className="gap-2">
+            <div className="flex items-center justify-between px-(--card-spacing)">
+              <h2 className="font-heading text-base font-bold">Join requests</h2>
+              {ctx.joinRequests.length > 0 && <Badge variant="accent">{ctx.joinRequests.length} pending</Badge>}
+            </div>
+            {ctx.joinRequests.length === 0 ? (
+              <p className="px-(--card-spacing) text-xs text-muted-foreground">
+                {trip.joinPolicy === "approval" ? "No one is waiting. New requests show up here live." : "Turn on “Require approval” to review each person before they join."}
+              </p>
+            ) : (
+              <ul className="divide-y px-(--card-spacing)">
+                {ctx.joinRequests.map((r) => (
+                  <li key={r.id} className="flex items-center gap-3 py-2">
+                    <Avatar name={r.name} color="var(--cat-other)" size={34} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{r.name}</p>
+                      <p className="text-xs text-muted-foreground">Asked {timeAgo(r.at)} via link</p>
+                    </div>
+                    <Button size="sm" onClick={() => run(approveJoin(trip, ctx.actor, r, ctx.members.length), `${r.name} joined the trip`)}>
+                      <Check /> Approve
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => run(rejectJoin(trip, ctx.actor, r), `Declined ${r.name}`)} aria-label={`Decline ${r.name}`}>
+                      Deny
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {ctx.joinRequests.length > 0 && <p className="px-(--card-spacing) text-xs text-muted-foreground">Their join time is recorded when you approve, so they aren’t charged for earlier expenses.</p>}
           </Card>
         )}
 
-        <Card className="gap-3 p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-medium">
-              <Users className="size-4" /> Members ({ctx.members.length})
+        <Card className="gap-2">
+          <div className="flex items-center justify-between px-(--card-spacing)">
+            <h2 className="flex items-center gap-2 font-heading text-base font-bold">
+              Members & roles <span className="text-sm font-normal text-muted-foreground">({ctx.members.length})</span>
             </h2>
             {ctx.isAdmin && !ctx.closed && (
               <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
@@ -85,7 +104,7 @@ export function PeopleTab() {
               </Button>
             )}
           </div>
-          <ul className="divide-y">
+          <ul className="divide-y px-(--card-spacing)">
             {ctx.members.map((m) => {
               const active = isActiveAt(m, now);
               const last = m.periods[m.periods.length - 1];
@@ -94,36 +113,36 @@ export function PeopleTab() {
                 <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
                   <Avatar name={m.name} color={m.color} size={36} />
                   <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                    <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
                       {m.name}
-                      {m.id === ctx.me?.id && <span className="text-xs text-muted-foreground">(you)</span>}
+                      {m.id === ctx.me?.id && <span className="text-xs font-normal text-muted-foreground">(you)</span>}
                       {m.role === "admin" && (
-                        <Badge variant="secondary" className="gap-1">
-                          <Crown className="size-3" /> Admin
+                        <Badge variant="secondary" className="h-5 text-[10px]">
+                          <Crown /> Admin
                         </Badge>
                       )}
-                      {!m.uid && <Badge variant="outline">not on app</Badge>}
-                      {!active && <Badge variant="outline">{last.leftAt && last.leftAt <= now ? "left" : "not joined yet"}</Badge>}
+                      {!m.uid && <Badge variant="outline" className="h-5 text-[10px]">not on app</Badge>}
+                      {!active && <Badge variant="warning" className="h-5 text-[10px]">{last.leftAt && last.leftAt <= now ? "left" : "not joined yet"}</Badge>}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {m.periods.map((p, i) => (
                         <span key={i}>
-                          {i > 0 && " · "}joined {formatDateTime(p.joinedAt, trip.timeZone)}
+                          {i > 0 && " · "}Joined Day {Math.max(1, tripDayNumber(p.joinedAt, trip.startDate, trip.timeZone))} · {formatDateTime(p.joinedAt, trip.timeZone)}
                           {p.leftAt && ` → left ${formatDateTime(p.leftAt, trip.timeZone)}`}
                         </span>
                       ))}
                     </p>
                   </div>
-                  {bal && <Money minor={bal.net} currency={ctx.currency} sign colored className="text-sm font-medium" />}
+                  {bal && <BalanceChip minor={bal.net} currency={ctx.currency} />}
                   {ctx.isAdmin && !ctx.closed && (
-                    <div className="flex w-full gap-1 sm:w-auto">
+                    <div className="flex w-full flex-wrap gap-1 pl-12">
                       {m.uid && m.role === "member" && (
-                        <Button size="xs" variant="ghost" onClick={() => run(setRole(trip, ctx.actor, m, "admin"), `${m.name} is now an admin`)}>
+                        <Button size="xs" variant="outline" onClick={() => run(setRole(trip, ctx.actor, m, "admin"), `${m.name} is now an admin`)}>
                           <Crown /> Make admin
                         </Button>
                       )}
                       {m.role === "admin" && trip.adminUids.length > 1 && (
-                        <Button size="xs" variant="ghost" onClick={() => run(setRole(trip, ctx.actor, m, "member"), `${m.name} is now a member`)}>
+                        <Button size="xs" variant="outline" onClick={() => run(setRole(trip, ctx.actor, m, "member"), `${m.name} is now a member`)}>
                           Remove admin
                         </Button>
                       )}
@@ -142,21 +161,15 @@ export function PeopleTab() {
               );
             })}
           </ul>
-          <p className="text-xs text-muted-foreground">People who leave aren’t charged for expenses after they leave. Their earlier share stays.</p>
+          <p className="px-(--card-spacing) text-xs text-muted-foreground">People who leave aren’t charged for expenses after they leave. Their earlier share stays.</p>
         </Card>
 
-        <ActivityFeed />
-      </div>
-
-      <div className="space-y-4">
-        <ProfileCard />
-        {ctx.isAdmin && <SettingsCard />}
         {ctx.deletedExpenses.length > 0 && (
-          <Card className="gap-2 p-4">
-            <h2 className="flex items-center gap-2 font-medium">
+          <Card className="gap-2">
+            <h2 className="flex items-center gap-2 px-(--card-spacing) font-heading text-base font-bold">
               <RotateCcw className="size-4" /> Deleted expenses
             </h2>
-            <ul className="divide-y">
+            <ul className="divide-y px-(--card-spacing)">
               {ctx.deletedExpenses.map((e) => (
                 <li key={e.id} className="flex items-center gap-2 py-2 text-sm">
                   <span className="flex-1 truncate">{e.title}</span>
@@ -261,8 +274,11 @@ function ProfileCard() {
   const [upi, setUpi] = useState(me?.upiId ?? "");
   if (!me) return null;
   return (
-    <Card className="gap-3 p-4">
-      <h2 className="font-medium">Your profile in this trip</h2>
+    <Card className="gap-3 px-(--card-spacing)">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-heading text-base font-bold">Your profile in this trip</h2>
+        <ThemeToggle />
+      </div>
       <Field label="Display name" htmlFor="pname">
         <Input id="pname" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
       </Field>
@@ -292,10 +308,11 @@ function SettingsCard() {
   const ctx = useTripCtx();
   const trip = ctx.trip!;
   const [budget, setBudget] = useState(trip.budget ? String(fromMinor(trip.budget, trip.baseCurrency)) : "");
-  const policies: { v: JoinPolicy; label: string; icon: typeof Lock }[] = [
-    { v: "open", label: "Open", icon: Users },
-    { v: "approval", label: "Approval", icon: ShieldCheck },
-    { v: "locked", label: "Locked", icon: Lock },
+  const [closing, setClosing] = useState(false);
+  const policies: { v: JoinPolicy; label: string; desc: string; icon: typeof Lock }[] = [
+    { v: "open", label: "Open", desc: "Anyone with the link joins right away", icon: Users },
+    { v: "approval", label: "Require approval", desc: "You approve each join request", icon: ShieldCheck },
+    { v: "locked", label: "Locked", desc: "No new members can join", icon: Lock },
   ];
   const run = async (p: Promise<unknown>, ok: string) => {
     try {
@@ -306,77 +323,91 @@ function SettingsCard() {
     }
   };
   return (
-    <Card className="gap-4 p-4">
-      <h2 className="font-medium">Trip settings (admin)</h2>
-      <div className="space-y-1.5">
-        <p className="text-sm">Who can join</p>
-        <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="radiogroup">
-          {policies.map((p) => (
-            <button
-              key={p.v}
-              role="radio"
-              aria-checked={trip.joinPolicy === p.v}
-              onClick={() => trip.joinPolicy !== p.v && run(updateTrip(trip.id, ctx.actor, { joinPolicy: p.v }, `set joining to ${p.label.toLowerCase()}`), `Joining is now ${p.label.toLowerCase()}`)}
-              className={cn("flex items-center justify-center gap-1 rounded-md py-1.5 text-xs", trip.joinPolicy === p.v ? "bg-background font-medium shadow-sm" : "text-muted-foreground")}
+    <>
+      <Card className="gap-3 px-(--card-spacing)">
+        <h2 className="font-heading text-base font-bold">Who can join</h2>
+        <div className="space-y-2" role="radiogroup" aria-label="Who can join">
+          {policies.map((p) => {
+            const on = trip.joinPolicy === p.v;
+            return (
+              <button
+                key={p.v}
+                role="radio"
+                aria-checked={on}
+                onClick={() => !on && run(updateTrip(trip.id, ctx.actor, { joinPolicy: p.v }, `set joining to ${p.label.toLowerCase()}`), `Joining is now: ${p.label.toLowerCase()}`)}
+                className={cn("flex min-h-12 w-full items-center gap-3 rounded-[8px] border-2 px-3 py-2 text-left", on ? "border-ink bg-secondary" : "border-border hover:border-ink")}
+              >
+                <p.icon className={cn("size-5 shrink-0", on ? "text-secondary-foreground" : "text-muted-foreground")} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{p.label}</span>
+                  <span className="block text-xs text-muted-foreground">{p.desc}</span>
+                </span>
+                <span className={cn("relative h-6 w-10 shrink-0 rounded-full border-2 border-ink transition-colors", on ? "bg-primary" : "bg-muted")} aria-hidden>
+                  <span className={cn("absolute top-0.5 size-4 rounded-full border-2 border-ink bg-card transition-all", on ? "left-[18px]" : "left-0.5")} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <Button variant="outline" size="sm" onClick={() => run(regenerateJoinCode(trip, ctx.actor), "New invite link created. The old one no longer works.")}>
+          <RefreshCw /> Reset invite link
+        </Button>
+        <Field label={`Group budget (${trip.baseCurrency})`} htmlFor="tbudget" hint="Shows progress on the overview.">
+          <div className="flex gap-2">
+            <Input id="tbudget" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="none" />
+            <Button
+              variant="outline"
+              className="h-[42px]"
+              onClick={() => {
+                const v = budget.trim() ? toMinor(budget, trip.baseCurrency) : null;
+                if (v !== null && !(v > 0)) return toast.error("Enter a positive amount");
+                run(updateTrip(trip.id, ctx.actor, { budget: v }, "updated the budget"), "Budget saved");
+              }}
             >
-              <p.icon className="size-3.5" /> {p.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <Button variant="outline" size="sm" onClick={() => run(regenerateJoinCode(trip, ctx.actor), "New invite link created. The old one no longer works.")}>
-        <RefreshCw /> Reset invite link
-      </Button>
-      <Field label={`Group budget (${trip.baseCurrency})`} htmlFor="tbudget">
-        <div className="flex gap-2">
-          <Input id="tbudget" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="none" />
-          <Button
-            variant="outline"
-            onClick={() => {
-              const v = budget.trim() ? toMinor(budget, trip.baseCurrency) : null;
-              if (v !== null && !(v > 0)) return toast.error("Enter a positive amount");
-              run(updateTrip(trip.id, ctx.actor, { budget: v }, "updated the budget"), "Budget saved");
-            }}
-          >
-            Save
-          </Button>
-        </div>
-      </Field>
-      <div className="border-t pt-3">
+              Save
+            </Button>
+          </div>
+        </Field>
+      </Card>
+
+      <Card className="gap-2 px-(--card-spacing)">
+        <h2 className="font-heading text-base font-bold">{ctx.closed ? "Trip is closed" : "Close trip"}</h2>
+        <p className="text-xs text-muted-foreground">
+          {ctx.closed ? "Expenses are locked and the final settlement is published. Reopen to make changes." : "Freezes expenses and publishes the final analysis and settlement."}
+        </p>
         {ctx.closed ? (
-          <Button variant="outline" className="w-full" onClick={() => run(closeTrip(trip, ctx.actor, true), "Trip reopened")}>
+          <Button variant="outline" onClick={() => run(closeTrip(trip, ctx.actor, true), "Trip reopened")}>
             Reopen trip
           </Button>
         ) : (
-          <p className="text-xs text-muted-foreground">Close the trip from the Report tab when everyone’s back. That locks expenses and shows the final settlement.</p>
+          <Button variant="destructive" onClick={() => setClosing(true)}>
+            <Lock /> Close trip &amp; settle up
+          </Button>
         )}
-      </div>
-    </Card>
-  );
-}
+      </Card>
 
-function ActivityFeed() {
-  const ctx = useTripCtx();
-  return (
-    <Card className="gap-2 p-4">
-      <h2 className="flex items-center gap-2 font-medium">
-        <History className="size-4" /> Activity
-      </h2>
-      {ctx.activity.length === 0 ? (
-        <EmptyState icon={History} title="Nothing yet">Changes by anyone in the group show up here live.</EmptyState>
-      ) : (
-        <ul className="max-h-96 space-y-2 overflow-auto pr-1">
-          {ctx.activity.map((a) => (
-            <li key={a.id} className="flex gap-2 text-sm">
-              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
-              <p className="flex-1">
-                <span className="font-medium">{a.actorName}</span> {a.summary}
-                <span className="ml-1.5 text-xs text-muted-foreground">{timeAgo(a.at)}</span>
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+      <Dialog open={closing} onOpenChange={setClosing}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Close “{trip.name}”?</DialogTitle>
+            <DialogDescription>Expenses get locked and everyone sees the final settlement. You can reopen it later here.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setClosing(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                await run(closeTrip(trip, ctx.actor), "Trip closed. Here's the final settlement.");
+                setClosing(false);
+              }}
+            >
+              Close trip
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

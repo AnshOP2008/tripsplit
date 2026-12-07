@@ -2,33 +2,60 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useEffect, useMemo } from "react";
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
+import { useEffect, useMemo, useState } from "react";
+import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { MapPinOff, RotateCw } from "lucide-react";
 import type { Leg, Stop } from "@/lib/domain";
 import { MODE_META } from "@/lib/labels";
+import { Button } from "@/components/ui/button";
 
-function numberedIcon(n: number, color: string) {
+/** Numbered stop marker: lime fill for origin/destination, white fill + lime border in between (design §7). */
+function numberedIcon(n: number, end: boolean) {
+  const bg = end ? "var(--primary)" : "var(--card)";
+  const border = end ? "var(--ink)" : "var(--primary-text)";
+  const fg = end ? "var(--primary-foreground)" : "var(--foreground)";
   return L.divIcon({
     className: "",
-    html: `<div style="background:${color};color:#fff;width:28px;height:28px;border-radius:9999px;display:grid;place-items:center;font:600 13px system-ui;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)">${n}</div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
+    html: `<div style="background:${bg};color:${fg};width:30px;height:30px;border-radius:9999px;display:grid;place-items:center;font:700 13px var(--font-inter),system-ui;border:2.5px solid ${border};box-shadow:2px 2px 0 var(--ink)">${n}</div>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
   });
+}
+
+/** A gentle great-circle-ish arc for flights, so they read differently from roads. */
+function arc(a: [number, number], b: [number, number], steps = 32): [number, number][] {
+  const [x1, y1] = a;
+  const [x2, y2] = b;
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const k = 0.18; // bulge
+  const cx = mx - dy * k;
+  const cy = my + dx * k;
+  const out: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    out.push([(1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2, (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2]);
+  }
+  return out;
 }
 
 function Fit({ points }: { points: [number, number][] }) {
   const map = useMap();
   useEffect(() => {
     if (points.length === 1) map.setView(points[0], 10);
-    else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [30, 30] });
+    else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [34, 34] });
   }, [map, points]);
   return null;
 }
 
 /** OpenStreetMap route map. Each leg is drawn in its travel mode's colour and dash style. */
-export default function RouteMap({ stops, legs }: { stops: Stop[]; legs: Leg[] }) {
+export default function RouteMap({ stops, legs, showLabels = true }: { stops: Stop[]; legs: Leg[]; showLabels?: boolean }) {
   const located = stops.filter((s) => s.lat != null && s.lng != null);
   const points = useMemo(() => located.map((s) => [s.lat!, s.lng!] as [number, number]), [located]);
+  const [failures, setFailures] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const lines = useMemo(() => {
     const out: { id: string; path: [number, number][]; color: string; dash?: string; label: string }[] = [];
     for (let i = 0; i < stops.length - 1; i++) {
@@ -36,13 +63,11 @@ export default function RouteMap({ stops, legs }: { stops: Stop[]; legs: Leg[] }
       const b = stops[i + 1];
       if (a.lat == null || b.lat == null) continue;
       const leg = legs.find((l) => l.fromId === a.id && l.toId === b.id);
-      const meta = MODE_META[leg?.mode ?? "car"];
-      let path: [number, number][] = [
-        [a.lat, a.lng!],
-        [b.lat, b.lng!],
-      ];
+      const mode = leg?.mode ?? "car";
+      const meta = MODE_META[mode];
+      let path: [number, number][] = mode === "flight" ? arc([a.lat, a.lng!], [b.lat, b.lng!]) : [[a.lat, a.lng!], [b.lat, b.lng!]];
       try {
-        if (leg?.geometry) path = JSON.parse(leg.geometry);
+        if (leg?.geometry && mode !== "flight") path = JSON.parse(leg.geometry);
       } catch {
         /* straight line */
       }
@@ -51,17 +76,47 @@ export default function RouteMap({ stops, legs }: { stops: Stop[]; legs: Leg[] }
     return out;
   }, [stops, legs]);
 
+  if (failures > 6)
+    return (
+      <div className="grid h-full min-h-56 place-items-center bg-muted/60 p-6 text-center" role="status">
+        <div className="space-y-2">
+          <MapPinOff className="mx-auto size-7 text-accent" />
+          <p className="font-heading font-bold">Map couldn&apos;t load</p>
+          <p className="text-sm text-muted-foreground">Your route is safe. The list view still works.</p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setFailures(0);
+              setAttempt((n) => n + 1);
+            }}
+          >
+            <RotateCw /> Retry
+          </Button>
+        </div>
+      </div>
+    );
+
   return (
-    <MapContainer center={points[0] ?? [22.5, 79]} zoom={points.length ? 6 : 4} scrollWheelZoom className="h-full min-h-72 w-full" aria-label="Route map">
-      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
+    <MapContainer key={attempt} center={points[0] ?? [22.5, 79]} zoom={points.length ? 6 : 4} scrollWheelZoom className="h-full min-h-56 w-full" aria-label="Route map">
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        eventHandlers={{ tileerror: () => setFailures((n) => n + 1) }}
+      />
       {lines.map((l) => (
-        <Polyline key={l.id} positions={l.path} pathOptions={{ color: l.color, weight: 5, opacity: 0.85, dashArray: l.dash }}>
+        <Polyline key={l.id} positions={l.path} pathOptions={{ color: l.color, weight: 5, opacity: 0.95, dashArray: l.dash, lineCap: "round" }}>
           <Popup>{l.label}</Popup>
         </Polyline>
       ))}
       {stops.map((s, i) =>
         s.lat != null && s.lng != null ? (
-          <Marker key={s.id} position={[s.lat, s.lng]} icon={numberedIcon(i + 1, i === 0 ? "#16a34a" : i === stops.length - 1 ? "#dc2626" : "#4f46e5")}>
+          <Marker key={s.id} position={[s.lat, s.lng]} icon={numberedIcon(i + 1, i === 0 || i === stops.length - 1)}>
+            {showLabels && (
+              <Tooltip permanent direction="right" offset={[16, 0]} className="ts-pill">
+                {s.name}
+              </Tooltip>
+            )}
             <Popup>
               <b>{s.name}</b>
               {s.notes ? <br /> : null}
