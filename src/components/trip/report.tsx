@@ -15,11 +15,10 @@ import { closeTrip } from "@/lib/db/ops";
 import { downloadCsv, settlementText } from "@/lib/export";
 import { publishReport, unpublishReport } from "@/lib/db/public-report";
 import { useTripCtx } from "./context";
-import { AiChat } from "@/components/ai-chat";
-import { tripContextText } from "@/lib/trip-context";
+import { PromptChips } from "@/components/travel-insights";
 import { SettlePlan } from "./balances";
 
-export function ReportTab() {
+export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
   const ctx = useTripCtx();
   const trip = ctx.trip!;
   const [confirm, setConfirm] = useState(false);
@@ -39,12 +38,8 @@ export function ReportTab() {
       <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
         <Sparkles className="size-4 text-primary-text" /> Ask AI about this trip
       </h2>
-      <AiChat
-        storageKey={`trip:${trip.id}`}
-        context={tripContextText({ trip, members: ctx.members, stops: ctx.stops, legs: ctx.legs, expenses: ctx.expenses, report, meId: ctx.me?.id ?? null })}
-        starters={["Who should pay whom, and why?", "What did we spend most on?", "What should we do in our next stop?", "Are we on budget?"]}
-        privacy="Sends this trip's route, people's names, expenses and balances (no phone numbers, UPI IDs or chat messages) with your recent questions."
-      />
+      <p className="text-xs text-muted-foreground">Pick a question to open it in the AI chat, which knows this trip&apos;s route, people, expenses and balances.</p>
+      <PromptChips prompts={["Who should pay whom, and why?", "What did we spend most on, and are we on budget?", "Where could we have saved money?", "Summarise this trip in a few lines"]} onPick={askAi} />
     </Card>
   );
 

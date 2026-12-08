@@ -141,5 +141,5 @@ export interface ChatTurn {
 
 /** One AI call per question: the compact trip context plus the last few messages. */
 export async function askTripAI(context: string, messages: ChatTurn[]): Promise<{ data: { reply: string }; source: string }> {
-  return post("chat", { context: context.slice(0, 6000), messages: messages.slice(-10).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })) });
+  return post("chat", { context: context.slice(0, 9000), messages: messages.slice(-10).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })) });
 }

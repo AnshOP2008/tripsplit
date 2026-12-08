@@ -201,18 +201,19 @@ All of these work on the deployed site.
 35. **Add to calendar.** Download the itinerary as an `.ics` file: the whole trip, every stay and every journey with its travel mode.
 36. **Read-only summary link.** An admin can share the trip summary (totals, paid vs. consumed, categories, days, settlement) with people who don't use the app, refresh it, or remove it so the link stops working. It contains no chat, phone numbers or UPI IDs.
 37. **Spending insights.** Across the trips on your device: your total share, what you spend per day, how you compare with your group's average, your category mix, trip by trip, and your payment notes. All calculated by the app. Press **Show insights** and AI adds tips to spend smarter, a recap of your last trip and ideas for where to go next.
-38. **Chat with AI about your trips.** On the insights page (all your trips) and on each trip's Analytics tab. The app packs a compact summary (route and times, people and join dates, expenses, exact balances and the settle-up plan, no phone numbers, UPI IDs or chat messages) plus your last few messages. Ask "who should pay whom and why?", "what should we do in Pushkar?" or anything else. One AI request per question; the chat is kept on your device.
+38. **AI chat section.** Each trip has an **AI chat** section laid out like a phone messenger: suggested questions when a chat is empty (they disappear once you send), **New chat**, and a **chat history** list (kept on your device, per trip). Replies are rendered as Markdown: **bold**, lists, small headings and **clickable links**, including Google Maps links for places. The app packs a compact summary (route and times, people and join dates, expenses, exact balances and the settle-up plan, plus your own totals from your other trips; no phone numbers, UPI IDs or group chat) and the **last 10 messages** of the open chat. Suggested questions elsewhere (Overview's *AI help*, Analytics, My travels) open the AI chat with the question typed in; *Give me insights on the travels I've done* opens **My travels** and runs the insights. One AI request per question.
 39. **Guided tour.** The demo opens with a step-by-step tour that highlights the real buttons and explains each part: overview, route, expenses, balances, chat, analytics, people and AI. Go back, **skip a section**, **jump to any section**, or end it; restart any time with **Guide**. The page stays fully usable during the tour (click the highlighted map's legs, switch tabs, toggle dark mode), and the tour box can be **dragged anywhere** (or moved with the arrow keys).
-40. **Rich demo.** One click gives you your own copy of the §9 trip with chat (pinned note, poll, half-claimed bill), a payment waiting for you to confirm, expense comments and a checklist, so every feature has something to show.
+40. **Example trips.** Four examples on the home page, each your own private copy with a route, expenses, a busy group chat (pinned note, replies, a poll, a bill), a payment waiting for you to confirm and a checklist: the §9 **Rajasthan** trip (late joiner, stop added mid-trip, guided tour), **Goa Beach Week** (5 friends, one leaves early, exact split, an activity for 3 of 5), **Kerala Family Trip** (splits by shares and percent, a late joiner) and **Europe by Rail** (base currency EUR with expenses in CZK and INR). Opening an example again reuses your copy (*Start over* makes a fresh one), and old duplicate copies are hidden from *Your trips*.
 41. **Suggested times and directions.** *Suggest times* fills arrive/leave times for every stop from the leave time plus each leg's travel time (rounded to 15 min), keeping stays you planned; nothing changes until you apply. Each leg shows a faster way to travel when there clearly is one (e.g. *Train ≈ 5 h*), and **Directions** opens Google Maps (Google Flights for flights). *Whole route in Google Maps* opens all stops at once. No API key needed.
 42. **Notifications.** New inbox items (payments to confirm, confirmations, reminders, private messages and replies) pop up while TripSplit is open, and show as browser notifications when it's in a background tab (after you turn them on in the inbox).
+43. **My travels.** Spending insights across all the trips on your device are a section of every trip (no separate page needed): totals, per-day spend, categories, trip by trip, and AI suggestions on request.
 
 ### AI, used carefully
 - **AI never calculates money.** It only proposes form values, which the user reviews before saving. The split, balance and settlement code never calls AI.
 - **Several providers in order:** text uses Groq → Gemini → Mistral → OpenRouter (free) → Cerebras; vision uses Gemini → Mistral. If a provider hits its rate limit, times out or returns bad JSON, the next one is tried, and a rate-limited provider is paused for its `retry-after` time.
 - **Small and cheap:** short prompts, low token limits, JSON mode, replies validated with zod, a per-IP limit, server-side caching, and suggestions saved in Firestore so they're only generated once.
 - **Works without AI:** with no keys set, sentences use the built-in parser, receipts use in-browser OCR, and suggestions show a friendly "try later". The rest of the app is unaffected.
-- **Trip chat is capped:** the trip summary is at most ~6,000 characters (newest expenses kept), only the last 10 messages are sent, replies are limited to 450 tokens, and the AI is told to quote the app's amounts, never recalculate them.
+- **Trip chat is capped:** the summary is at most ~9,000 characters (trip ~5,500 with the newest expenses kept, other trips' totals ~2,800), only the last 10 messages of the open chat are sent, replies are limited to 900 tokens, and the AI is told to quote the app's amounts, never recalculate them.
 - **Insights cost one small call, only when asked.** The page sends a summary of about 250 tokens (no names, phone numbers or chats) and allows at most 380 tokens back. The answer is saved on the device and on the server under a hash of the numbers, so pressing the button again without new spending makes **no new request**.
 
 ---
@@ -314,7 +315,7 @@ See [`.env.example`](.env.example). No secrets are committed.
 ## Testing
 
 ```bash
-npm test          # 63 unit + property-based tests (money engine, payments, bills, calendar, insights, route suggestions, AI trip context)
+npm test          # 67 unit + property-based tests (money engine, payments, bills, calendar, insights, route suggestions, AI trip context, AI chat history)
 npm run e2e       # Playwright: 11 multi-user tests (needs `npm run dev`)
 npm run lint && npm run typecheck && npm run build
 ```
@@ -344,7 +345,8 @@ npm run lint && npm run typecheck && npm run build
 - **End-to-end, round 3** (`tests/e2e/round3.spec.ts`):
   - Reminder: the receiver taps *Remind*, the payer sees a live pop-up and an inbox item; a second tap is throttled; the reminder clears once the payer pays.
   - Demo and tour: seeded chat and pending payment; Next, Back, *Skip section*, *Jump to section* and *End tour*; it stays closed after a reload and *Guide* restarts it.
-  - Suggested times applied to every stop, Google Maps links, and the AI trip chat with the AI mocked (checks the trip summary has the exact settle-up amounts and no phone numbers, and that history is sent and kept).
+  - Suggested times applied to every stop, Google Maps links, and the AI chat with the AI mocked: a prompt from Analytics arrives typed in, replies render as Markdown (bold, list, link in a new tab), the summary has the exact settle-up amounts and no phone numbers, history is sent, *New chat* starts clean, and old chats reopen from the history after a reload.
+  - Example trips: four on the home page, the Goa copy opens without the tour, has its chat and people, is reused on the next click, and Overview's prompts open the AI chat; *My travels* shows the insights.
 - **Local testing without touching the live project:** `npm run emulators` (Firebase Auth + Firestore emulators with the real security rules; needs Java) and `npm run dev:emu` (port 3100). Then `E2E_BASE_URL=http://localhost:3100 npm run e2e`.
 - **CI** runs lint, type check, unit tests and a production build on every push.
 

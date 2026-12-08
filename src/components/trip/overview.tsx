@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { ArrowRight, ChevronRight, Clock, Crown, History, MapPin, Plus, Radio, Receipt, Sparkles, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,6 +16,7 @@ import { useTripCtx } from "./context";
 import { Checklist } from "./checklist";
 import { useNow } from "@/lib/use-now";
 import { presenceText, type TabKey } from "./shell";
+import { PromptChips, TRAVEL_PROMPTS } from "@/components/travel-insights";
 
 const RouteMap = dynamic(() => import("./route-map"), { ssr: false, loading: () => <Skeleton className="h-full w-full rounded-none" /> });
 
@@ -34,7 +34,7 @@ function joinedDay(m: Member, trip: Trip) {
   return first ? Math.max(1, tripDayNumber(first, trip.startDate, trip.timeZone)) : 1;
 }
 
-export function Overview({ onAdd, go, onInvite, others }: { onAdd: () => void; go: (k: TabKey) => void; onInvite: () => void; others: Member[] }) {
+export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => void; go: (k: TabKey) => void; onInvite: () => void; others: Member[]; askAi: (prompt: string) => void }) {
   const ctx = useTripCtx();
   const trip = ctx.trip!;
   const now = useNow(60_000);
@@ -256,7 +256,7 @@ export function Overview({ onAdd, go, onInvite, others }: { onAdd: () => void; g
         <div className="space-y-3.5">
           {hero}
           {stats}
-          <AiCard go={go} />
+          <AiCard askAi={askAi} />
           <div className="lg:hidden">{nextLegCard}</div>
           {routeStrip}
           {members}
@@ -322,23 +322,22 @@ export function ActivityFeed() {
 }
 
 
-/** Where the AI features live, so they're easy to find. AI only runs when you click; it never does the maths. */
-function AiCard({ go }: { go: (k: TabKey) => void }) {
+/** AI help as ready-made questions: each opens the AI chat (or My travels) with it. AI only runs when you send. */
+function AiCard({ askAi }: { askAi: (prompt: string) => void }) {
   return (
-    <Card className="gap-2 p-4" data-tour="ai">
+    <Card className="gap-2.5 p-4" data-tour="ai">
       <p className="flex items-center gap-2 font-heading text-[15px] font-bold">
         <Sparkles className="size-4 text-primary-text" /> AI help
       </p>
-      <p className="text-xs text-muted-foreground">Ideas for places and food at each stop, spending insights across your trips, and a chat to ask anything about them.</p>
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={() => go("route")}>
-          <MapPin /> Ideas for a stop
-        </Button>
-        <Button size="sm" nativeButton={false} render={<Link href="/insights" />}>
-          <Sparkles /> Insights & AI chat
-        </Button>
-      </div>
-      <p className="text-[11px] text-muted-foreground">Tip: on the Route tab, tap Edit on any stop to see AI suggestions for it.</p>
+      <PromptChips prompts={OVERVIEW_PROMPTS} onPick={askAi} />
     </Card>
   );
 }
+
+const OVERVIEW_PROMPTS = [
+  "Give me ideas for each stop on our route",
+  "Places we can visit at each stop, with Google Maps links",
+  "What should we do at our next stop?",
+  TRAVEL_PROMPTS[0],
+  "What did we spend most on, and are we on budget?",
+];

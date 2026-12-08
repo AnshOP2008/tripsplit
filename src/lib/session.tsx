@@ -75,6 +75,8 @@ export interface RecentTrip {
   name: string;
   emoji?: string;
   at: number;
+  /** Which example trip this is a copy of (copies are reused instead of piling up). */
+  example?: string;
 }
 export function rememberTrip(t: RecentTrip) {
   const list = recentTrips().filter((x) => x.id !== t.id);

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, ChevronDown, CircleHelp, CloudOff, Home, LayoutGrid, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2, Sparkles } from "lucide-react";
+import { BarChart3, Bot, ChevronDown, CircleHelp, CloudOff, Home, LayoutGrid, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2, Sparkles, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -26,8 +26,11 @@ import { ChatTab, conversations, messagesIn, snippet, useUnread } from "./chat";
 import { touchPresence } from "@/lib/db/ops";
 import { Tour, tourDone } from "./tour";
 import { useNow } from "@/lib/use-now";
+import { useSession } from "@/lib/session";
+import { TRAVEL_PROMPTS, TravelInsights } from "@/components/travel-insights";
+import { AiTab } from "./ai-tab";
 
-export type TabKey = "overview" | "route" | "expenses" | "balances" | "chat" | "report" | "people";
+export type TabKey = "overview" | "route" | "expenses" | "balances" | "chat" | "ai" | "report" | "travels" | "people";
 
 /** Desktop sidebar order (design 10.1 shell). */
 const NAV: { key: TabKey; label: string; title: string; icon: typeof Home }[] = [
@@ -36,7 +39,9 @@ const NAV: { key: TabKey; label: string; title: string; icon: typeof Home }[] = 
   { key: "expenses", label: "Expenses", title: "Expenses", icon: Receipt },
   { key: "balances", label: "Balances", title: "Balances", icon: Scale },
   { key: "chat", label: "Chat", title: "Group chat", icon: MessageCircle },
+  { key: "ai", label: "AI chat", title: "AI chat", icon: Bot },
   { key: "report", label: "Analytics", title: "Trip summary", icon: BarChart3 },
+  { key: "travels", label: "My travels", title: "Your travel insights", icon: TrendingUp },
   { key: "people", label: "People & settings", title: "Trip settings", icon: Settings },
 ];
 const NAV_BY_KEY = Object.fromEntries(NAV.map((n) => [n.key, n])) as Record<TabKey, (typeof NAV)[number]>;
@@ -50,6 +55,8 @@ const DOING: Record<string, string> = {
   report: "viewing Analytics",
   people: "viewing Settings",
   chat: "in the chat",
+  ai: "asking the AI",
+  travels: "viewing their travel insights",
   adding: "adding an expense",
 };
 
@@ -81,7 +88,7 @@ function useDelayedFlag(flag: boolean, ms: number) {
   return on;
 }
 
-export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; online: boolean; justCreated: boolean; query?: string }) {
+export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: TabKey; online: boolean; justCreated: boolean; query?: string; ask?: string; run?: boolean }) {
   const ctx = useTripCtx();
   const router = useRouter();
   const trip = ctx.trip!;
@@ -90,13 +97,19 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
   const [search, setSearch] = useState(query ?? "");
   const go = (k: TabKey) => router.replace(`/trip/${trip.id}?tab=${k}`, { scroll: false });
   const goTo = (k: string, extra = "") => router.replace(`/trip/${trip.id}?tab=${k}${extra}`, { scroll: false });
+  // Suggested prompts anywhere in the trip open the AI chat with the question typed in.
+  // "Give me insights on my travels" opens My travels and runs the AI insights there instead.
+  const askAi = (prompt: string) =>
+    router.push(prompt === TRAVEL_PROMPTS[0] ? `/trip/${trip.id}?tab=travels&run=1` : `/trip/${trip.id}?tab=ai&ask=${encodeURIComponent(prompt)}`, { scroll: false });
+  const { user } = useSession();
   const [inboxOpen, setInboxOpen] = useState(false);
   const [touring, setTouring] = useState(false);
   // The demo trip opens with the guided tour (once per trip on this device; restart from "Guide").
   useEffect(() => {
+    // The tour describes the Rajasthan sample; the other examples can still open it from "Guide".
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only available after mount
-    if (trip.isDemo && !justCreated && !tourDone(trip.id)) setTouring(true);
-  }, [trip.id, trip.isDemo, justCreated]);
+    if (trip.isDemo && trip.name === "Rajasthan Trip" && !justCreated && !tourDone(trip.id)) setTouring(true);
+  }, [trip.id, trip.isDemo, trip.name, justCreated]);
   const unread = useUnread(ctx);
   const chatUnread = [...unread.counts.values()].reduce((a, b) => a + b, 0);
   const inbox = useInbox(messageInboxItems(ctx));
@@ -243,8 +256,11 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
                 <DropdownMenuItem onClick={() => go("people")}>
                   <Settings /> People & settings {pending > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{pending}</Badge>}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.push("/insights")}>
-                  <Sparkles /> My spending insights
+                <DropdownMenuItem onClick={() => go("ai")}>
+                  <Bot /> AI chat
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => go("travels")}>
+                  <TrendingUp /> My travels (all trips)
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setTouring(true)}>
                   <CircleHelp /> Guided tour
@@ -275,11 +291,18 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
         {ctx.calcError && <div className="mx-4 mt-3 rounded-[10px] border-2 border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive md:mx-7">Couldn’t calculate balances: {ctx.calcError}</div>}
 
         <main className="w-full max-w-[1200px] flex-1 px-4 py-4 md:px-7 md:py-6">
-          {tab === "overview" && <Overview onAdd={() => setAdding(true)} go={go} onInvite={() => setInviteOpen(true)} others={others} />}
+          {tab === "overview" && <Overview onAdd={() => setAdding(true)} go={go} onInvite={() => setInviteOpen(true)} others={others} askAi={askAi} />}
           {tab === "route" && <RoutePlanner />}
           {tab === "expenses" && <ExpensesTab onAdd={() => setAdding(true)} initialQuery={query} />}
           {tab === "balances" && <BalancesTab />}
-          {tab === "report" && <ReportTab />}
+          {tab === "report" && <ReportTab askAi={askAi} />}
+          {tab === "ai" && <AiTab ask={ask} />}
+          {tab === "travels" && (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">All the trips saved on this device, not just {trip.name}. Every number is calculated exactly by the app; AI only adds suggestions when you ask.</p>
+              <TravelInsights uid={user?.uid} autoRun={run} onAsk={askAi} />
+            </div>
+          )}
           {tab === "people" && <PeopleTab />}
           {tab === "chat" && <ChatTab />}
         </main>
@@ -387,7 +410,7 @@ function TripSwitcher({ trip }: { trip: Trip }) {
         <DropdownMenuItem onClick={() => router.push("/new")}>
           <Plus /> Plan a new trip
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => router.push("/insights")}>
+        <DropdownMenuItem onClick={() => router.push(`/trip/${trip.id}?tab=travels`)}>
           <Sparkles /> My spending insights
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push("/")}>

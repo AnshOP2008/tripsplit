@@ -40,11 +40,12 @@ const STEPS: Step[] = [
   { section: "Chat", tab: "chat", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "Group chat", body: "#general, #payments and #travel, plus any section you add with ＋. Reply to a message, reply privately, pin it, send photos and polls, or message one person privately." },
   { section: "Chat", tab: "chat", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "Bills in the chat", body: "Post a bill (a photo works, AI can read it). Everyone taps “I had this” and types their part. One tap turns it into an exact-split expense, and each person gets a Pay button and a ✓ when paid back. Try claiming the lassi bill!" },
 
-  { section: "Analytics", tab: "report", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "Trip report", body: "Spending by category, person, day and stop. Export to CSV or a calendar file, share a read-only link, and close the trip when everyone is settled. At the bottom, ask the AI anything about this trip." },
+  { section: "Analytics", tab: "report", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "Trip report", body: "Spending by category, person, day and stop. Export to CSV or a calendar file, share a read-only link, and close the trip when everyone is settled. At the bottom, tap a question to ask the AI about this trip." },
 
   { section: "People", tab: "people", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "People and settings", body: "Who is on the trip and when they joined or left (that decides what they share). Add your UPI ID and phone number, and choose whether the group sees your number." },
 
-  { section: "AI", tab: "overview", target: "[data-tour='ai']", title: "AI help", body: "AI suggestions for places and food near each stop, and your spending insights with a chat: ask the AI anything about your trips. AI only runs when you click, and it never does the maths: every amount is calculated by the app." },
+  { section: "AI", tab: "overview", target: "[data-tour='ai']", title: "AI help", body: "Tap a question, like ideas for each stop, and it opens in the AI chat ready to send. “Insights on my travels” opens My travels with spending insights across all your trips. AI only runs when you send, and it never does the maths: every amount is calculated by the app." },
+  { section: "AI", tab: "ai", target: "[data-tour='ai-chat']", title: "AI chat", body: "A chat that knows this trip: route, people, expenses and balances. Replies come with bold text, lists and Google Maps links. Start a new chat any time; older chats stay in the list. Each question sends only the last 10 messages of the chat." },
 
   { section: "Done", title: "You’re all set 🎉", body: "Restart this guide any time with the Guide button at the top. Create your own trip from the home page when you’re ready." },
 ];

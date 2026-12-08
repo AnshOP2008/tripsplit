@@ -128,6 +128,24 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
   msg("m_neha", at(4, 9, 35), "travel", { text: "Taking the 7 AM bus from Ajmer, reaching Pushkar around 9:30 🚌" });
   msg("m_karan", at(3, 10), "travel", { text: "Ajmer → Pushkar is only ~30 min by car. We can leave Ajmer by 4 PM and still catch the sunset." });
   msg("m_neha", at(5, 9), "payments", { text: "Sent ₹300 for the scooter on UPI. Aman, please confirm when you see it 🙏" });
+  // More everyday chat, so the group chat looks lived-in.
+  msg("m_karan", at(1, 6, 20), "general", { text: "On the Shatabdi! Window seats 🚆" });
+  msg("m_riya", at(1, 10, 45), "travel", { text: "Reached Jaipur. Hotel is a 10 min walk from Hawa Mahal." });
+  const amber = msg("m_karan", at(1, 19), "travel", { text: "Amber Fort opens at 8. Leave the hotel by 7:30 tomorrow?" });
+  msg(me, at(1, 19, 5), "travel", { text: "Yes, and the elephant ride is a no from me 🙅", replyTo: { id: amber, authorName: "Karan", snippet: "Amber Fort opens at 8. Leave the hotel by 7:30 tomorrow?" } });
+  msg("m_riya", at(2, 9, 30), "general", { text: "Amber Fort views are unreal 🏰" });
+  msg("m_karan", at(2, 13), "general", { text: "Lunch at LMB, try the ghewar!" });
+  msg("m_riya", at(2, 20, 45), "payments", { text: "Chokhi Dhani dinner is on me, added it ✅" });
+  msg("m_karan", at(3, 8, 45), "travel", { text: "Change of plan: let's add Ajmer between Jaipur and Pushkar. It's on the way." });
+  msg(me, at(3, 8, 50), "travel", { text: "Done, added Ajmer as a stop. The route and map updated for everyone." });
+  msg("m_riya", at(3, 12, 30), "general", { text: "The Dargah was so peaceful 🙏" });
+  msg("m_karan", at(3, 18, 30), "general", { text: "Sunset from Savitri Temple 🌅 worth the climb" });
+  msg("m_neha", at(4, 9, 40), "general", { text: "Hi all! Just joined in Pushkar 👋 Only add me to things from today." });
+  msg("m_riya", at(4, 9, 45), "general", { text: "Welcome Neha! The app already leaves you out of the Jaipur costs." });
+  msg("m_karan", at(4, 11, 10), "payments", { text: "Scooter rental for all 4 of us, ₹1,200. Added." });
+  msg("m_neha", at(4, 18), "travel", { text: "Camel safari at the dunes tomorrow morning before we leave?" });
+  msg(me, at(5, 8, 15), "travel", { text: "Bus to Udaipur leaves at 8:30. See you at the stand!" });
+  msg("m_riya", at(5, 16), "general", { text: "Udaipur! Lake Pichola boat ride at 5 🚤" });
   msg("m_karan", at(2, 21, 30), "exp:e_dinner", { text: "Was the tip included in this?" });
   msg("m_riya", at(2, 21, 40), "exp:e_dinner", { text: "Yes, 10% tip is in the ₹2,400." });
 

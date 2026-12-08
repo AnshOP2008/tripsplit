@@ -14,6 +14,7 @@ import type { TravelMode } from "@/lib/domain";
 import { NameDialog } from "@/components/name-dialog";
 import { recentTrips, rememberTrip, useSession, type RecentTrip } from "@/lib/session";
 import { createDemoTrip } from "@/lib/db/demo";
+import { createExampleTrip, EXAMPLES } from "@/lib/db/examples";
 import { useResetOnLeave, withTimeout } from "@/lib/use-reset-on-leave";
 
 const FEATURES = [
@@ -24,6 +25,30 @@ const FEATURES = [
   { icon: Zap, color: "var(--primary-text)", title: "Fewest payments", text: "The provably minimum number of transfers. Circular debts disappear. Pay instantly with UPI." },
   { icon: ScanLine, color: "var(--accent)", title: "AI helpers", text: "Scan a receipt, or type “Riya paid 2400 for dinner, split all”. AI suggests, you confirm. Money is never calculated by AI." },
 ];
+
+/** The PDF's sample trip plus the other examples, for the "Example trips" cards. */
+const SHOWCASE = [
+  { key: "rajasthan", name: "Rajasthan Trip", emoji: "🐪", tagline: "4 friends · Delhi → Jaipur → Ajmer → Pushkar → Udaipur", highlights: ["Neha joins on Day 4", "Ajmer added mid-trip", "Settled in 3 payments", "Guided tour"] },
+  ...EXAMPLES.map((e) => ({ key: e.key, name: e.name, emoji: e.emoji, tagline: e.tagline, highlights: e.highlights })),
+];
+
+/** This device's newest copy of an example (older demo copies from before had no `example` key: matched by name). */
+function copyOf(recent: RecentTrip[], key: string) {
+  const name = `${SHOWCASE.find((x) => x.key === key)?.name} (demo)`;
+  return recent.find((t) => t.example === key || (!t.example && t.name === name));
+}
+
+/** Hides older copies of the same example so the list isn't five Rajasthan trips. */
+function withoutOldCopies(recent: RecentTrip[]) {
+  const seen = new Set<string>();
+  return recent.filter((t) => {
+    const k = t.example ?? (t.name.endsWith(" (demo)") ? t.name : null);
+    if (!k) return true;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
 
 /** Decorative hero: a route card, an overlapping settle-up card and a late-joiner note (design 10.1.1). */
 function HeroArt() {
@@ -92,23 +117,31 @@ export default function Home() {
   const { name, setName, ensureSignedIn } = useSession();
   const [code, setCode] = useState("");
   const [recent, setRecent] = useState<RecentTrip[]>([]);
-  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState<string | false>(false);
   const [askName, setAskName] = useState<null | "new">(null);
   useResetOnLeave(() => setDemoLoading(false));
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only available after mount
   useEffect(() => setRecent(recentTrips()), []);
 
-  async function startDemo() {
-    setDemoLoading(true);
+  // Opens your copy of an example trip, making one the first time (or when you ask to start over).
+  async function startDemo(key = "rajasthan", fresh = false) {
+    const ex = SHOWCASE.find((x) => x.key === key)!;
+    const mine = !fresh && copyOf(recent, key);
+    if (mine) {
+      router.push(`/trip/${mine.id}`);
+      return;
+    }
+    setDemoLoading(key);
     try {
       const user = await ensureSignedIn();
-      const id = await withTimeout(createDemoTrip({ uid: user.uid, name: "Aman" }), 25_000, "The server is taking too long to answer. Check your connection and try again.");
-      rememberTrip({ id, name: "Rajasthan Trip (demo)", emoji: "🐪", at: Date.now() });
+      const make = key === "rajasthan" ? createDemoTrip({ uid: user.uid, name: "Aman" }) : createExampleTrip({ uid: user.uid, name: "Aman" }, key);
+      const id = await withTimeout(make, 25_000, "The server is taking too long to answer. Check your connection and try again.");
+      rememberTrip({ id, name: `${ex.name} (demo)`, emoji: ex.emoji, at: Date.now(), example: key });
       if (!name) setName("Aman");
       router.push(`/trip/${id}`);
     } catch (e) {
-      toast.error("Couldn't create the demo trip", { description: e instanceof Error ? e.message : String(e) });
+      toast.error("Couldn't create the example trip", { description: e instanceof Error ? e.message : String(e) });
       setDemoLoading(false);
     }
   }
@@ -156,8 +189,8 @@ export default function Home() {
               Build a multi-stop route together, log costs in a few taps, and settle up with the fewest payments, even when people join late or leave early.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button size="lg" onClick={startDemo} disabled={demoLoading}>
-                {demoLoading ? <Spinner /> : <MapPinned />} Try the demo trip
+              <Button size="lg" onClick={() => startDemo()} disabled={!!demoLoading}>
+                {demoLoading === "rajasthan" ? <Spinner /> : <MapPinned />} Try the demo trip
               </Button>
               <Button size="lg" variant="outline" onClick={create}>
                 Create a trip <ArrowRight />
@@ -174,6 +207,43 @@ export default function Home() {
           </div>
 
           <HeroArt />
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 pb-10" aria-labelledby="examples-h">
+          <h2 id="examples-h" className="page-title mb-1 text-2xl">Example trips</h2>
+          <p className="mb-4 text-sm text-muted-foreground">Each opens your own private copy with a route, expenses, a busy group chat and a payment waiting for you. Change anything; nobody else sees it.</p>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {SHOWCASE.map((x) => {
+              const mine = copyOf(recent, x.key);
+              return (
+                <li key={x.key}>
+                  <Card className="h-full gap-2 px-(--card-spacing)">
+                    <p className="flex items-center gap-2 font-heading text-base font-bold">
+                      <span className="text-2xl" aria-hidden>{x.emoji}</span> {x.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{x.tagline}</p>
+                    <ul className="flex flex-1 flex-wrap content-start gap-1">
+                      {x.highlights.map((h) => (
+                        <li key={h} className="rounded-full border-2 border-border px-2 py-0.5 text-[11px] font-semibold">
+                          {h}
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="flex items-center gap-2 pt-1">
+                      <Button size="sm" onClick={() => startDemo(x.key)} disabled={!!demoLoading} aria-label={`Open the ${x.name} example`}>
+                        {demoLoading === x.key ? <Spinner /> : <MapPinned />} {mine ? "Open your copy" : "Open example"}
+                      </Button>
+                      {mine && (
+                        <button onClick={() => startDemo(x.key, true)} disabled={!!demoLoading} className="text-xs font-semibold text-muted-foreground underline underline-offset-2 hover:text-foreground">
+                          Start over
+                        </button>
+                      )}
+                    </div>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
         </section>
 
         <section id="open" className="mx-auto grid max-w-6xl scroll-mt-20 gap-4 px-4 pb-10 md:grid-cols-2">
@@ -206,7 +276,7 @@ export default function Home() {
               <p className="px-(--card-spacing) text-sm text-muted-foreground">Trips you create or join will show up here.</p>
             ) : (
               <ul className="divide-y px-(--card-spacing)">
-                {recent.slice(0, 5).map((t) => (
+                {withoutOldCopies(recent).slice(0, 6).map((t) => (
                   <li key={t.id}>
                     <Link href={`/trip/${t.id}`} className="flex min-h-11 items-center gap-3 rounded-[8px] px-1 py-2 hover:bg-muted">
                       <span className="text-xl" aria-hidden>

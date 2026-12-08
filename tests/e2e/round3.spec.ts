@@ -126,23 +126,72 @@ test("route: suggested times fill every stop; Google Maps links; AI trip chat se
   await expect(page.getByText(/Updated times for \d stops?/)).toBeVisible();
   await expect(page.getByRole("main").getByText(/→ Wed, 7:00 am/)).toBeVisible();
 
-  // AI chat on the Analytics tab (AI mocked: we check what is sent).
+  // AI chat section (AI mocked: we check what is sent and how replies render).
   const sent: { context: string; messages: { role: string; content: string }[] }[] = [];
   await page.route("**/api/ai/chat", async (route) => {
     sent.push(route.request().postDataJSON());
-    await route.fulfill({ json: { data: { reply: `Answer ${sent.length}` }, source: "mock" } });
+    await route.fulfill({ json: { data: { reply: `Answer ${sent.length}: visit **Ajmer Sharif** ([map](https://www.google.com/maps/search/?api=1&query=Ajmer+Sharif))\n\n- Ana Sagar Lake` }, source: "mock" } });
   });
+  // A suggested prompt on the Analytics tab opens the AI chat with it typed in, nothing sent yet.
   await page.goto(`${url}?tab=report`);
+  await page.getByRole("button", { name: "Who should pay whom, and why?" }).click();
+  await page.waitForURL(/tab=ai$/);
   const chat = page.getByTestId("ai-chat");
-  await chat.getByRole("button", { name: "Who should pay whom, and why?" }).click();
+  await expect(chat.getByLabel("Ask the AI")).toHaveValue("Who should pay whom, and why?");
+  expect(sent).toHaveLength(0);
+  await chat.getByLabel("Ask the AI").press("Enter");
   await expect(chat).toContainText("Answer 1");
+  // Markdown: bold text, a list and a clickable link that opens in a new tab.
+  await expect(chat.locator("strong", { hasText: "Ajmer Sharif" })).toBeVisible();
+  await expect(chat.getByRole("link", { name: "map" })).toHaveAttribute("target", "_blank");
+  await expect(chat.getByRole("listitem").filter({ hasText: "Ana Sagar Lake" })).toBeVisible();
   await chat.getByLabel("Ask the AI").fill("And what about Neha?");
   await chat.getByRole("button", { name: "Send question" }).click();
   await expect(chat).toContainText("Answer 2");
   expect(sent[0].context).toContain("To settle up: Karan pays Aman (me) ₹2,900");
   expect(sent[0].context).not.toMatch(/\+91|@upi/);
   expect(sent[1].messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
-  // History is kept on the device.
+
+  // New chat: suggestions come back; sending one hides them. The first chat stays in the history.
+  await chat.getByRole("button", { name: "New chat" }).first().click();
+  await expect(chat.getByRole("list", { name: "Suggested questions" })).toBeVisible();
+  await chat.getByRole("button", { name: "Make a packing list for this trip" }).click();
+  await expect(chat).toContainText("Answer 3");
+  await expect(chat.getByRole("list", { name: "Suggested questions" })).toHaveCount(0);
+  expect(sent[2].messages).toHaveLength(1); // a new chat sends no old messages
   await page.reload();
+  const history = page.getByRole("list", { name: "Chat history" });
+  await expect(history.getByRole("listitem")).toHaveCount(2);
+  await history.getByRole("button", { name: /^Who should pay whom/ }).click();
   await expect(page.getByTestId("ai-chat")).toContainText("Answer 2");
+});
+
+test("examples: home lists 4 example trips; a copy is reused, not duplicated; Overview prompts open the AI", async ({ browser }) => {
+  const page = await newUser(browser);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Example trips" }).getByRole("listitem").filter({ has: page.getByRole("button") })).toHaveCount(4);
+  await page.getByRole("button", { name: "Open the Goa Beach Week example" }).click();
+  await page.waitForURL(/\/trip\//);
+  const goa = page.url().split("?")[0];
+  await expect(page.getByTestId("tour-card")).toHaveCount(0); // the tour only starts on the Rajasthan sample
+  await expect(page.getByRole("main")).toContainText("Goa");
+  await page.goto(`${goa}?tab=chat`);
+  await expect(page.getByRole("main").getByText(/Goa week is ON/).first()).toBeVisible();
+  await page.goto(`${goa}?tab=people`);
+  await expect(page.getByRole("main")).toContainText("Kabir");
+  await expect(page.getByRole("main")).not.toContainText("not on app");
+
+  // Back home, the card opens the same copy.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open the Goa Beach Week example" }).click();
+  await page.waitForURL(/\/trip\//);
+  expect(page.url().split("?")[0]).toBe(goa);
+
+  // Overview: AI help is a list of prompts; one opens the AI chat with the question typed in.
+  await page.getByRole("button", { name: "Give me ideas for each stop on our route" }).click();
+  await page.waitForURL(/tab=ai$/);
+  await expect(page.getByLabel("Ask the AI")).toHaveValue("Give me ideas for each stop on our route");
+  // "My travels" is a section of the trip now, with the same insights as before.
+  await page.getByRole("navigation", { name: "Trip sections" }).first().getByRole("button", { name: "My travels" }).click();
+  await expect(page.getByText("Your total share")).toBeVisible();
 });

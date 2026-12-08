@@ -152,22 +152,22 @@ async function insights(body: unknown) {
 // Chat about the user's trip(s). The app packs a compact text summary (computed exactly by the app)
 // and the recent messages. Capped in size so one question costs at most ~1.5k tokens.
 const ChatIn = z.object({
-  context: z.string().max(6000),
+  context: z.string().max(9000),
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(800) })).min(1).max(12),
 });
-const ChatOut = z.object({ reply: z.string().min(1).max(3000) });
+const ChatOut = z.object({ reply: z.string().min(1).max(6000) });
 
 async function chat(body: unknown) {
   const i = ChatIn.parse(body);
   if (i.messages[i.messages.length - 1].role !== "user") throw new Error("The last message must be a question");
   const { data, provider } = await chatJSON({
-    maxTokens: 450,
+    maxTokens: 900,
     validate: (x) => ChatOut.parse(x),
     messages: [
       {
         role: "system",
         content:
-          `You are TripSplit's friendly travel assistant inside a group-trip app. Answer the user's questions about their trip(s) using the TRIP DATA below, and general travel questions from your own knowledge. All amounts in the data are exact and calculated by the app: quote them, never recalculate balances or invent amounts; if asked to do maths on money, point to the numbers given. Be concise (under 150 words), practical and specific. Plain text only, short lines or "- " bullets, no markdown headings. Reply ONLY JSON: {"reply": string}.\n\nTRIP DATA:\n${i.context}`,
+          `You are TripSplit's friendly travel assistant inside a group-trip app. Answer the user's questions about their trip(s) using the TRIP DATA below, and general travel questions from your own knowledge. All amounts in the data are exact and calculated by the app: quote them, never recalculate balances or invent amounts; if asked to do maths on money, point to the numbers given. Be practical and specific; keep it under 250 words. Format the reply in Markdown: **bold** for place names and key facts, "- " bullet lists, "###" small headings when covering several stops, and links as [Place name](url). For a place, link Google Maps as https://www.google.com/maps/search/?api=1&query=Place+Name+City. Reply ONLY JSON: {"reply": string}.\n\nTRIP DATA:\n${i.context}`,
       },
       ...i.messages.map((m) => ({ role: m.role === "assistant" ? ("assistant" as const) : ("user" as const), content: m.content })),
     ],
