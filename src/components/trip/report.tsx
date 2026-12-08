@@ -17,7 +17,7 @@ import { publishReport, unpublishReport } from "@/lib/db/public-report";
 import { useTripCtx } from "./context";
 import { PromptChips } from "@/components/travel-insights";
 import { AiIcon } from "@/components/ai-icon";
-import { SettlePlan } from "./balances";
+import { SettlePlan } from "./settle-plan";
 
 export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
   const ctx = useTripCtx();

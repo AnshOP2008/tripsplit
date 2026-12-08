@@ -1,64 +1,17 @@
 "use client";
 
-import {
-  addDoc,
-  arrayUnion,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  runTransaction,
-  setDoc,
-  updateDoc,
-  writeBatch,
-  type DocumentReference,
-} from "firebase/firestore";
+import { arrayUnion, deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { generateKeyBetween } from "fractional-indexing";
 import { customAlphabet, nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
-import {
-  MEMBER_COLORS,
-  type Activity,
-  type Expense,
-  type JoinPolicy,
-  type Leg,
-  type Member,
-  type Settlement,
-  type Stop,
-  type TravelMode,
-  type Trip,
-} from "@/lib/domain";
+import { MEMBER_COLORS, type JoinPolicy, type Leg, type Member, type Stop, type Trip } from "@/lib/domain";
+import { type Actor, log, stripId, subDoc, tripRef } from "./ops-core";
+export { ConflictError, type Actor } from "./ops-core";
+export * from "./ops-route";
+export * from "./ops-money";
 
 /** Join codes avoid look-alike characters (0/O, 1/I/L). */
 const makeCode = customAlphabet("ABCDEFGHJKMNPQRSTUVWXYZ23456789", 6);
-
-const tripRef = (tripId: string) => doc(firestore(), "trips", tripId);
-const sub = (tripId: string, name: string) => collection(firestore(), "trips", tripId, name);
-const subDoc = (tripId: string, name: string, id: string) => doc(firestore(), "trips", tripId, name, id);
-
-export class ConflictError extends Error {
-  constructor(public current: unknown) {
-    super("Someone else changed this while you were editing. Review their change and try again.");
-    this.name = "ConflictError";
-  }
-}
-
-export interface Actor {
-  uid: string;
-  name: string;
-}
-
-async function log(tripId: string, actor: Actor, type: string, summary: string, undo: Activity["undo"] = null) {
-  const a: Omit<Activity, "id"> = { actorUid: actor.uid, actorName: actor.name, type, summary, at: Date.now(), undo };
-  // Activity is best effort; never block the real action on it.
-  try {
-    await addDoc(sub(tripId, "activity"), a);
-  } catch {
-    /* ignore */
-  }
-}
-
-// ---------------------------------------------------------------- trips
 
 export interface NewTrip {
   name: string;
@@ -278,135 +231,6 @@ export async function touchPresence(tripId: string, memberId: string, viewing?: 
 
 // ---------------------------------------------------------------- stops & legs
 
-export async function addStop(
-  tripId: string,
-  actor: Actor,
-  stops: Stop[],
-  legs: Leg[],
-  input: { name: string; place?: string; lat?: number | null; lng?: number | null; arriveAt?: number | null; departAt?: number | null; notes?: string },
-  /** Insert after this index (−1 = at the start). Defaults to before the destination. */
-  afterIndex = stops.length - 2,
-): Promise<string> {
-  const before = stops[afterIndex] ?? null;
-  const after = stops[afterIndex + 1] ?? null;
-  const position = generateKeyBetween(before?.position ?? null, after?.position ?? null);
-  const id = nanoid(10);
-  const now = Date.now();
-  const batch = writeBatch(firestore());
-  batch.set(subDoc(tripId, "stops", id), {
-    name: input.name.trim(),
-    place: input.place ?? input.name,
-    lat: input.lat ?? null,
-    lng: input.lng ?? null,
-    position,
-    arriveAt: input.arriveAt ?? null,
-    departAt: input.departAt ?? null,
-    notes: input.notes ?? "",
-    skippedBy: [],
-    version: 1,
-    updatedAt: now,
-    updatedBy: actor.uid,
-  } satisfies Omit<Stop, "id">);
-  // The old leg before→after is split in two; both inherit its travel mode.
-  const oldLeg = before && after ? legs.find((l) => l.fromId === before.id && l.toId === after.id) : undefined;
-  const mode: TravelMode = oldLeg?.mode ?? "car";
-  if (before) batch.set(subDoc(tripId, "legs", `${before.id}__${id}`), { fromId: before.id, toId: id, mode, updatedAt: now, updatedBy: actor.uid });
-  if (after) batch.set(subDoc(tripId, "legs", `${id}__${after.id}`), { fromId: id, toId: after.id, mode, updatedAt: now, updatedBy: actor.uid });
-  await batch.commit();
-  await log(tripId, actor, "stop.add", before && after ? `added ${input.name} between ${before.name} and ${after.name}` : `added stop ${input.name}`);
-  return id;
-}
-
-/**
- * Optimistic-concurrency update: succeeds only if nobody changed the stop since `stop.version`.
- * Firestore rules also enforce version+1, so even a buggy client can't overwrite blindly.
- */
-export async function updateStop(tripId: string, actor: Actor, stop: Stop, patch: Partial<Omit<Stop, "id" | "version">>) {
-  const ref = subDoc(tripId, "stops", stop.id);
-  await versionedUpdate(ref, stop.version, { ...patch, updatedAt: Date.now(), updatedBy: actor.uid });
-  await log(tripId, actor, "stop.edit", `edited stop ${patch.name ?? stop.name}`, { collection: "stops", docId: stop.id, before: stripId(stop) });
-}
-
-/** Moves a stop to a new index. Only the moved stop's position changes. */
-export async function moveStop(tripId: string, actor: Actor, stops: Stop[], from: number, to: number) {
-  if (from === to) return;
-  const rest = stops.filter((_, i) => i !== from);
-  const prev = rest[to - 1] ?? null;
-  const next = rest[to] ?? null;
-  const position = generateKeyBetween(prev?.position ?? null, next?.position ?? null);
-  const s = stops[from];
-  await versionedUpdate(subDoc(tripId, "stops", s.id), s.version, { position, updatedAt: Date.now(), updatedBy: actor.uid });
-  await log(tripId, actor, "stop.move", `moved ${s.name} in the route`);
-}
-
-export async function deleteStop(tripId: string, actor: Actor, stops: Stop[], legs: Leg[], index: number) {
-  const s = stops[index];
-  const prev = stops[index - 1];
-  const next = stops[index + 1];
-  const batch = writeBatch(firestore());
-  batch.delete(subDoc(tripId, "stops", s.id));
-  for (const l of legs) if (l.fromId === s.id || l.toId === s.id) batch.delete(subDoc(tripId, "legs", l.id));
-  if (prev && next) {
-    const keep = legs.find((l) => l.fromId === prev.id && l.toId === s.id);
-    batch.set(subDoc(tripId, "legs", `${prev.id}__${next.id}`), { fromId: prev.id, toId: next.id, mode: keep?.mode ?? "car", updatedAt: Date.now(), updatedBy: actor.uid });
-  }
-  await batch.commit();
-  await log(tripId, actor, "stop.delete", `removed stop ${s.name}`, { collection: "stops", docId: s.id, before: stripId(s) });
-}
-
-/** Set/replace the leg between two consecutive stops (creates it if the route changed). */
-export async function setLeg(tripId: string, actor: Actor, fromId: string, toId: string, patch: Partial<Omit<Leg, "id" | "fromId" | "toId">>, label?: string) {
-  await setDoc(subDoc(tripId, "legs", `${fromId}__${toId}`), { fromId, toId, ...patch, updatedAt: Date.now(), updatedBy: actor.uid }, { merge: true });
-  if (label) await log(tripId, actor, "leg.mode", label);
-}
-
-// ---------------------------------------------------------------- expenses
-
-export type ExpenseDraft = Omit<Expense, "id" | "createdBy" | "createdAt" | "updatedAt" | "updatedBy" | "version" | "deletedAt">;
-
-export async function addExpense(tripId: string, actor: Actor, draft: ExpenseDraft): Promise<string> {
-  const now = Date.now();
-  const ref = await addDoc(sub(tripId, "expenses"), { ...draft, createdBy: actor.uid, createdAt: now, updatedAt: now, updatedBy: actor.uid, version: 1, deletedAt: null });
-  await log(tripId, actor, "expense.add", `added “${draft.title}”`, { collection: "expenses", docId: ref.id, before: null });
-  return ref.id;
-}
-
-export async function updateExpense(tripId: string, actor: Actor, current: Expense, draft: Partial<ExpenseDraft>) {
-  await versionedUpdate(subDoc(tripId, "expenses", current.id), current.version, { ...draft, updatedAt: Date.now(), updatedBy: actor.uid });
-  await log(tripId, actor, "expense.edit", `edited “${draft.title ?? current.title}”`, { collection: "expenses", docId: current.id, before: stripId(current) });
-}
-
-/** Soft delete so it can be undone from the activity feed. */
-export async function deleteExpense(tripId: string, actor: Actor, current: Expense) {
-  await versionedUpdate(subDoc(tripId, "expenses", current.id), current.version, { deletedAt: Date.now(), updatedAt: Date.now(), updatedBy: actor.uid });
-  await log(tripId, actor, "expense.delete", `deleted “${current.title}”`, { collection: "expenses", docId: current.id, before: stripId(current) });
-}
-
-export async function restoreExpense(tripId: string, actor: Actor, current: Expense) {
-  await versionedUpdate(subDoc(tripId, "expenses", current.id), current.version, { deletedAt: null, updatedAt: Date.now(), updatedBy: actor.uid });
-  await log(tripId, actor, "expense.restore", `restored “${current.title}”`);
-}
-
-// ---------------------------------------------------------------- settlements
-
-export async function recordSettlement(tripId: string, actor: Actor, s: Omit<Settlement, "id" | "createdBy">, labels?: { from: string; to: string; amount: string }) {
-  const ref = await addDoc(sub(tripId, "settlements"), { ...s, createdBy: actor.uid });
-  const what = labels ? `${labels.from} → ${labels.to} ${labels.amount}` : "a payment";
-  await log(tripId, actor, "settle.add", s.status === "pending" ? `said they paid ${what}, waiting for confirmation` : `recorded ${what}`);
-  return ref.id;
-}
-
-/** The receiver confirms ("Received") or declines ("I didn't get this") a pending payment. */
-export async function answerPayment(tripId: string, actor: Actor, s: Settlement, accept: boolean, receiverNote: string, labels: { from: string; amount: string }) {
-  await updateDoc(subDoc(tripId, "settlements", s.id), {
-    status: accept ? "confirmed" : "declined",
-    receiverNote: receiverNote.trim() || null,
-    confirmedAt: Date.now(),
-    confirmedBy: actor.uid,
-  });
-  await log(tripId, actor, accept ? "settle.confirm" : "settle.decline", accept ? `confirmed receiving ${labels.amount} from ${labels.from}` : `said they did not receive ${labels.amount} from ${labels.from}`);
-}
-
 /** Private per-person profile (only readable by its owner): phone kept hidden, insight cache, trip list. */
 export interface PrivateProfile {
   phone?: string | null;
@@ -425,32 +249,4 @@ export async function getPrivateProfile(uid: string): Promise<PrivateProfile> {
 }
 export async function savePrivateProfile(uid: string, patch: Partial<PrivateProfile>) {
   await setDoc(userRef(uid), patch, { merge: true });
-}
-
-export async function deleteSettlement(tripId: string, actor: Actor, id: string) {
-  await deleteDoc(subDoc(tripId, "settlements", id));
-  await log(tripId, actor, "settle.delete", `removed a recorded payment`);
-}
-
-// ---------------------------------------------------------------- helpers
-
-async function versionedUpdate(ref: DocumentReference, expectedVersion: number, patch: Record<string, unknown>) {
-  await runTransaction(firestore(), async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new ConflictError(null);
-    const cur = snap.data() as { version: number };
-    if (cur.version !== expectedVersion) throw new ConflictError({ id: snap.id, ...cur });
-    tx.update(ref, { ...patch, version: expectedVersion + 1 });
-  });
-}
-
-function stripId<T extends { id: string }>(x: T): Record<string, unknown> {
-  const rest: Record<string, unknown> = { ...x };
-  delete rest.id; // the id is the document key, not a field
-  return rest;
-}
-
-/** The receiver asks the payer to pay. Stored so the payer sees it in their inbox on any device. */
-export async function sendReminder(tripId: string, actor: Actor, r: { from: string; to: string; amount: number }) {
-  await addDoc(collection(firestore(), "trips", tripId, "reminders"), { ...r, at: Date.now(), createdBy: actor.uid });
 }
