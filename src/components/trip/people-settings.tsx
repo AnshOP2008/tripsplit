@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { Field, ThemeToggle } from "@/components/bits";
 import { getPrivateProfile, savePrivateProfile, closeTrip, regenerateJoinCode, updateMember, updateTrip } from "@/lib/db/ops";
 import type { JoinPolicy } from "@/lib/domain";
-import { fromMinor, toMinor } from "@/lib/money";
+import { fromMinor, isPositive, toMinor } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 
@@ -79,9 +79,15 @@ export function ProfileCard() {
         variant="outline"
         disabled={!name.trim() || !dirty}
         onClick={async () => {
-          if (upi && !UPI_RE.test(upi.trim())) return toast.error("That doesn't look like a UPI ID (name@bank)");
+          if (upi && !UPI_RE.test(upi.trim())) {
+            toast.error("That doesn't look like a UPI ID (name@bank)");
+            return;
+          }
           const p = phone.trim() ? normalisePhone(phone) : null;
-          if (phone.trim() && !p) return toast.error("That doesn't look like a phone number");
+          if (phone.trim() && !p) {
+            toast.error("That doesn't look like a phone number");
+            return;
+          }
           try {
             await savePrivateProfile(uid, { phone: p, phonePublic });
             await updateMember(
@@ -173,7 +179,10 @@ export function SettingsCard() {
               className="h-[42px]"
               onClick={() => {
                 const v = budget.trim() ? toMinor(budget, trip.baseCurrency) : null;
-                if (v !== null && !(v > 0)) return toast.error("Enter a positive amount");
+                if (v !== null && !isPositive(v)) {
+                  toast.error("Enter a positive amount");
+                  return;
+                }
                 run(updateTrip(trip.id, ctx.actor, { budget: v }, "updated the budget"), "Budget saved");
               }}
             >

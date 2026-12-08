@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown, History, Receipt, Sparkles, UserPlus } from "lucide-react";
+import { Crown, History, type Receipt, Sparkles, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";

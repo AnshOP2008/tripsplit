@@ -4,7 +4,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
-    include: ["src/**/*.test.ts", "tests/unit/**/*.test.ts", "tests/components/**/*.test.tsx"],
+    include: ["tests/unit/**/*.test.ts", "tests/components/**/*.test.tsx"],
     environment: "node",
     // `npm run coverage`: the pure, deterministic logic (money engine and helpers). Firestore writes
     // and React screens are covered by the Playwright end-to-end tests and the security-rules tests instead.
@@ -29,7 +29,21 @@ export default defineConfig({
       ],
       exclude: ["**/*.test.ts"],
       reporter: ["text", "text-summary"],
-      thresholds: { statements: 90, lines: 90, functions: 90, "src/lib/money/**": { statements: 90, lines: 95, functions: 100 } },
+      // Overall gate, then stricter gates per area: the money engine decides who owes whom, so it must stay fully covered.
+      thresholds: {
+        statements: 90,
+        branches: 90,
+        lines: 90,
+        functions: 90,
+        "src/lib/money/**": { statements: 97, branches: 92, lines: 98, functions: 100 },
+        "src/lib/ai/**": { statements: 90, branches: 85, lines: 95, functions: 90 },
+        "src/lib/{payments,ics,insights,route-suggest,route-order,trip-context,ai-chats,expense-form}.ts": {
+          statements: 95,
+          branches: 85,
+          lines: 95,
+          functions: 95,
+        },
+      },
     },
   },
 });

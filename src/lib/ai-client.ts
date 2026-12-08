@@ -2,6 +2,11 @@
 
 import type { Category } from "@/lib/domain";
 import { auth } from "@/lib/firebase";
+import { isPositive } from "@/lib/money";
+
+/** Longest chat line the local parser reads, and longest OCR text scanned for a total. */
+const MAX_PARSE_CHARS = 500;
+const MAX_OCR_CHARS = 20_000;
 
 export interface ParsedExpense {
   title?: string;
@@ -29,12 +34,13 @@ const CATEGORY_WORDS: [Category, RegExp][] = [
  *   "Riya paid 2400 for dinner, split all"   "I paid ₹1200 scooter split between me, Karan and Neha"
  */
 export function ruleParse(text: string, members: string[], me: string): ParsedExpense | null {
-  const t = text.trim();
+  // Chat lines are short; the cap keeps every pattern below linear in practice.
+  const t = text.trim().slice(0, MAX_PARSE_CHARS);
   const amt = pickAmount(t);
   if (!amt) return null;
   let amount = Number(amt[1].replace(/,/g, ""));
   if (/\d\s*k\b/i.test(amt[0])) amount *= 1000;
-  if (!(amount > 0)) return null;
+  if (!isPositive(amount)) return null;
   const out: ParsedExpense = { amount };
   // The mark before the number ("$40") or the word after it ("40 usd", "40 euros").
   const mark = amt[0] + (t.slice((amt.index ?? 0) + amt[0].length).match(/^\s*(?:usd|dollars?|eur|euros?)\b/i)?.[0] ?? "");
@@ -147,10 +153,16 @@ export async function scanReceipt(file: File, currency: string): Promise<{ data:
 /** Find the grand total in OCR text: prefer lines with "total", else the largest amount. */
 export function totalFromText(text: string): ParsedExpense {
   const lines = text
+    .slice(0, MAX_OCR_CHARS)
     .split(/\n/)
     .map((l) => l.trim())
     .filter(Boolean);
-  const num = (l: string) => [...l.matchAll(/(\d[\d,]*\.\d{2}|\d[\d,]{2,})/g)].map((m) => Number(m[1].replace(/,/g, ""))).filter((n) => n > 0 && n < 1e7);
+  const num = (l: string) =>
+    [...l.matchAll(/\d[\d,]*(?:\.\d{2})?/g)]
+      .map((m) => m[0])
+      .filter((s) => s.includes(".") || s.length >= 3)
+      .map((s) => Number(s.replace(/,/g, "")))
+      .filter((n) => n > 0 && n < 1e7);
   const totalLine = [...lines].reverse().find((l) => /grand\s*total|total|amount\s*due|net\s*payable/i.test(l) && num(l).length);
   const amount = totalLine ? Math.max(...num(totalLine)) : Math.max(0, ...lines.flatMap(num));
   const title = lines.find((l) => /[a-z]{3,}/i.test(l))?.slice(0, 40);

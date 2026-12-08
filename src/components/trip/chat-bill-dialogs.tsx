@@ -10,7 +10,7 @@ import { Field, Money, Spinner } from "@/components/bits";
 import type { Message } from "@/lib/domain";
 import { markBillAdded, setClaim } from "@/lib/db/chat-ops";
 import { addExpense } from "@/lib/db/ops";
-import { billParticipants, billShares, formatMoney, fromMinor, isActiveAt, toMinor } from "@/lib/money";
+import { billParticipants, billShares, formatMoney, fromMinor, isActiveAt, isPositive, toMinor } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 
@@ -61,7 +61,7 @@ export function ClaimDialog({ m, open, onOpenChange }: BillDialogProps) {
               <Trash2 /> Remove mine
             </Button>
           )}
-          <Button onClick={() => save()} disabled={!(minor > 0) || tooMuch}>
+          <Button onClick={() => save()} disabled={!isPositive(minor) || tooMuch}>
             {minor > 0 ? `I had ${formatMoney(minor, ctx.currency)}` : "Save"}
           </Button>
         </DialogFooter>

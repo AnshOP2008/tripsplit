@@ -12,7 +12,7 @@ import { CATEGORY_META } from "@/lib/labels";
 import type { NewMessage } from "@/lib/db/chat-ops";
 import { compressImage } from "@/lib/image";
 import { scanReceipt } from "@/lib/ai-client";
-import { toMinor } from "@/lib/money";
+import { isPositive, toMinor } from "@/lib/money";
 import { paymentStatus } from "@/lib/payments";
 import { useTripCtx } from "./context";
 import { PayDialog, type PayTarget } from "./pay-dialog";
@@ -171,6 +171,7 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const minor = amount ? toMinor(amount, ctx.currency) : 0;
+  const amountOk = isPositive(minor);
 
   const pick = async (f: File | undefined) => {
     if (!f) return;
@@ -283,7 +284,7 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
           <Input id="billnote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={BILL_NOTE_MAX} placeholder="e.g. Add what you ordered" />
         </Field>
         <DialogFooter>
-          <Button onClick={submit} disabled={busy || !title.trim() || !(minor > 0) || !paidBy}>
+          <Button onClick={submit} disabled={busy || !title.trim() || !amountOk || !paidBy}>
             <Receipt /> Post bill
           </Button>
         </DialogFooter>

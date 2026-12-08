@@ -49,12 +49,29 @@ const securityHeaders = [
   // Camera only for this site (receipt photos); nothing else is ever requested.
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  // Other sites can't load our responses as scripts, images or frames.
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+  { key: "Origin-Agent-Cluster", value: "?1" },
+];
+
+/**
+ * API responses are JSON, never pages: they may load nothing, be framed by no one, and are never
+ * cached by the browser or a proxy (AI answers carry trip data).
+ */
+const apiHeaders = [
+  { key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" },
+  { key: "Cache-Control", value: "no-store, max-age=0" },
 ];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Listed second so its Content-Security-Policy replaces the page policy on /api/*.
+      { source: "/api/:path*", headers: apiHeaders },
+    ];
   },
   // A separate build folder lets the emulator-backed dev server run next to a normal one.
   distDir: process.env.NEXT_DIST_DIR || ".next",

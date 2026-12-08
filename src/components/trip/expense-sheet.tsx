@@ -11,7 +11,7 @@ import { CATEGORIES, type Category, type Expense } from "@/lib/domain";
 import { CURRENCIES } from "@/lib/fx";
 import { CATEGORY_META } from "@/lib/labels";
 import { addExpense, ConflictError, deleteExpense, updateExpense } from "@/lib/db/ops";
-import { computeShares, findDuplicate, formatMoney, fromMinor, isActiveAt, toMinor, type SplitType } from "@/lib/money";
+import { computeShares, findDuplicate, formatMoney, fromMinor, isActiveAt, isPositive, toMinor, type SplitType } from "@/lib/money";
 import { fromLocalInput, toLocalInput } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { buildParticipants, initialRows, memberByName, type RowState } from "@/lib/expense-form";
@@ -110,7 +110,7 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
 
   const ineligibleOn = ctx.members.filter((m) => rows[m.id]?.on && !isActiveAt(m, spentAt));
   const preview = useMemo(() => {
-    if (!(amountMinor > 0) || participants.length === 0)
+    if (!isPositive(amountMinor) || participants.length === 0)
       return { shares: null as Map<string, number> | null, error: participants.length === 0 ? "Pick at least one person to split with" : null };
     try {
       return {

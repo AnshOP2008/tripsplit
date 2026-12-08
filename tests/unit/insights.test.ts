@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiPayload, buildInsights, payloadHash, type TripInput } from "./insights";
+import { aiPayload, buildInsights, payloadHash, type TripInput } from "@/lib/insights";
 import { fromMinor } from "@/lib/money";
 
 const P = [{ joinedAt: 0, leftAt: null }];

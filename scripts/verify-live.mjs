@@ -31,6 +31,8 @@ check(health?.ok === true, "GET /api/health → ok");
 
 const ai = await fetch(`${base}/api/ai/parse`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
 check(ai.status === 401, `POST /api/ai/parse without sign-in → ${ai.status} (expects 401)`);
+check(/default-src 'none'/.test(ai.headers.get("content-security-policy") ?? ""), "API responses load nothing (CSP default-src 'none')");
+check(/no-store/.test(ai.headers.get("cache-control") ?? ""), "API responses are never cached (Cache-Control: no-store)");
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll checks passed");
 process.exit(failed ? 1 : 0);

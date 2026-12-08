@@ -3,7 +3,7 @@
 import { addDoc, collection, deleteDoc, updateDoc } from "firebase/firestore";
 import { firestore } from "@/lib/firebase";
 import { type Expense, type Settlement } from "@/lib/domain";
-import { Actor, log, stripId, sub, subDoc, versionedUpdate } from "./ops-core";
+import { type Actor, log, stripId, sub, subDoc, versionedUpdate } from "./ops-core";
 export type ExpenseDraft = Omit<Expense, "id" | "createdBy" | "createdAt" | "updatedAt" | "updatedBy" | "version" | "deletedAt">;
 
 export async function addExpense(tripId: string, actor: Actor, draft: ExpenseDraft): Promise<string> {

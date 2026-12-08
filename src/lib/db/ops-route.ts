@@ -5,7 +5,7 @@ import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
 import { type Leg, type Stop, type TravelMode } from "@/lib/domain";
-import { Actor, log, stripId, subDoc, versionedUpdate } from "./ops-core";
+import { type Actor, log, stripId, subDoc, versionedUpdate } from "./ops-core";
 
 export async function addStop(
   tripId: string,

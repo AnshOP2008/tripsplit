@@ -19,7 +19,7 @@ import {
   whoPaysNext,
   type ExpenseInput,
   type MemberInfo,
-} from "./index";
+} from "@/lib/money";
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1, 4, 30); // Day 1, 10:00 IST

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildIcs, googleCalendarUrl } from "./ics";
+import { buildIcs, googleCalendarUrl } from "@/lib/ics";
 
 const trip = { id: "t1", name: "Rajasthan Trip", startDate: "2026-12-02", endDate: "2026-12-07", origin: "Delhi", destination: "Udaipur" };
 const T = (iso: string) => Date.parse(iso);

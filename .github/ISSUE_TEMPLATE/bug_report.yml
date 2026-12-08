@@ -1,0 +1,30 @@
+name: Bug report
+description: Something works differently from what you expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open the demo trip\n2. Add an expense of ₹999 split three ways\n3. …"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 131 on Android
+  - type: dropdown
+    id: money
+    attributes:
+      label: Does it change who owes whom?
+      options: ["No", "Yes", "Not sure"]
+    validations:
+      required: true

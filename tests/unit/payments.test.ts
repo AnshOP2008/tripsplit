@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeBalances } from "@/lib/money";
-import { confirmsImmediately, countsTowardBalance, normalisePhone, pendingBetween, upiLink } from "./payments";
+import { confirmsImmediately, countsTowardBalance, normalisePhone, pendingBetween, upiLink } from "@/lib/payments";
 
 const members = ["A", "B"].map((id) => ({ id, name: id, periods: [{ joinedAt: 0, leftAt: null }] }));
 const dinner = {

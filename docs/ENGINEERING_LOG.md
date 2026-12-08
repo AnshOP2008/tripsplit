@@ -87,6 +87,14 @@ This is the record of the quality work behind the app: how each change was check
   - "rs" at the end of a word was read as rupees;
   - a currency written after the number ("25 usd") was ignored.
 - CI gained a gitleaks secret scan over the full history, GitHub CodeQL and Dependabot.
+- Last pass on 8 Dec, stricter checks:
+  - TypeScript now also rejects implicit returns, fall-through `switch` cases, unused locals and unused parameters. This found one unused parameter in the trip-creation helper and two handlers that returned a toast's id by accident.
+  - ESLint gained the SonarJS recommended rules and hard limits: cognitive complexity 15 per function, nesting depth 4, 6 parameters, 500 lines per file. Ten older files are held at 27 and may only go down. A stale `eslint-disable` comment is now an error.
+  - Fixes the new rules asked for: two running totals written as nested assignments were made explicit, and six `!(x > 0)` checks became `isPositive(x)` (a named helper that stays false for NaN). The OCR total pattern lost an ambiguous alternation, and the parser's inputs are capped before any regular expression runs.
+  - Colocated tests moved from `src/` to `tests/unit/`, so app code and tests are linted by their own rules.
+  - Coverage gates per area: money engine ≥ 98% lines and 100% functions, AI helpers and pure feature logic with their own limits.
+  - Security: API responses now get `default-src 'none'` and `Cache-Control: no-store`; every response gets CORP `same-origin`. The CSV export neutralises spreadsheet formulas (CSV injection), with tests on a hostile member name. A `security.txt` points to private reporting.
+  - CONTRIBUTING, a code of conduct, pull-request and issue templates, `.editorconfig` and `npm run check` (everything CI runs before the build).
 
 ## Debugging notes (problems in the tooling, and their root causes)
 
@@ -100,4 +108,4 @@ This is the record of the quality work behind the app: how each change was check
 
 ## Numbers today
 
-385 unit, property-based and component tests · 16 security-rules tests · 19 Playwright end-to-end tests (15 multi-user and keyboard-only + 4 accessibility scans) · coverage 96.6% statements over 15 pure-logic modules · 0 axe violations · `npm audit` 0 · Lighthouse desktop 99/100/100/100.
+390 unit, property-based and component tests · 16 security-rules tests · 19 Playwright end-to-end tests (15 multi-user and keyboard-only + 4 accessibility scans) · coverage 98.6% statements, 99.3% lines over 15 pure-logic modules · lint: 0 errors with SonarJS and complexity limits · 0 axe violations · `npm audit` 0 · Lighthouse desktop 99/100/100/100.

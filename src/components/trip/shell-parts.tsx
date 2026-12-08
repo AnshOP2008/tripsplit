@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Avatar } from "@/components/bits";
 import type { Member, Trip } from "@/lib/domain";
 import { distinctTrips, recentTrips } from "@/lib/session";
-import { useTripCtx } from "./context";
+import { type useTripCtx } from "./context";
 import { type InboxItem } from "./inbox";
 import { conversations, messagesIn, snippet } from "./chat";
 

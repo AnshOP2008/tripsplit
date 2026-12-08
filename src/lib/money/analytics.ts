@@ -47,7 +47,12 @@ export function buildReport(members: MemberInfo[], expenses: ExpenseInput[], set
 
   const byCategory = [...cat.entries()].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
   let cum = 0;
-  const byDay = [...day.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, amount]) => ({ day: d, amount, cumulative: (cum += amount) }));
+  const byDay = [...day.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([d, amount]) => {
+      cum += amount;
+      return { day: d, amount, cumulative: cum };
+    });
   const nets = new Map([...balances.values()].map((b) => [b.memberId, b.net]));
 
   return {

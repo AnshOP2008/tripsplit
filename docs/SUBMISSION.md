@@ -10,7 +10,7 @@
 | Hosting | Vercel (allowed by spec §7), with Cloud Firestore and Firebase anonymous auth |
 | Guide for users | [USER_GUIDE.md](USER_GUIDE.md) |
 
-Test numbers (from [TEST_REPORT.md](TEST_REPORT.md) and the README, last run 8 Dec 2026): 385 unit, property-based and component tests; 16 Firestore security-rules tests; 19 Playwright end-to-end tests (14 multi-user tests plus 4 axe accessibility runs); coverage of the pure logic 96.6% statements (15 pure-logic modules) and 96.9% lines (CI fails below 90%).
+Test numbers (from [TEST_REPORT.md](TEST_REPORT.md) and the README, last run 8 Dec 2026): 390 unit, property-based and component tests; 16 Firestore security-rules tests; 19 Playwright end-to-end tests (14 multi-user tests plus 4 axe accessibility runs); coverage of the pure logic 98.6% statements (15 pure-logic modules) and 99.3% lines (CI fails below 90% overall, with stricter per-area gates).
 
 ## Spec requirement, implementation, verification
 
@@ -21,7 +21,7 @@ Full per-item detail: README [Requirement checklist](../README.md#requirement-ch
 | 4.1.1 | Create trip: name, origin, destination, dates, currency | `src/app/new/client.tsx`, `createTrip` in `src/lib/db/ops.ts` | `tests/e2e/scenario.spec.ts` |
 | 4.1.2 | Invite by link or join code | `src/components/trip/invite-dialog.tsx`, `src/app/join/[code]/client.tsx` | `tests/e2e/scenario.spec.ts` (join by code, approval, locked trip) |
 | 4.1.3 | Join an ongoing trip; join time recorded and not forgeable | `joinOpenTrip` / `approveJoin` in `ops.ts`; `firestore.rules` | `tests/e2e/scenario.spec.ts`; `tests/rules/firestore.rules.test.ts` (*a joiner cannot backdate their join time*) |
-| 4.1.4 | Mark someone as left | People tab, `markLeft` | `src/lib/money/money.test.ts` |
+| 4.1.4 | Mark someone as left | People tab, `markLeft` | `tests/unit/money.test.ts` |
 | 4.1.5 | Admin and Member roles | `adminUids`, member `role`, `firestore.rules` | `tests/rules/firestore.rules.test.ts` |
 | 4.1.6 | Everyone sees the same data, live (bonus) | Firestore listeners, `src/lib/db/useTrip.ts` | `tests/e2e/scenario.spec.ts` (four browsers) |
 | 4.2.1-4.2.2 | Many stops; add, edit, reorder, insert mid-route | `route-planner.tsx`, `route-items.tsx`, `ops-route.ts` | `tests/e2e/scenario.spec.ts` (Ajmer inserted) |
@@ -29,7 +29,7 @@ Full per-item detail: README [Requirement checklist](../README.md#requirement-ch
 | 4.2.4 | Arrival, departure, stay, notes per stop | `stop-sheet.tsx` | `tests/e2e/round3.spec.ts` (suggested times) |
 | 4.2.5 | Route shared by the group | Firestore listeners | `tests/e2e/scenario.spec.ts` |
 | 4.3.1 | Expense fields | `expense-sheet.tsx` | `tests/e2e/scenario.spec.ts`; rules tests (integer amounts) |
-| 4.3.2 | Equal and exact splits (shares and percent also) | `src/lib/money/split.ts` | `src/lib/money/money.test.ts` |
+| 4.3.2 | Equal and exact splits (shares and percent also) | `src/lib/money/split.ts` | `tests/unit/money.test.ts` |
 | 4.3.3 | Late-joiner / early-leaver rule; admin may include | `src/lib/money/eligibility.ts` | `money.test.ts` (including the stale-client safety net) |
 | 4.3.4 | Fixed costs up front | Pre-booked / fixed cost toggle | `money.test.ts` (Jaipur hotel in the §9 scenario) |
 | 4.3.5 | Rounding always sums to the total | `src/lib/money/allocate.ts` (largest remainder) | `money.test.ts` (property tests) |
@@ -53,7 +53,7 @@ Full per-item detail: README [Requirement checklist](../README.md#requirement-ch
 | Code quality | Strict TypeScript with no `any`; ESLint clean; pure money engine with no UI or database code; small single-purpose modules; 16 recorded design decisions; CI runs lint, types, tests, audit and build | [ARCHITECTURE.md](ARCHITECTURE.md) · [DECISIONS.md](DECISIONS.md) · `src/lib/money/` · `.github/workflows/ci.yml` |
 | Security | Firestore rules enforce membership, roles, receiver-only payment confirmation, private DMs, server-checked join time and version-checked edits (16 rules tests). AI route verifies the Firebase ID token, validates input with zod, applies per-user, per-IP and per-instance limits, keeps keys server-side. CSP, HSTS and related headers. `npm audit`: 0 vulnerabilities. Known limits are listed | [SECURITY.md](../SECURITY.md) · `firestore.rules` · `tests/rules/` · `tests/unit/ai-route.test.ts` · `tests/unit/security-headers.test.ts` |
 | Efficiency | Integer money maths; balances in O(expenses x participants); exact settlement for up to 18 people with a balance, greedy beyond; prerendered pages on a CDN; Firestore listeners (no polling); lazy-loaded map and OCR; one AI call per user action with caching and input caps. Lighthouse (live, 8 Dec 2026): desktop 99/100/100/100, mobile 89-92/100/100/100 (performance / accessibility / best practices / SEO) | README [Efficiency](../README.md#efficiency) · [DECISIONS.md](DECISIONS.md) |
-| Testing | 385 unit, property-based and component tests; 16 security-rules tests; 19 Playwright e2e (15 multi-user and keyboard-only tests, 4 axe runs); coverage 96.6% statements (15 pure-logic modules), 96.9% lines. CI runs the full suite on the emulators; a smoke check runs against the live site after deploys. Limits (mocked AI, no manual screen-reader pass, no load test) are stated | [TEST_REPORT.md](TEST_REPORT.md) · `tests/` · `vitest.config.mts` |
+| Testing | 390 unit, property-based and component tests; 16 security-rules tests; 19 Playwright e2e (15 multi-user and keyboard-only tests, 4 axe runs); coverage 98.6% statements (15 pure-logic modules), 99.3% lines. CI runs the full suite on the emulators; a smoke check runs against the live site after deploys. Limits (mocked AI, no manual screen-reader pass, no load test) are stated | [TEST_REPORT.md](TEST_REPORT.md) · `tests/` · `vitest.config.mts` |
 | Accessibility | axe-core (WCAG 2.0, 2.1, 2.2 A/AA) on the home page and all 9 trip screens, light and dark, desktop and phone: 0 violations. Lighthouse accessibility 100. Skip link, landmarks, labelled icon buttons, focus rings, keyboard alternatives to drag and drop, text tables for charts, reduced motion. No manual screen-reader audit is claimed | README [Accessibility](../README.md#accessibility) · `tests/e2e/a11y.spec.ts` · [USER_GUIDE.md](USER_GUIDE.md#accessibility-tips) |
 | Problem statement alignment | Every §4 requirement and §5 edge case maps to code and a test (tables above). The §9 scenario is the one-click demo, and its numbers are asserted in tests | README [Requirement checklist](../README.md#requirement-checklist) · [Edge cases](../README.md#edge-cases-5) · [TEST_REPORT.md](TEST_REPORT.md#requirements-traceability-spec--test) |
 

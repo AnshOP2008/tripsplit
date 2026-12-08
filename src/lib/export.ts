@@ -13,9 +13,15 @@ function save(name: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-const csvCell = (v: unknown) => {
-  const s = String(v ?? "");
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+/**
+ * One CSV field. Text that a spreadsheet would run as a formula (starting with = + - @, tab or
+ * carriage return, e.g. a trip member named "=HYPERLINK(...)") gets a leading apostrophe, so
+ * Excel and Sheets show it as text (OWASP "CSV injection"). Numbers are written as they are.
+ */
+export const csvCell = (v: unknown) => {
+  const raw = String(v ?? "");
+  const s = typeof v === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 /** One row per expense with every member's share, in base currency. Opens in Excel / Sheets. */

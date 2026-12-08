@@ -4,7 +4,7 @@ TripSplit keeps shared money records for small groups of travellers. This docume
 
 ## Reporting a vulnerability
 
-Please open a private [security advisory](https://github.com/AnshOP2008/tripsplit/security/advisories/new) on this repository rather than a public issue. Include the steps to reproduce, the affected URL or file, and what an attacker gains. Please do not test against other people's trips; create your own trip (or use the demo trip) to try things out. We will acknowledge a report, fix it, add a regression test next to the existing ones, and credit you if you wish.
+Please open a private [security advisory](https://github.com/AnshOP2008/tripsplit/security/advisories/new) on this repository rather than a public issue. Include the steps to reproduce, the affected URL or file, and what an attacker gains. Please do not test against other people's trips; create your own trip (or use the demo trip) to try things out. We will acknowledge a report, fix it, add a regression test next to the existing ones, and credit you if you wish. The same contact is published at [`/.well-known/security.txt`](public/.well-known/security.txt) (RFC 9116).
 
 ## 1. Scope and assets
 
@@ -86,7 +86,7 @@ The AI is optional and is called only when a user asks. What each task sends to 
 
 What the chat summary contains: trip name, dates, currency, status and budget; member names, roles and join dates; the route with arrival and departure times, notes (first 80 characters), mode and leg length; totals, category totals, per-person paid, consumed and net, and the settlement plan; the most recent expenses (title cut to 50 characters, amount, category, who paid, split type, who shares) until the cap is reached. By its own header comment and by construction it contains **no phone numbers, no UPI IDs and no chat messages**. It does contain names and amounts, because the user asked a question about them; a user who is not comfortable with that should not use the AI tab.
 
-Provider keys stay on the server, calls use `temperature` 0.2 and a small `max_tokens`, and the app works fully without AI. Results are cached (server for 24 hours, the device, and Firestore) so the same question is not sent twice. The trip-context summary is covered by [`src/lib/trip-context.test.ts`](src/lib/trip-context.test.ts).
+Provider keys stay on the server, calls use `temperature` 0.2 and a small `max_tokens`, and the app works fully without AI. Results are cached (server for 24 hours, the device, and Firestore) so the same question is not sent twice. The trip-context summary is covered by [`tests/unit/trip-context.test.ts`](tests/unit/trip-context.test.ts).
 
 ## 6. Secrets handling
 
@@ -118,6 +118,13 @@ Compensating controls:
 - `script-src` hosts are limited to `'self'`, `apis.google.com` (required by the Firebase Auth helper) and `cdn.jsdelivr.net` (tesseract.js, loaded on demand). `'unsafe-eval'` is added only in development.
 - The user content that could carry script is chat text and AI Markdown. React escapes text, and Markdown is rendered with `skipHtml`.
 - Images are limited to our own origin, in-browser photos (`data:`, `blob:`) and OpenStreetMap tiles.
+- `Cross-Origin-Resource-Policy: same-origin`, `X-Permitted-Cross-Domain-Policies: none` and `Origin-Agent-Cluster` stop other sites from loading our responses or sharing our process.
+
+**API responses** (`/api/*`) carry their own, stricter headers: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (a JSON answer may load nothing and cannot be framed) and `Cache-Control: no-store` (AI answers about a trip are never kept by a browser or proxy). The live smoke check (`node scripts/verify-live.mjs`) asserts both after every deploy.
+
+**Exported files.** The expense CSV puts an apostrophe before any text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return, so a member or expense named like a formula opens in Excel or Sheets as plain text, not as a formula (CSV injection). Test: "neutralises text a spreadsheet would run as a formula" in [`labels-time-export.test.ts`](tests/unit/labels-time-export.test.ts).
+
+**Parser input.** The on-device expense parser reads at most 500 characters of a chat line and 20,000 characters of OCR text before any regular expression runs, which bounds the cost of backtracking on hostile input.
 
 ## 9. Known limits
 

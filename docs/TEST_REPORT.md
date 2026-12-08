@@ -6,8 +6,8 @@ Last full run: **8 Dec 2026**. Every number below comes from an actual run; the 
 
 | Suite | Tests | Where it ran | Result |
 |---|---:|---|---|
-| Unit, property-based and component (Vitest + fast-check + Testing Library) | 385 | Local and GitHub Actions CI | All pass |
-| Coverage of the pure logic (`npm run coverage`) | — | Local and CI (fails below 90%) | 96.6% statements (15 pure-logic modules), 96.9% lines; money engine 100% lines, 100% functions |
+| Unit, property-based and component (Vitest + fast-check + Testing Library) | 390 | Local and GitHub Actions CI | All pass |
+| Coverage of the pure logic (`npm run coverage`) | — | Local and CI (fails below 90%) | 98.6% statements (15 pure-logic modules), 99.3% lines; money engine 100% lines, 100% functions |
 | Firestore security rules (`tests/rules`) | 16 | Firebase emulators, locally and in CI | All pass |
 | End-to-end, multi-user (Playwright) | 14 | GitHub Actions CI (production build on the emulators), locally, **and the live site** after every deploy | 14/14 in CI and on the live site |
 | Accessibility (axe-core in Playwright) | 4 runs × 10 screens | CI, emulators and **the live site** | 0 violations in light/dark × desktop/phone |
@@ -20,7 +20,7 @@ Last full run: **8 Dec 2026**. Every number below comes from an actual run; the 
 |---|---|---|
 | §4.1.2–4.1.3 Invite and join, join time recorded | *PDF §9 scenario…* (Neha joins by code on Day 4); *approval-required trip: request, admin approves…; locked trip refuses* | `tests/e2e/scenario.spec.ts` |
 | §4.1.3 Join time can't be faked | *a joiner cannot backdate their join time* | `tests/rules/firestore.rules.test.ts` |
-| §4.1.4 Mark as left | *someone who left is not active after leaving (leftAt is exclusive)*; *supports leaving and re-joining* | `src/lib/money/money.test.ts` |
+| §4.1.4 Mark as left | *someone who left is not active after leaving (leftAt is exclusive)*; *supports leaving and re-joining* | `tests/unit/money.test.ts` |
 | §4.1.5 Admin and Member roles | *a member cannot change trip settings or close the trip*; *a member cannot mark someone else as left or change their role; the admin can* | `tests/rules/…` |
 | §4.1.6 / §4.2.5 Everyone sees the same data, live | *PDF §9 scenario…* (four browsers, changes checked on the others' screens) | `tests/e2e/scenario.spec.ts` |
 | §4.2.1–4.2.2 Many stops; insert mid-route | *PDF §9 scenario…* (Ajmer inserted between Jaipur and Pushkar, seen by another user) | `tests/e2e/scenario.spec.ts` |
@@ -57,7 +57,7 @@ Last full run: **8 Dec 2026**. Every number below comes from an actual run; the 
 ## Reproduce
 
 ```bash
-npm test                    # 385 unit, property and component tests
+npm test                    # 390 unit, property and component tests
 npm run coverage            # with the coverage table and thresholds
 npm run test:rules:emu      # 16 rules tests (starts the Firebase emulators; needs Java)
 npm run emulators & npm run dev:emu

@@ -52,7 +52,10 @@ export function RoutePlanner() {
     );
   }
   async function remove(i: number) {
-    if (stops.length <= 2) return toast.error("A route needs at least a start and an end.");
+    if (stops.length <= 2) {
+      toast.error("A route needs at least a start and an end.");
+      return;
+    }
     try {
       await deleteStop(trip.id, ctx.actor, stops, legs, i);
       toast.success(`Removed ${stops[i].name}`);

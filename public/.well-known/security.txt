@@ -1,0 +1,5 @@
+Contact: https://github.com/AnshOP2008/tripsplit/security/advisories/new
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en, hi
+Canonical: https://tripsplit-gdg.vercel.app/.well-known/security.txt
+Policy: https://github.com/AnshOP2008/tripsplit/blob/main/SECURITY.md

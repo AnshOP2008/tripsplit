@@ -53,9 +53,14 @@ export function computeShares(expense: ExpenseInput, members?: MemberInfo[]): Sh
   return new Map(ids.map((id, i) => [id, amounts[i]]));
 }
 
+/** True only for a number above zero: NaN, zero and negatives are all false (unlike `!(n <= 0)`). */
+export function isPositive(n: number): boolean {
+  return n > 0;
+}
+
 /** Expense total converted to base currency minor units (rounded half away from zero). */
 export function baseAmount(expense: Pick<ExpenseInput, "amount" | "fxRate">): number {
-  if (!(expense.fxRate > 0)) throw new MoneyError("Exchange rate must be positive");
+  if (!isPositive(expense.fxRate)) throw new MoneyError("Exchange rate must be positive");
   return roundHalfAway(expense.amount * expense.fxRate);
 }
 

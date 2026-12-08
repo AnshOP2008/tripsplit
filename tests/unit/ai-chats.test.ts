@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyStore, titleFrom, withNewChat, withoutChat, withTurn, MAX_CHATS } from "./ai-chats";
+import { emptyStore, titleFrom, withNewChat, withoutChat, withTurn, MAX_CHATS } from "@/lib/ai-chats";
 
 describe("AI chat threads", () => {
   it("names a chat after its first question and moves it to the top", () => {

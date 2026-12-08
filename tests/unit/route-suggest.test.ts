@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { googleMapsDirections, suggestMode, suggestTimes } from "./route-suggest";
+import { googleMapsDirections, suggestMode, suggestTimes } from "@/lib/route-suggest";
 
 const delhi = { lat: 28.6139, lng: 77.209 };
 const jaipur = { lat: 26.9124, lng: 75.7873 };

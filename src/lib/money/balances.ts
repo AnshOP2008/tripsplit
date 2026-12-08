@@ -88,7 +88,10 @@ export function explainBalance(memberId: MemberId, members: MemberInfo[], expens
   }
   lines.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
   let running = 0;
-  return lines.map((l) => ({ ...l, running: (running += l.delta) }));
+  return lines.map((l) => {
+    running += l.delta;
+    return { ...l, running };
+  });
 }
 
 /** "Who pays next?" — the person who currently owes the most should pick up the next bill. */

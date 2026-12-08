@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Expense, Member, Stop, Trip } from "./domain";
-import { tripContextText } from "./trip-context";
+import type { Expense, Member, Stop, Trip } from "@/lib/domain";
+import { tripContextText } from "@/lib/trip-context";
 
 const trip = {
   id: "t",

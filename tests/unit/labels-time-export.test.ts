@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATEGORY_META, MODE_META, tint } from "@/lib/labels";
 import { BUILTIN_SECTIONS, CATEGORIES, MEMBER_COLORS, TRAVEL_MODES } from "@/lib/domain";
 import { formatDateTime, formatDay, fromLocalInput, toLocalInput, tripDayNumber } from "@/lib/time";
-import { settlementText } from "@/lib/export";
+import { csvCell, downloadCsv, settlementText } from "@/lib/export";
 import { CURRENCIES, getRate } from "@/lib/fx";
 import { currencyDigits, type ExpenseInput, type MemberInfo } from "@/lib/money";
 import type { TripCtx } from "@/components/trip/context";
@@ -57,6 +57,26 @@ describe("time helpers in non-Indian zones", () => {
   });
 });
 
+describe("csvCell (expense export)", () => {
+  it("quotes commas, quotes and line breaks", () => {
+    expect(csvCell("Dinner, drinks")).toBe('"Dinner, drinks"');
+    expect(csvCell('5" pizza')).toBe('"5"" pizza"');
+    expect(csvCell("a\nb")).toBe('"a\nb"');
+    expect(csvCell(null)).toBe("");
+  });
+
+  it("neutralises text a spreadsheet would run as a formula", () => {
+    for (const evil of ['=HYPERLINK("http://x")', "+1+1", "-2+3", "@SUM(A1)", "\tcmd"]) expect(csvCell(evil).replace(/^"/, "")).toMatch(/^'/);
+    expect(csvCell("=1,2")).toBe(`"'=1,2"`);
+  });
+
+  it("leaves numbers, including negatives, and plain names untouched", () => {
+    expect(csvCell(-250)).toBe("-250");
+    expect(csvCell(1234.5)).toBe("1234.5");
+    expect(csvCell("Rahul")).toBe("Rahul");
+  });
+});
+
 describe("settlementText (WhatsApp summary)", () => {
   const infos: MemberInfo[] = [
     { id: "a", name: "Aman", periods: [{ joinedAt: 0, leftAt: null }] },
@@ -90,6 +110,28 @@ describe("settlementText (WhatsApp summary)", () => {
     expect(text).toContain("Riya: paid ₹0, share ₹1,500");
     expect(text).toContain("Riya pays Aman ₹1,500");
     expect(text.endsWith("Made with TripSplit")).toBe(true);
+  });
+
+  it("downloadCsv writes one row per expense with each share, and a hostile name stays text", async () => {
+    const hostile = { id: "b", name: "=HYPERLINK(1)", periods: [{ joinedAt: 0, leftAt: null }] };
+    let blob: Blob | undefined;
+    const link = { href: "", download: "", click: vi.fn() };
+    vi.stubGlobal("document", { createElement: () => link });
+    vi.stubGlobal("URL", { createObjectURL: (b: Blob) => ((blob = b), "blob:x"), revokeObjectURL: vi.fn() });
+    const c = {
+      ...ctx(),
+      members: [infos[0], hostile],
+      infos: [infos[0], hostile],
+      memberById: new Map([infos[0], hostile].map((m) => [m.id, m])),
+      expenses: [{ ...input, category: "stay" }],
+    } as unknown as TripCtx;
+    downloadCsv(c);
+    vi.unstubAllGlobals();
+    expect(link.click).toHaveBeenCalledOnce();
+    expect(link.download).toBe("Goa-expenses.csv");
+    const [header, row] = (await blob!.text()).split("\n");
+    expect(header).toBe("Date,Title,Category,Paid by,Amount,Currency,Amount (INR),Split,Aman share,'=HYPERLINK(1) share");
+    expect(row).toContain(",Hotel,stay,Aman,3000,INR,3000,equal,1500,1500");
   });
 
   it("says everyone is settled once the payment is recorded", () => {

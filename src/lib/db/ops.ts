@@ -75,7 +75,7 @@ export async function createTrip(actor: Actor, input: NewTrip, opts: { isDemo?: 
   const p2 = generateKeyBetween(p1, null);
   const s1 = nanoid(10);
   const s2 = nanoid(10);
-  const stop = (id: string, name: string, position: string, place?: NewTrip["originPlace"]): Omit<Stop, "id"> => ({
+  const stop = (name: string, position: string, place?: NewTrip["originPlace"]): Omit<Stop, "id"> => ({
     name,
     place: place?.label ?? name,
     lat: place?.lat ?? null,
@@ -89,8 +89,8 @@ export async function createTrip(actor: Actor, input: NewTrip, opts: { isDemo?: 
     updatedAt: now,
     updatedBy: actor.uid,
   });
-  batch.set(subDoc(tripId, "stops", s1), stop(s1, trip.origin, p1, input.originPlace));
-  batch.set(subDoc(tripId, "stops", s2), stop(s2, trip.destination, p2, input.destinationPlace));
+  batch.set(subDoc(tripId, "stops", s1), stop(trip.origin, p1, input.originPlace));
+  batch.set(subDoc(tripId, "stops", s2), stop(trip.destination, p2, input.destinationPlace));
   const leg: Omit<Leg, "id"> = { fromId: s1, toId: s2, mode: "car", updatedAt: now, updatedBy: actor.uid };
   batch.set(subDoc(tripId, "legs", `${s1}__${s2}`), leg);
   await batch.commit();
