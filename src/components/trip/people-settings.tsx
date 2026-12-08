@@ -75,7 +75,7 @@ export function ProfileCard() {
           if (phone.trim() && !p) return toast.error("That doesn't look like a phone number");
           try {
             await savePrivateProfile(uid, { phone: p, phonePublic });
-            await updateMember(ctx.trip!.id, ctx.actor, me, { name: name.trim(), upiId: upi.trim() || null, phone: phonePublic ? p : null }, "updated their profile");
+            await updateMember(ctx.trip.id, ctx.actor, me, { name: name.trim(), upiId: upi.trim() || null, phone: phonePublic ? p : null }, "updated their profile");
             setLoaded({ phone: p ?? "", phonePublic });
             setPhone(p ?? "");
             toast.success("Saved");
@@ -92,7 +92,7 @@ export function ProfileCard() {
 
 export function SettingsCard() {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const [budget, setBudget] = useState(trip.budget ? String(fromMinor(trip.budget, trip.baseCurrency)) : "");
   const [closing, setClosing] = useState(false);
   const policies: { v: JoinPolicy; label: string; desc: string; icon: typeof Lock }[] = [

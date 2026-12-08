@@ -61,7 +61,7 @@ export default function TripClient() {
 
   const tab = (search.get("tab") as TabKey) || "overview";
   return (
-    <TripProvider data={data} uid={user.uid} name={name}>
+    <TripProvider data={data} trip={data.trip} uid={user.uid} name={name}>
       <TripShell tab={tab} online={online} justCreated={search.get("created") === "1"} query={search.get("q") ?? undefined} ask={search.get("ask") ?? undefined} run={search.get("run") === "1"} />
     </TripProvider>
   );

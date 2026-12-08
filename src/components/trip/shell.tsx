@@ -51,7 +51,7 @@ const TYPING_TAGS = ["INPUT", "TEXTAREA", "SELECT"];
 export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: TabKey; online: boolean; justCreated: boolean; query?: string; ask?: string; run?: boolean }) {
   const ctx = useTripCtx();
   const router = useRouter();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const [adding, setAdding] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(justCreated);
   const [search, setSearch] = useState(query ?? "");

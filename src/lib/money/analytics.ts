@@ -1,5 +1,5 @@
 import { computeBalances } from "./balances";
-import { simplifyDebts } from "./settle";
+import { settlementPlan } from "./verify";
 import { baseAmount, computeBaseShares } from "./split";
 import type { ExpenseInput, MemberId, MemberInfo, SettlementInput, Transfer } from "./types";
 
@@ -61,7 +61,7 @@ export function buildReport(
     perPerson: [...balances.values()].map((b) => ({ memberId: b.memberId, paid: b.paid, consumed: b.consumed, net: b.net })),
     byCategory,
     byDay,
-    transfers: simplifyDebts(nets),
+    transfers: settlementPlan(nets),
     unsimplifiedCount: pairs.size,
     biggestExpense: biggest,
     topCategory: byCategory[0]?.category ?? null,

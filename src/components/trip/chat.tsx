@@ -29,7 +29,7 @@ export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
   const ctx = useTripCtx();
   const router = useRouter();
   const params = useSearchParams();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const { sections, dms } = conversations(ctx);
   const all = [...sections, ...dms];
   const requested = params.get("c");
@@ -129,7 +129,7 @@ function ConversationRow({ c, unread: n, active, onOpen }: { c: Conversation; un
 
 function ConversationView({ conv, onBack, onOpen, initialReply }: { conv: Conversation; onBack: () => void; onOpen: OpenConversation; initialReply: Message["replyTo"] }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const me = ctx.me!;
   const list = messagesIn(ctx, conv);
   const pinned = list.filter((m) => m.pinned && !m.deleted).at(-1);

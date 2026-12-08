@@ -15,7 +15,7 @@ export function RouteOrderHint({ stops }: { stops: Stop[] }) {
   const ctx = useTripCtx();
   const [busy, setBusy] = useState(false);
   const suggestion = useMemo(() => suggestShorterOrder(stops), [stops]);
-  if (!suggestion || ctx.closed || !ctx.trip) return null;
+  if (!suggestion || ctx.closed) return null;
   const tripId = ctx.trip.id;
   const names = suggestion.order.map((id) => stops.find((s) => s.id === id)?.name ?? "?");
 

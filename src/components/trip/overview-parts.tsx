@@ -25,7 +25,7 @@ function joinedDay(m: Member, trip: Trip) {
 /** Members list with balances, role / late-joiner / left badges, and the fair pick for the next bill. */
 export function MembersCard({ others, now, onInvite }: { others: Member[]; now: number; onInvite: () => void }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const next = whoPaysNext(ctx.balances);
   return (
     <Card className="gap-2">

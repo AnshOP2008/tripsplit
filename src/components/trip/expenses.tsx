@@ -33,7 +33,7 @@ function firstDuplicate(expenses: Expense[]): { a: Expense; b: Expense } | null 
 
 export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initialQuery?: string }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const [q, setQ] = useState(initialQuery ?? "");
   const [cat, setCat] = useState<"all" | Category>("all");
   const [who, setWho] = useState("all");

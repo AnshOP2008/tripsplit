@@ -39,7 +39,7 @@ export function PollCard({ m }: { m: Message }) {
           return (
             <li key={o.id}>
               <button
-                onClick={() => run(vote(ctx.trip!.id, m, uid, o.id))}
+                onClick={() => run(vote(ctx.trip.id, m, uid, o.id))}
                 aria-pressed={mine === o.id}
                 className={cn("relative w-full overflow-hidden rounded-[8px] border-2 px-2.5 py-1.5 text-left text-sm", mine === o.id ? "border-ink" : "border-border")}
               >

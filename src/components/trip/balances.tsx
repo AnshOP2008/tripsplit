@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, BalanceChip, EmptyState, Money } from "@/components/bits";
-import { computeBalances, explainBalance, isActiveAt, simplifyDebts, whoPaysNext, type Transfer } from "@/lib/money";
+import { computeBalances, explainBalance, isActiveAt, settlementPlan, whoPaysNext, type Transfer } from "@/lib/money";
 import { startOfDay } from "@/lib/db/ops";
 import { formatDateTime, tripDayNumber } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ import { PaymentsCard, SettlePlan } from "./settle-plan";
 
 export function BalancesTab() {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const nowTs = useNow();
   const start = startOfDay(trip.startDate, trip.timeZone);
   const end = Math.max(nowTs, startOfDay(trip.endDate, trip.timeZone) + 86_399_000, ...ctx.expenses.map((e) => e.spentAt));
@@ -29,7 +29,7 @@ export function BalancesTab() {
   const balances = useMemo(() => (asOf === null ? ctx.balances : computeBalances(ctx.infos, ctx.inputs, ctx.settleInputs, asOf)), [asOf, ctx.balances, ctx.infos, ctx.inputs, ctx.settleInputs]);
   const transfers = useMemo(() => {
     try {
-      return simplifyDebts(new Map([...ctx.balances.values()].map((b) => [b.memberId, b.net])));
+      return settlementPlan(new Map([...ctx.balances.values()].map((b) => [b.memberId, b.net])));
     } catch {
       return [] as Transfer[];
     }
@@ -225,7 +225,7 @@ function ExplainDialog({ memberId, onClose }: { memberId: string | null; onClose
                     {l.title}
                     {l.explicit && <Lock className="size-3 text-warning" aria-label="Included by admin" />}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">{formatDateTime(l.at, ctx.trip!.timeZone)}</span>
+                  <span className="text-[11px] text-muted-foreground">{formatDateTime(l.at, ctx.trip.timeZone)}</span>
                 </td>
                 <td className="py-1.5 text-right tabular">{l.paid ? <Money minor={l.paid} currency={ctx.currency} /> : "—"}</td>
                 <td className="py-1.5 text-right tabular">{l.share ? <Money minor={l.share} currency={ctx.currency} /> : "—"}</td>

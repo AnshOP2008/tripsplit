@@ -37,7 +37,7 @@ const plural = (n: number) => (n === 1 ? "" : "s");
 /** Analytics tab: totals, charts, recap and the final settlement, with close / share / export actions. */
 export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const [confirm, setConfirm] = useState(false);
   const report = useMemo<TripReport | null>(() => {
     try {

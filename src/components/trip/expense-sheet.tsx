@@ -29,7 +29,7 @@ import { ExpenseSplitPicker } from "./expense-split-picker";
  */
 export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; onOpenChange: (o: boolean) => void; expense?: Expense | null }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const tz = trip.timeZone;
   const editing = !!expense;
 

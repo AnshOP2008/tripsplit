@@ -41,7 +41,7 @@ export const TRIP_PROMPTS = [
  */
 export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const router = useRouter();
   const [store, setStore] = useState<AiStore>(emptyStore);
   const [text, setText] = useState("");

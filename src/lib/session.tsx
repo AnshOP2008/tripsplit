@@ -3,6 +3,7 @@
 import { onAuthStateChanged, signInAnonymously, type User } from "firebase/auth";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { auth, firebaseConfigured } from "@/lib/firebase";
+import { useStoredString, writeStored } from "@/lib/use-stored";
 
 /**
  * Lightweight identity: Firebase Anonymous Auth gives every device a stable uid with no sign-up.
@@ -80,10 +81,10 @@ export interface RecentTrip {
 }
 export function rememberTrip(t: RecentTrip) {
   const list = recentTrips().filter((x) => x.id !== t.id);
-  localStorage.setItem(TRIPS_KEY, JSON.stringify([t, ...list].slice(0, 20)));
+  writeStored(TRIPS_KEY, JSON.stringify([t, ...list].slice(0, 20)));
 }
 export function forgetTrip(id: string) {
-  localStorage.setItem(TRIPS_KEY, JSON.stringify(recentTrips().filter((x) => x.id !== id)));
+  writeStored(TRIPS_KEY, JSON.stringify(recentTrips().filter((x) => x.id !== id)));
 }
 /**
  * The trips list without older copies of the same example (each "Try the demo" used to make a new
@@ -100,10 +101,26 @@ export function distinctTrips(list: RecentTrip[]): RecentTrip[] {
   });
 }
 
-export function recentTrips(): RecentTrip[] {
+/** Parses the stored list; anything malformed reads as no trips rather than crashing the page. */
+export function parseRecentTrips(raw: string | null): RecentTrip[] {
   try {
-    return JSON.parse(localStorage.getItem(TRIPS_KEY) ?? "[]");
+    const list: unknown = JSON.parse(raw ?? "[]");
+    return Array.isArray(list) ? (list as RecentTrip[]) : [];
   } catch {
     return [];
   }
+}
+
+export function recentTrips(): RecentTrip[] {
+  try {
+    return parseRecentTrips(localStorage.getItem(TRIPS_KEY));
+  } catch {
+    return [];
+  }
+}
+
+/** This device's trips, live: empty on the server and first paint, then the stored list. */
+export function useRecentTrips(): RecentTrip[] {
+  const raw = useStoredString(TRIPS_KEY);
+  return useMemo(() => parseRecentTrips(raw), [raw]);
 }

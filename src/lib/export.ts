@@ -20,7 +20,7 @@ const csvCell = (v: unknown) => {
 
 /** One row per expense with every member's share, in base currency. Opens in Excel / Sheets. */
 export function downloadCsv(ctx: TripCtx) {
-  const t = ctx.trip!;
+  const t = ctx.trip;
   const header = ["Date", "Title", "Category", "Paid by", "Amount", "Currency", "Amount (" + t.baseCurrency + ")", "Split", ...ctx.members.map((m) => `${m.name} share`)];
   const rows = ctx.expenses
     .slice()
@@ -44,7 +44,7 @@ export function downloadCsv(ctx: TripCtx) {
 
 /** Plain-text summary for WhatsApp / chat. */
 export function settlementText(ctx: TripCtx): string {
-  const t = ctx.trip!;
+  const t = ctx.trip;
   const r = buildReport(ctx.infos, ctx.inputs, ctx.settleInputs, t.timeZone);
   const name = (id: string) => ctx.memberById.get(id)?.name ?? "?";
   const lines = [

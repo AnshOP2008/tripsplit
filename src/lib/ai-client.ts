@@ -30,14 +30,16 @@ const CATEGORY_WORDS: [Category, RegExp][] = [
  */
 export function ruleParse(text: string, members: string[], me: string): ParsedExpense | null {
   const t = text.trim();
-  const amt = t.match(/(?:₹|rs\.?|inr|\$|usd|€|eur)?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:k\b)?/i);
+  const amt = pickAmount(t);
   if (!amt) return null;
   let amount = Number(amt[1].replace(/,/g, ""));
   if (/\d\s*k\b/i.test(amt[0])) amount *= 1000;
   if (!(amount > 0)) return null;
   const out: ParsedExpense = { amount };
-  if (/\$|usd/i.test(amt[0])) out.currency = "USD";
-  if (/€|eur/i.test(amt[0])) out.currency = "EUR";
+  // The mark before the number ("$40") or the word after it ("40 usd", "40 euros").
+  const mark = amt[0] + (t.slice((amt.index ?? 0) + amt[0].length).match(/^\s*(?:usd|dollars?|eur|euros?)\b/i)?.[0] ?? "");
+  if (/\$|usd|dollar/i.test(mark)) out.currency = "USD";
+  if (/€|eur/i.test(mark)) out.currency = "EUR";
 
   const lower = t.toLowerCase();
   const findName = (s: string) => members.find((m) => s.includes(m.toLowerCase()));
@@ -62,6 +64,19 @@ export function ruleParse(text: string, members: string[], me: string): ParsedEx
   if (/\byesterday\b/i.test(t)) out.date = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
   // Confident enough to skip AI only if we got an amount and a title.
   return out.title ? out : null;
+}
+
+/**
+ * The number that is the price. A number with a currency mark or "k" wins; otherwise the first
+ * number that isn't a day, night, head or time count ("Day 2 dinner 2400" → 2400, not 2).
+ */
+function pickAmount(t: string): RegExpMatchArray | null {
+  const all = [...t.matchAll(/(?:(?<![a-z])(?:₹|rs\.?|inr|\$|usd|€|eur))?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:k\b)?/gi)];
+  const isCount = (m: RegExpMatchArray) =>
+    /(?:\b(?:day|night|room|seat|table|no\.?)|#)\s*$/i.test(t.slice(0, m.index)) ||
+    /^\s*(?:people|persons?|pax|adults?|kids|nights?|days?|hrs?|hours?|am|pm)\b/i.test(t.slice((m.index ?? 0) + m[0].length));
+  const marked = all.find((m) => /₹|rs|inr|\$|usd|€|eur|\d\s*k\b/i.test(m[0]));
+  return marked ?? all.find((m) => !isCount(m)) ?? null;
 }
 
 function capitalise(s: string) {

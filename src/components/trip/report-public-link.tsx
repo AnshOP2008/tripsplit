@@ -14,7 +14,7 @@ const DEFAULT_TRIP_EMOJI = "🧳";
 /** Admin publishes a read-only snapshot of this summary at /r/{id} for people without the app. */
 export function PublicLink({ report }: { report: TripReport }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const [busy, setBusy] = useState(false);
   const url = trip.publicReportId && typeof window !== "undefined" ? `${window.location.origin}/r/${trip.publicReportId}` : null;
   const publish = async () => {

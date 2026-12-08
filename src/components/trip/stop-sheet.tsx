@@ -21,7 +21,7 @@ const placeOf = (stop: Stop | null): Place | null => (stop?.lat != null ? { name
 /** Add a stop (after `afterIndex`) or edit one: place, arrive/leave times, notes, who skips it, plus weather and AI ideas. */
 export function StopSheet({ state, onClose }: { state: { stop: Stop | null; afterIndex: number } | null; onClose: () => void }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const tz = trip.timeZone;
   const stop = state?.stop ?? null;
   const [name, setName] = useState("");

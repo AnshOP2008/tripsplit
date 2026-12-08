@@ -18,7 +18,7 @@ import { useTripCtx } from "./context";
 
 export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; compact?: boolean }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const [pay, setPay] = useState<PayTarget | null>(null);
   const name = (id: string) => ctx.memberById.get(id)?.name ?? "?";
   const meId = ctx.me?.id;
@@ -152,7 +152,7 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
 /** Every payment with its status and both people's notes. The receiver confirms pending ones here. */
 export function PaymentsCard() {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const meId = ctx.me?.id;
   if (ctx.settlements.length === 0) return null;
   return (

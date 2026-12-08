@@ -26,7 +26,7 @@ function useMyShare(e: Expense) {
 /** One expense in the list: payer, sharers, comment count, my share, and anyone the late-joiner rule left out. */
 export function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const M = CATEGORY_META[e.category] ?? CATEGORY_META.other;
   const payer = ctx.memberById.get(e.paidBy);
   const myShare = useMyShare(e);

@@ -71,7 +71,7 @@ export function ExpenseComments({ expenseId }: { expenseId: string }) {
     if (!text.trim()) return;
     setBusy(true);
     try {
-      await sendMessage(ctx.trip!.id, { uid: ctx.actor.uid, memberId: me.id, name: me.name }, { scope: "group", section }, { kind: "text", text });
+      await sendMessage(ctx.trip.id, { uid: ctx.actor.uid, memberId: me.id, name: me.name }, { scope: "group", section }, { kind: "text", text });
       setText("");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));

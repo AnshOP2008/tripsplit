@@ -84,7 +84,7 @@ export function markRead(tripId: string, me: string, conv: string) {
 
 /** Unread count per conversation (messages from others after I last opened it). */
 export function useUnread(ctx: TripCtx) {
-  const tripId = ctx.trip!.id;
+  const tripId = ctx.trip.id;
   const me = ctx.me?.id ?? "";
   const [read, setRead] = useState<Record<string, number>>({});
   useEffect(() => {

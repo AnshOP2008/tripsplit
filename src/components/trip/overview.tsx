@@ -38,7 +38,7 @@ function whenLabel(t: number, now: number, tz: string) {
 /** Trip home: balance hero, stats, next leg, route strip, members, latest expenses and activity. */
 export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => void; go: (k: TabKey) => void; onInvite: () => void; others: Member[]; askAi: (prompt: string) => void }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const now = useNow(NOW_TICK_MS);
   const total = ctx.expenses.reduce((s, e) => s + baseAmount(e), 0);
   const mine = ctx.me ? ctx.balances.get(ctx.me.id) : undefined;

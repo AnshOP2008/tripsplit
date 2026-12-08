@@ -25,7 +25,7 @@ const RouteMap = dynamic(() => import("./route-map"), { ssr: false, loading: () 
 
 export function RoutePlanner() {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const { stops, legs } = ctx;
   const [editing, setEditing] = useState<{ stop: Stop | null; afterIndex: number } | null>(null);
   const [suggesting, setSuggesting] = useState(false);
@@ -196,7 +196,7 @@ function useLegGeometry(stops: Stop[], legs: Leg[]) {
         const r = await routeBetween({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }, mode);
         if (cancelled) return;
         try {
-          await setLeg(ctx.trip!.id, ctx.actor, a.id, b.id, { mode, distanceM: Math.round(r.distanceM), durationS: Math.round(r.durationS), estimated: r.estimated, geometry: JSON.stringify(r.path), geoKey: key });
+          await setLeg(ctx.trip.id, ctx.actor, a.id, b.id, { mode, distanceM: Math.round(r.distanceM), durationS: Math.round(r.durationS), estimated: r.estimated, geometry: JSON.stringify(r.path), geoKey: key });
         } catch {
           /* another member may have done it */
         }

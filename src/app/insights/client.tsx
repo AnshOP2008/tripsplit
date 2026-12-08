@@ -2,26 +2,22 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo, ThemeToggle } from "@/components/bits";
-import { recentTrips, useSession } from "@/lib/session";
+import { useRecentTrips, useSession } from "@/lib/session";
 import { TravelInsights } from "@/components/travel-insights";
 
 /** The same insights as a trip's "My travels" section, for when no trip is open (from the home page). */
 export default function InsightsClient() {
   const { ready, user, ensureSignedIn } = useSession();
   const router = useRouter();
-  const [lastTrip, setLastTrip] = useState<string | null>(null);
+  const lastTrip = useRecentTrips()[0]?.id ?? null;
 
   useEffect(() => {
     if (ready && !user) ensureSignedIn().catch(() => {});
   }, [ready, user, ensureSignedIn]);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only available after mount
-    setLastTrip(recentTrips()[0]?.id ?? null);
-  }, []);
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 md:py-8">

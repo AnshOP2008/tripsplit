@@ -33,7 +33,7 @@ export function ClaimDialog({ m, open, onOpenChange }: BillDialogProps) {
   const tooMuch = minor + claimedByOthers > m.bill!.total;
   const save = async (remove = false) => {
     try {
-      await setClaim(ctx.trip!.id, m.id, uid, remove ? null : { amount: minor, items: items.trim().slice(0, CLAIM_ITEMS_MAX), at: Date.now() });
+      await setClaim(ctx.trip.id, m.id, uid, remove ? null : { amount: minor, items: items.trim().slice(0, CLAIM_ITEMS_MAX), at: Date.now() });
       onOpenChange(false);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -96,7 +96,7 @@ export function AddBillDialog({ m, open, onOpenChange }: BillDialogProps) {
     if (!shares) return;
     setBusy(true);
     try {
-      const expenseId = await addExpense(ctx.trip!.id, ctx.actor, {
+      const expenseId = await addExpense(ctx.trip.id, ctx.actor, {
         title: bill.title,
         amount: bill.total,
         currency: ctx.currency,
@@ -111,7 +111,7 @@ export function AddBillDialog({ m, open, onOpenChange }: BillDialogProps) {
         notes: "From a bill posted in the chat",
         receiptText: null,
       });
-      await markBillAdded(ctx.trip!.id, m, expenseId, remainder);
+      await markBillAdded(ctx.trip.id, m, expenseId, remainder);
       toast.success(`Added “${bill.title}” as an exact split`);
       onOpenChange(false);
     } catch (e) {

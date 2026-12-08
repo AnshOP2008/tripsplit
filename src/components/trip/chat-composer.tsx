@@ -113,7 +113,7 @@ export function NewSectionDialog({ open, onOpenChange, onCreated }: { open: bool
   const submit = async () => {
     setBusy(true);
     try {
-      const id = await createChannel(ctx.trip!.id, ctx.actor.uid, name, emoji);
+      const id = await createChannel(ctx.trip.id, ctx.actor.uid, name, emoji);
       toast.success(`#${name.trim().toLowerCase().replace(/\s+/g, "-")} created`);
       setName("");
       onOpenChange(false);

@@ -10,6 +10,7 @@ import { paymentStatus } from "@/lib/payments";
 import { formatMoney } from "@/lib/money";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { useStoredString, writeStored } from "@/lib/use-stored";
 import { useTripCtx, type TripCtx } from "./context";
 import { AnswerPayment } from "./pay-dialog";
 import type { Settlement } from "@/lib/domain";
@@ -83,18 +84,12 @@ const seenKey = (tripId: string, memberId: string) => `tripsplit:inboxSeen:${tri
 export function useInbox(extra: InboxItem[] = []) {
   const ctx = useTripCtx();
   const items = inboxItems(ctx, extra);
-  const key = ctx.me ? seenKey(ctx.trip!.id, ctx.me.id) : null;
-  const [seen, setSeen] = useState(0);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only available after mount
-    if (key) setSeen(Number(localStorage.getItem(key) ?? 0));
-  }, [key]);
+  const key = ctx.me ? seenKey(ctx.trip.id, ctx.me.id) : null;
+  const seen = Number(useStoredString(key) ?? 0);
   const unread = items.filter((i) => i.needsAction || i.at > seen).length;
   const markSeen = () => {
     if (!key) return;
-    const t = Date.now();
-    localStorage.setItem(key, String(t));
-    setSeen(t);
+    writeStored(key, String(Date.now()));
   };
   return { items, unread, seen, markSeen };
 }
@@ -108,7 +103,7 @@ const NOTIFY: InboxItem["kind"][] = ["pay-confirm", "pay-confirmed", "pay-declin
  */
 export function useInboxNotifications(items: InboxItem[], tripName: string, onOpen: () => void) {
   const ctx = useTripCtx();
-  const key = ctx.me ? `tripsplit:notified:${ctx.trip!.id}:${ctx.me.id}` : null;
+  const key = ctx.me ? `tripsplit:notified:${ctx.trip.id}:${ctx.me.id}` : null;
   const last = useRef<number | null>(null);
   const openRef = useRef(onOpen);
   useEffect(() => {

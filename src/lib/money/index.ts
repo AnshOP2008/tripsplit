@@ -4,6 +4,7 @@ export * from "./eligibility";
 export * from "./split";
 export * from "./balances";
 export * from "./settle";
+export * from "./verify";
 export * from "./analytics";
 export * from "./format";
 export * from "./bill";

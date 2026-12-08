@@ -20,7 +20,7 @@ const KINDS: { v: ChecklistItem["kind"]; label: string; icon: typeof Backpack; p
 /** Shared packing list and to-dos, live for everyone. Each item can be assigned to someone. */
 export function Checklist() {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const [kind, setKind] = useState<ChecklistItem["kind"]>("packing");
   const [text, setText] = useState("");
   const [assignee, setAssignee] = useState("");

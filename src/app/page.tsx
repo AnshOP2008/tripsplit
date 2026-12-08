@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { ArrowRight, MapPinned, ShieldCheck, Sparkles, UserPlus, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Avatar, Logo, ThemeToggle, Spinner } from "@/components/bits";
 import { NameDialog } from "@/components/name-dialog";
-import { distinctTrips, recentTrips, rememberTrip, useSession, type RecentTrip } from "@/lib/session";
+import { distinctTrips, rememberTrip, useRecentTrips, useSession, type RecentTrip } from "@/lib/session";
 import { createDemoTrip } from "@/lib/db/demo";
 import { createExampleTrip } from "@/lib/db/examples";
 import { useResetOnLeave, withTimeout } from "@/lib/use-reset-on-leave";
@@ -35,13 +35,10 @@ export default function Home() {
   const router = useRouter();
   const { name, setName, ensureSignedIn } = useSession();
   const [code, setCode] = useState("");
-  const [recent, setRecent] = useState<RecentTrip[]>([]);
+  const recent = useRecentTrips();
   const [demoLoading, setDemoLoading] = useState<string | false>(false);
   const [askName, setAskName] = useState<null | "new">(null);
   useResetOnLeave(() => setDemoLoading(false));
-
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only available after mount
-  useEffect(() => setRecent(recentTrips()), []);
 
   // Opens your copy of an example trip, making one the first time (or when you ask to start over).
   async function startDemo(key = DEMO_KEY, fresh = false) {

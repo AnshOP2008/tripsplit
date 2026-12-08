@@ -20,7 +20,7 @@ import { ProfileCard, SettingsCard } from "./people-settings";
 
 export function PeopleTab() {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const [leaving, setLeaving] = useState<Member | null>(null);
   const [adding, setAdding] = useState(false);
   const now = useNow();
@@ -181,7 +181,7 @@ export function PeopleTab() {
 
 function LeaveDialog({ member, onClose }: { member: Member | null; onClose: () => void }) {
   const ctx = useTripCtx();
-  const tz = ctx.trip!.timeZone;
+  const tz = ctx.trip.timeZone;
   const [when, setWhen] = useState(() => toLocalInput(Date.now(), tz));
   return (
     <Dialog open={!!member} onOpenChange={(o) => !o && onClose()}>
@@ -198,7 +198,7 @@ function LeaveDialog({ member, onClose }: { member: Member | null; onClose: () =
             onClick={async () => {
               if (!member) return;
               try {
-                await markLeft(ctx.trip!.id, ctx.actor, member, fromLocalInput(when, tz));
+                await markLeft(ctx.trip.id, ctx.actor, member, fromLocalInput(when, tz));
                 toast.success(`${member.name} marked as left`);
                 onClose();
               } catch (e) {
@@ -216,7 +216,7 @@ function LeaveDialog({ member, onClose }: { member: Member | null; onClose: () =
 
 function AddMemberDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ctx = useTripCtx();
-  const tz = ctx.trip!.timeZone;
+  const tz = ctx.trip.timeZone;
   const [name, setName] = useState("");
   const [when, setWhen] = useState(() => toLocalInput(Date.now(), tz));
   return (
@@ -237,7 +237,7 @@ function AddMemberDialog({ open, onClose }: { open: boolean; onClose: () => void
             disabled={!name.trim()}
             onClick={async () => {
               try {
-                await addOfflineMember(ctx.trip!, ctx.actor, name, fromLocalInput(when, tz), ctx.members.length);
+                await addOfflineMember(ctx.trip, ctx.actor, name, fromLocalInput(when, tz), ctx.members.length);
                 toast.success(`${name.trim()} added`);
                 setName("");
                 onClose();

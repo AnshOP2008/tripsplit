@@ -14,7 +14,7 @@ import { useTripCtx } from "./context";
 /** Proposes arrive/leave times for every stop from the travel times; nothing changes until you apply. */
 export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const { stops, legs } = ctx;
   const tz = trip.timeZone;
   const [startText, setStartText] = useState(() => toLocalInputSafe(stops[0]?.departAt ?? startOfDay(trip.startDate, tz) + 8 * 3_600_000, tz));

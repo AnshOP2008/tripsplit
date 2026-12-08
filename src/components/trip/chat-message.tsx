@@ -24,7 +24,7 @@ export function MessageRow({ m, prev, conv, onReply, onOpen }: { m: Message; pre
   const author = ctx.memberById.get(m.authorId);
   const grouped = prev && prev.authorId === m.authorId && m.at - prev.at < GROUP_WINDOW_MS && !m.replyTo;
   const canDm = !mine && conv.target.scope === "group" && !!author?.uid;
-  const tz = ctx.trip!.timeZone;
+  const tz = ctx.trip.timeZone;
 
   return (
     <li id={`msg-${m.id}`} className={cn("group flex gap-2", mine && "flex-row-reverse")}>
@@ -75,7 +75,7 @@ function QuotedReply({ reply, fromGroup }: { reply: NonNullable<Message["replyTo
 /** Per-message actions: reply, reply privately, pin and delete (who can do what depends on authorship and admin rights). */
 function MessageMenu({ m, mine, canDm, group, onReply, onReplyPrivately }: { m: Message; mine: boolean; canDm: boolean; group: boolean; onReply: () => void; onReplyPrivately: () => void }) {
   const ctx = useTripCtx();
-  const tripId = ctx.trip!.id;
+  const tripId = ctx.trip.id;
   const run = (p: Promise<unknown>) => p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
   return (
     <DropdownMenu>

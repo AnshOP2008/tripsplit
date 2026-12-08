@@ -16,7 +16,7 @@ import { useNow } from "@/lib/use-now";
 
 export function StopCard({ stop, index, count, onEdit, onDelete, onMove }: { stop: Stop; index: number; count: number; onEdit: () => void; onDelete: () => void; onMove: (d: number) => void }) {
   const ctx = useTripCtx();
-  const tz = ctx.trip!.timeZone;
+  const tz = ctx.trip.timeZone;
   const now = useNow(60_000);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stop.id, disabled: ctx.closed });
   const stay = stop.arriveAt && stop.departAt ? stop.departAt - stop.arriveAt : null;

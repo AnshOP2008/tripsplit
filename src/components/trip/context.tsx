@@ -1,13 +1,15 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
-import type { Member } from "@/lib/domain";
+import type { Member, Trip } from "@/lib/domain";
 import type { Actor } from "@/lib/db/ops";
 import { toExpenseInput, toMemberInfo, toSettlementInput, type TripData } from "@/lib/db/useTrip";
 import { countsTowardBalance } from "@/lib/payments";
 import { computeBalances, type ExpenseInput, type MemberBalance, type MemberInfo, type SettlementInput } from "@/lib/money";
 
-export interface TripCtx extends TripData {
+export interface TripCtx extends Omit<TripData, "trip"> {
+  /** Always loaded: the page renders the provider only once the trip document exists. */
+  trip: Trip;
   me: Member | null;
   isAdmin: boolean;
   actor: Actor;
@@ -24,10 +26,10 @@ export interface TripCtx extends TripData {
 
 const Ctx = createContext<TripCtx | null>(null);
 
-export function TripProvider({ data, uid, name, children }: { data: TripData; uid: string; name: string; children: React.ReactNode }) {
+export function TripProvider({ data, trip, uid, name, children }: { data: TripData; trip: Trip; uid: string; name: string; children: React.ReactNode }) {
   const value = useMemo<TripCtx>(() => {
     const me = data.members.find((m) => m.uid === uid) ?? null;
-    const isAdmin = !!data.trip?.adminUids.includes(uid);
+    const isAdmin = trip.adminUids.includes(uid);
     const infos = data.members.map(toMemberInfo);
     const inputs = data.expenses.map(toExpenseInput);
     // Only payments the receiver has confirmed move balances (see lib/payments.ts).
@@ -41,6 +43,7 @@ export function TripProvider({ data, uid, name, children }: { data: TripData; ui
     }
     return {
       ...data,
+      trip,
       me,
       isAdmin,
       actor: { uid, name: me?.name ?? name ?? "Someone" },
@@ -50,10 +53,10 @@ export function TripProvider({ data, uid, name, children }: { data: TripData; ui
       settleInputs,
       balances,
       calcError,
-      currency: data.trip?.baseCurrency ?? "INR",
-      closed: data.trip?.status === "closed",
+      currency: trip.baseCurrency,
+      closed: trip.status === "closed",
     };
-  }, [data, uid, name]);
+  }, [data, trip, uid, name]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

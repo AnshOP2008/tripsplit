@@ -40,7 +40,7 @@ const paymentKey = (t: PayTarget | null) => (t ? `${t.from}>${t.to}>${t.amount}`
  */
 export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTarget | null; onOpenChange: (open: boolean) => void }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const [note, setNote] = useState("");
   const [method, setMethod] = useState<PayMethod>("upi");
   const [busy, setBusy] = useState(false);
@@ -156,7 +156,7 @@ export function AnswerPayment({ s, compact }: { s: Settlement; compact?: boolean
   const go = async (accept: boolean) => {
     setBusy(true);
     try {
-      await answerPayment(ctx.trip!.id, ctx.actor, s, accept, note, { from, amount });
+      await answerPayment(ctx.trip.id, ctx.actor, s, accept, note, { from, amount });
       toast.success(accept ? `Confirmed. ${from}'s ${amount} now counts.` : `Marked as not received. ${from} has been told.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));

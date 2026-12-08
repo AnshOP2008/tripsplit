@@ -86,7 +86,7 @@ export function Weather({ stop }: { stop: Stop }) {
 /** AI travel tips for a stop. Generated once on request and saved in the trip so nobody pays for it twice. */
 export function Suggestions({ stop }: { stop: Stop }) {
   const ctx = useTripCtx();
-  const trip = ctx.trip!;
+  const trip = ctx.trip;
   const [data, setData] = useState<Suggestion | null>(null);
   const [loading, setLoading] = useState(false);
   const [checked, setChecked] = useState(false);
