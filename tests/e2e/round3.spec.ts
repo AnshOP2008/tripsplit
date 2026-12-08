@@ -205,3 +205,31 @@ test("examples: home lists 4 example trips; a copy is reused, not duplicated; Ov
   await expect(page.getByText("Your total share")).toBeVisible();
   await expect(page.getByRole("link", { name: /Goa Beach Week/ })).toHaveCount(1);
 });
+
+test("phone: the AI chat fills the screen; menu (top left), history, new chat and the info button work", async ({ browser }) => {
+  const page = await newUser(browser, true);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open the Europe by Rail example" }).click();
+  await page.waitForURL(/\/trip\//);
+  const url = page.url().split("?")[0];
+  await page.goto(`${url}?tab=ai`);
+  const chat = page.getByTestId("ai-chat");
+  const box = await chat.boundingBox();
+  expect(box && Math.round(box.width)).toBe(390);
+  expect(box && Math.round(box.height)).toBe(844);
+  await expect(chat.getByRole("button", { name: "New chat" })).toBeVisible();
+  await expect(chat.getByRole("button", { name: "Chat history" })).toBeVisible();
+  // The privacy note lives behind the info button.
+  await expect(chat.getByText(/No phone numbers, UPI IDs/)).toHaveCount(0);
+  await chat.getByRole("button", { name: "What the AI sees" }).click();
+  await expect(page.getByText(/No phone numbers, UPI IDs or group chat/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  // History opens the chat list; the menu reaches every section.
+  await chat.getByRole("button", { name: "Chat history" }).click();
+  await expect(chat.getByRole("list", { name: "Chat history" })).toBeVisible();
+  await chat.getByRole("button", { name: "Back to the chat" }).click();
+  await chat.getByRole("button", { name: "Trip menu" }).click();
+  await page.getByRole("navigation", { name: "Trip menu" }).getByRole("button", { name: "Balances" }).click();
+  await page.waitForURL(/tab=balances/);
+  await expect(page.getByTestId("ai-chat")).toHaveCount(0);
+});

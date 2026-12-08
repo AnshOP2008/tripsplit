@@ -30,6 +30,7 @@ import { useSession } from "@/lib/session";
 import { TRAVEL_PROMPTS, TravelInsights } from "@/components/travel-insights";
 import { AiTab } from "./ai-tab";
 import { AiIcon } from "@/components/ai-icon";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 type IconType = React.ComponentType<{ className?: string }>;
 
@@ -106,6 +107,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
     router.push(prompt === TRAVEL_PROMPTS[0] ? `/trip/${trip.id}?tab=travels&run=1` : `/trip/${trip.id}?tab=ai&ask=${encodeURIComponent(prompt)}`, { scroll: false });
   const { user } = useSession();
   const [inboxOpen, setInboxOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false); // phones: section list for the full-screen AI chat
   const [touring, setTouring] = useState(false);
   // The demo trip opens with the guided tour (once per trip on this device; restart from "Guide").
   useEffect(() => {
@@ -299,7 +301,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
           {tab === "expenses" && <ExpensesTab onAdd={() => setAdding(true)} initialQuery={query} />}
           {tab === "balances" && <BalancesTab />}
           {tab === "report" && <ReportTab askAi={askAi} />}
-          {tab === "ai" && <AiTab ask={ask} />}
+          {tab === "ai" && <AiTab ask={ask} onMenu={() => setMenuOpen(true)} />}
           {tab === "travels" && (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">All the trips saved on this device, not just {trip.name}. Every number is calculated exactly by the app; AI only adds suggestions when you ask.</p>
@@ -339,6 +341,41 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
 
       <ExpenseSheet open={adding} onOpenChange={setAdding} />
       <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="left" className="w-72 gap-0 p-0">
+          <SheetHeader className="border-b-2 border-ink">
+            <SheetTitle className="flex items-center gap-2 font-heading text-lg font-bold">
+              <span aria-hidden>{trip.coverEmoji ?? "🧳"}</span> <span className="truncate">{trip.name}</span>
+            </SheetTitle>
+            <SheetDescription>Go to another part of the trip.</SheetDescription>
+          </SheetHeader>
+          <nav className="flex flex-col gap-1 overflow-y-auto p-3" aria-label="Trip menu">
+            {NAV.map((t) => (
+              <button
+                key={t.key}
+                onClick={() => {
+                  setMenuOpen(false);
+                  go(t.key);
+                }}
+                aria-current={tab === t.key ? "page" : undefined}
+                className={cn(
+                  "flex h-11 items-center gap-2.5 rounded-[8px] border-2 px-2.5 text-sm",
+                  tab === t.key ? "border-ink bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <t.icon className="size-[18px]" /> {t.label}
+                {t.key === "chat" && chatUnread > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{chatUnread}</Badge>}
+              </button>
+            ))}
+            <div className="mt-2 flex items-center gap-2 border-t-2 border-border pt-3">
+              <ThemeToggle />
+              <Button variant="outline" className="flex-1" nativeButton={false} render={<Link href="/" />}>
+                <LayoutGrid /> All trips
+              </Button>
+            </div>
+          </nav>
+        </SheetContent>
+      </Sheet>
       <InboxSheet
         open={inboxOpen}
         onOpenChange={(o) => {

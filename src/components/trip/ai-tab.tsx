@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, ChevronLeft, History, MessageSquarePlus, Trash2 } from "lucide-react";
+import { ArrowUp, ChevronLeft, History, Info, Menu, MessageSquarePlus, Trash2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AiIcon } from "@/components/ai-icon";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/bits";
@@ -34,7 +35,7 @@ export const TRIP_PROMPTS = [
  * device); every question sends this trip's summary, a few totals from your other trips and the
  * last HISTORY_SENT messages of the open chat. One AI call per question, nothing in the background.
  */
-export function AiTab({ ask }: { ask?: string }) {
+export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
   const ctx = useTripCtx();
   const trip = ctx.trip!;
   const router = useRouter();
@@ -159,7 +160,9 @@ export function AiTab({ ask }: { ask?: string }) {
 
   return (
     <div
-      className="grid h-[calc(100dvh-196px)] min-h-[440px] grid-cols-1 overflow-hidden rounded-[12px] border-2 border-ink bg-card shadow-card md:h-[calc(100dvh-112px)] md:grid-cols-[250px_minmax(0,1fr)]"
+      // Phones: the chat fills the whole screen (over the tab bar), like a messenger app; the trip's
+      // sections are one tap away in the top-left menu. Larger screens: a panel inside the page.
+      className="fixed inset-0 z-40 grid h-dvh grid-cols-1 overflow-hidden bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:static md:z-auto md:h-[calc(100dvh-112px)] md:min-h-[440px] md:grid-cols-[250px_minmax(0,1fr)] md:rounded-[12px] md:border-2 md:border-ink md:p-0 md:shadow-card"
       data-testid="ai-chat"
       data-tour="ai-chat"
     >
@@ -170,18 +173,21 @@ export function AiTab({ ask }: { ask?: string }) {
       <section className={cn("min-h-0 flex-col", listOpen ? "hidden md:flex" : "flex")} aria-label="AI chat">
         {/* header, like a messenger */}
         <div className="flex items-center gap-2.5 border-b-2 border-ink px-3 py-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-ink bg-card">
+          {onMenu && (
+            <Button variant="outline" size="icon" className="md:hidden" onClick={onMenu} aria-label="Trip menu">
+              <Menu />
+            </Button>
+          )}
+          <span className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink bg-card" title="AI chat">
             <AiIcon className="size-6" />
           </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold">{chat && chat.turns.length ? chat.title : "TripSplit AI"}</p>
-            <p className="truncate text-[11px] text-muted-foreground">{busy ? "typing…" : `Knows ${trip.name}: route, people, expenses, balances`}</p>
-          </div>
-          <Button variant="outline" size="icon-sm" className="md:hidden" onClick={() => setListOpen(true)} aria-label="All chats">
-            <History />
+          <span className="sr-only">AI chat for {trip.name}</span>
+          <span className="flex-1" />
+          <Button variant="outline" size="sm" className="md:hidden" onClick={() => setListOpen(true)} aria-label="Chat history">
+            <History /> History
           </Button>
           <Button variant="outline" size="sm" onClick={newChat} aria-label="New chat">
-            <MessageSquarePlus /> <span className="hidden sm:inline">New chat</span>
+            <MessageSquarePlus /> New chat
           </Button>
         </div>
 
@@ -247,6 +253,14 @@ export function AiTab({ ask }: { ask?: string }) {
           }}
         >
           <div className="flex items-end gap-2">
+            <Popover>
+              <PopoverTrigger render={<Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 rounded-full" aria-label="What the AI sees" />}>
+                <Info />
+              </PopoverTrigger>
+              <PopoverContent side="top" align="start" className="text-xs leading-relaxed">
+                Each question sends this trip&apos;s route, names, expenses and balances, your totals from other trips and the last {HISTORY_SENT} messages of this chat. No phone numbers, UPI IDs or group chat. Amounts come from the app, not the AI.
+              </PopoverContent>
+            </Popover>
             <label htmlFor="ai-q" className="sr-only">Ask the AI</label>
             <textarea
               id="ai-q"
@@ -261,16 +275,13 @@ export function AiTab({ ask }: { ask?: string }) {
                 }
               }}
               maxLength={800}
-              placeholder="Message TripSplit AI…"
+              placeholder="Ask about your trip…"
               className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border-2 border-ink bg-card px-4 py-2.5 text-sm [field-sizing:content] placeholder:text-muted-foreground"
             />
             <Button type="submit" size="icon" className="size-11 shrink-0 rounded-full" disabled={!text.trim() || busy} aria-label="Send question">
               <ArrowUp />
             </Button>
           </div>
-          <p className="mt-1.5 px-1 text-[10.5px] leading-snug text-muted-foreground">
-            Sends this trip&apos;s route, names, expenses and balances, your totals from other trips and the last {HISTORY_SENT} messages of this chat. No phone numbers, UPI IDs or group chat. Amounts come from the app, not the AI.
-          </p>
         </form>
       </section>
     </div>
