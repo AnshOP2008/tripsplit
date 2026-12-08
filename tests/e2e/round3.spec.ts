@@ -212,7 +212,19 @@ test("phone: the AI chat fills the screen; menu (top left), history, new chat an
   await page.getByRole("button", { name: "Open the Europe by Rail example" }).click();
   await page.waitForURL(/\/trip\//);
   const url = page.url().split("?")[0];
-  await page.goto(`${url}?tab=ai`);
+  // Header: menu (top left) instead of a settings button, a theme switch, and only the trip's name.
+  await expect(page.getByRole("button", { name: "More sections" })).toHaveCount(0);
+  await expect(page.getByRole("banner").or(page.locator("header")).first()).not.toContainText("demo");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const menu = page.getByRole("navigation", { name: "Trip menu" });
+  await expect(menu.getByRole("button", { name: "People & settings" })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Guided tour" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  // Bottom bar: Trip, Route, Chat | + | Expenses, Balances, AI.
+  const bar = page.locator("nav.fixed[aria-label='Trip sections']");
+  await expect(bar.getByRole("button")).toHaveCount(7);
+  await bar.getByRole("button", { name: "AI" }).click();
+  await page.waitForURL(/tab=ai/);
   const chat = page.getByTestId("ai-chat");
   const box = await chat.boundingBox();
   expect(box && Math.round(box.width)).toBe(390);

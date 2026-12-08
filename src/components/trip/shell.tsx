@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, ChevronDown, CircleHelp, CloudOff, Home, LayoutGrid, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2, Sparkles, TrendingUp } from "lucide-react";
+import { BarChart3, ChevronDown, CircleHelp, CloudOff, Home, LayoutGrid, Menu, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2, Sparkles, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -107,7 +107,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
     router.push(prompt === TRAVEL_PROMPTS[0] ? `/trip/${trip.id}?tab=travels&run=1` : `/trip/${trip.id}?tab=ai&ask=${encodeURIComponent(prompt)}`, { scroll: false });
   const { user } = useSession();
   const [inboxOpen, setInboxOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false); // phones: section list for the full-screen AI chat
+  const [menuOpen, setMenuOpen] = useState(false); // phones: the sidebar, from the top-left menu button
   const [touring, setTouring] = useState(false);
   // The demo trip opens with the guided tour (once per trip on this device; restart from "Guide").
   useEffect(() => {
@@ -237,45 +237,20 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
         {/* ---------------- mobile header ---------------- */}
         <header className="px-4 pt-[max(env(safe-area-inset-top),14px)] md:hidden">
           <div className="flex items-start gap-2">
+            <Button variant="outline" size="icon" onClick={() => setMenuOpen(true)} aria-label="Open menu" className="relative shrink-0">
+              <Menu />
+              {pending > 0 && <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-card bg-accent" />}
+            </Button>
             <div className="min-w-0 flex-1">
-              <p className="eyebrow truncate">
-                {trip.name} · {dayLabel(trip, now)}
-                {trip.isDemo && " · demo"}
-              </p>
+              {tab !== "overview" && <p className="eyebrow truncate">{trip.name}</p>}
               <h1 className="page-title mt-0.5 line-clamp-2 text-[24px] break-words">{title}</h1>
             </div>
             <span className="hidden min-[440px]:block"><AvatarStack members={ctx.members} isOnline={isOnline} max={3} size={30} /></span>
+            <ThemeToggle />
             <InboxButton onOpen={() => setInboxOpen(true)} unread={inbox.unread} />
             <Button variant="outline" size="icon" onClick={() => setInviteOpen(true)} aria-label="Invite people">
               <Share2 />
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More sections" className="relative" />}>
-                <Settings />
-                {pending > 0 && <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-card bg-accent" />}
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-52">
-                <DropdownMenuItem onClick={() => go("report")}>
-                  <BarChart3 /> Analytics & close trip
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => go("people")}>
-                  <Settings /> People & settings {pending > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{pending}</Badge>}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => go("ai")}>
-                  <AiIcon /> AI chat
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => go("travels")}>
-                  <TrendingUp /> My travels (all trips)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setTouring(true)}>
-                  <CircleHelp /> Guided tour
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.push("/")}>
-                  <LayoutGrid /> All trips
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
         </header>
 
@@ -315,9 +290,9 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
 
       {touring && <Tour tripId={trip.id} tab={tab} go={go} onClose={() => setTouring(false)} />}
 
-      {/* ---------------- mobile tab bar: Trip / Route / + / Expenses / Balances ---------------- */}
+      {/* ---------------- mobile tab bar: Trip / Route / Chat / + / Expenses / Balances / AI ---------------- */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-card pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Trip sections">
-        <div className="grid h-16 grid-cols-6 items-center">
+        <div className="grid h-16 grid-cols-7 items-center">
           <TabBtn k="overview" label="Trip" icon={Home} tab={tab} go={go} />
           <TabBtn k="route" label="Route" icon={RouteIcon} tab={tab} go={go} />
           <TabBtn k="chat" label="Chat" icon={MessageCircle} tab={tab} go={go} badge={chatUnread} />
@@ -336,6 +311,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
           </div>
           <TabBtn k="expenses" label="Expenses" icon={Receipt} tab={tab} go={go} />
           <TabBtn k="balances" label="Balances" icon={Scale} tab={tab} go={go} />
+          <TabBtn k="ai" label="AI" icon={AiIcon} tab={tab} go={go} />
         </div>
       </nav>
 
@@ -365,8 +341,18 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
               >
                 <t.icon className="size-[18px]" /> {t.label}
                 {t.key === "chat" && chatUnread > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{chatUnread}</Badge>}
+                {t.key === "people" && pending > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{pending}</Badge>}
               </button>
             ))}
+            <button
+              onClick={() => {
+                setMenuOpen(false);
+                setTouring(true);
+              }}
+              className="flex h-11 items-center gap-2.5 rounded-[8px] border-2 border-transparent px-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <CircleHelp className="size-[18px]" /> Guided tour
+            </button>
             <div className="mt-2 flex items-center gap-2 border-t-2 border-border pt-3">
               <ThemeToggle />
               <Button variant="outline" className="flex-1" nativeButton={false} render={<Link href="/" />}>
@@ -392,8 +378,8 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
 function TabBtn({ k, label, icon: Icon, tab, go, badge }: { k: TabKey; label: string; icon: IconType; tab: TabKey; go: (k: TabKey) => void; badge?: number }) {
   const active = tab === k;
   return (
-    <button onClick={() => go(k)} aria-current={active ? "page" : undefined} aria-label={badge ? `${label}, ${badge} unread` : undefined} className="flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold">
-      <span className={cn("relative grid h-7 w-11 place-items-center rounded-full transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
+    <button onClick={() => go(k)} aria-current={active ? "page" : undefined} aria-label={badge ? `${label}, ${badge} unread` : undefined} className="flex h-full min-w-0 flex-col items-center justify-center gap-1 text-[10px] font-semibold">
+      <span className={cn("relative grid h-7 w-10 place-items-center rounded-full transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
         <Icon className="size-[18px]" />
         {!!badge && <span className="absolute -top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[9px] font-bold text-accent-foreground tabular">{badge > 9 ? "9+" : badge}</span>}
       </span>
