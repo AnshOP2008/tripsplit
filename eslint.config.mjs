@@ -10,6 +10,9 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-emu/**",
+    ".next-prodemu/**",
+    ".vitest/**",
+    "coverage/**",
     "design/**",
     "test-results/**",
     "out/**",

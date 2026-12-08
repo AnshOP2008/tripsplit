@@ -12,9 +12,11 @@ const useEmulators = process.env.NEXT_PUBLIC_USE_EMULATORS === "1";
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net${isDev ? " 'unsafe-eval'" : ""}`,
+  // apis.google.com: Firebase Auth's helper script (documented requirement of the Firebase JS SDK).
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://apis.google.com https://cdn.jsdelivr.net${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  // Images: our own, in-browser photos (data:/blob:) and OpenStreetMap tiles only.
+  "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
   "font-src 'self' data:",
   [
     "connect-src 'self'",
@@ -28,7 +30,7 @@ const csp = [
     .filter(Boolean)
     .join(" "),
   "worker-src 'self' blob:",
-  "frame-src https://*.firebaseapp.com",
+  "frame-src https://*.firebaseapp.com https://apis.google.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

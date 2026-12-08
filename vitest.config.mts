@@ -21,7 +21,7 @@ export default defineConfig({
       ],
       exclude: ["**/*.test.ts"],
       reporter: ["text", "text-summary"],
-      thresholds: { "src/lib/money/**": { statements: 90, lines: 90, functions: 95 } },
+      thresholds: { statements: 90, lines: 90, functions: 90, "src/lib/money/**": { statements: 90, lines: 95, functions: 100 } },
     },
   },
 });
