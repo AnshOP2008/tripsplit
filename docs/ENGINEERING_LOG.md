@@ -16,7 +16,32 @@ This is the record of the quality work behind the app: how each change was check
 - **Cold-judge reviews.** Fresh reviewers with no context scored the repo against the six judging criteria several times. Each pass produced a ranked list of concrete deductions; the fixes below came from those lists. Early passes scored 75–79/100, then 82, then 87, before the final round of fixes.
 - **Spec traceability.** Every numbered section of the problem statement maps to code and to the test that proves it: [`TEST_REPORT.md`](TEST_REPORT.md#requirements-traceability-spec--test) and the README's *Spec section → code* table.
 
-## Real defects found by tests and fixed
+## Timeline (from the commit history, 7–8 Dec 2026)
+
+| When | Round | What was built and verified |
+|---|---|---|
+| 7 Dec, morning | 1. Core | Money engine written test-first (integer minor units, late-joiner eligibility, splits, minimal settlement), Firebase data layer and security rules, then the app: create/join with approval, route planner with map, expenses, balances, report. Playwright e2e and CI from the first hour. |
+| 7 Dec, midday | 2. Design | Full visual system applied (tokens, type, logo, shell); mobile layout checked on phone-sized viewports and fixed. |
+| 7 Dec, afternoon–evening | 3. Real-world use | Payment confirmation by the receiver, UPI pay screen, phone privacy, inbox, group and private chat (private enforced by rules), polls, bills split in chat, checklist, calendar export, public report link, spending insights, reminders, guided tour, suggested stop times. Each feature landed with unit and/or e2e tests. |
+| 8 Dec, morning | 4. Polish | AI chat grounded in the trip's data, phone layouts for chat, tour usability, layout stability. |
+| 8 Dec, afternoon | 5. Hardening | Security, accessibility, efficiency and testing evidence; independent reviews; refactors into small modules; 275 unit tests; route-order optimisation; live verification after every deploy. |
+
+## Earlier problems found and fixed (rounds 1–4)
+
+| Problem | How it showed up | Fix |
+|---|---|---|
+| Late-joiner eligibility needs the exact moment of an expense: an expense entered with only a date could fall on the wrong side of someone's join time | Writing the §9 scenario tests | The exact expense time is kept and compared with each member's join/leave periods |
+| Currencies with 0 or 3 decimal places (JPY, KWD) were formatted and converted as if they had 2 | Unit tests on money formatting | Minor-unit digits per currency everywhere (`toMinor`, `formatMoney`) |
+| A property test generated balances containing `-0`, which compared unequal in assertions | fast-check shrinking a failing case | Generated balances normalised; engine already treated them as zero |
+| CI failed the type check on generated Next.js types that only exist after a build | First CI run | Types declared explicitly instead of relying on generated ones |
+| Content overflowed sideways on phones; the desktop expense dialog sat off-centre; the map didn't fill its area after its container resized | Checking every screen at phone and desktop sizes | Overflow fixed, dialog centred, map size recalculated on resize; e2e updated for the new layout |
+| After pressing Back, the *Try the demo*, *Create* and *Join* buttons stayed stuck on a spinner (Next.js keeps page state alive) | Manual testing of navigation | Busy state reset when the page is shown again, plus a 25 s timeout on trip creation |
+| The guided tour blocked the page: clicks under the highlight didn't work, arrow keys were captured everywhere, tabs snapped back | Using the tour on real screens | Click-through highlight, keys handled only when the tour card has focus, no snap-back; the card can be dragged or moved with arrow keys; e2e covers skip / jump / end / restart |
+| The page jumped when switching sections, because a "Syncing" notice pushed content down on every change | Visual check while switching tabs | The notice appears only for slow syncs (over 1.5 s) and floats; scrollbar space reserved |
+| Insights counted every copy of the demo trip as a separate trip | Checking *My travels* numbers by hand | Each example trip counted once |
+| Chat e2e assertions matched text in a pop-up notification as well as the chat | Flaky e2e after adding notifications | Assertions scoped to the chat panel |
+
+## Defects found in the final review rounds (8 Dec)
 
 | Defect | How it was found | Fix and proof |
 |---|---|---|
