@@ -284,7 +284,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
             </div>
           )}
           {tab === "people" && <PeopleTab />}
-          {tab === "chat" && <ChatTab />}
+          {tab === "chat" && <ChatTab onMenu={() => setMenuOpen(true)} />}
         </main>
       </div>
 
@@ -318,7 +318,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
       <ExpenseSheet open={adding} onOpenChange={setAdding} />
       <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="w-72 gap-0 p-0">
+        <SheetContent side="left" className="w-72 gap-0 p-0 duration-300 ease-[cubic-bezier(.2,.9,.25,1)] data-[side=left]:data-starting-style:-translate-x-full data-[side=left]:data-ending-style:-translate-x-full data-starting-style:opacity-100 data-ending-style:opacity-100 motion-reduce:duration-0">
           <SheetHeader className="border-b-2 border-ink">
             <SheetTitle className="flex items-center gap-2 font-heading text-lg font-bold">
               <span aria-hidden>{trip.coverEmoji ?? "🧳"}</span> <span className="truncate">{trip.name}</span>
@@ -326,7 +326,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
             <SheetDescription>Go to another part of the trip.</SheetDescription>
           </SheetHeader>
           <nav className="flex flex-col gap-1 overflow-y-auto p-3" aria-label="Trip menu">
-            {NAV.map((t) => (
+            {NAV.map((t, i) => (
               <button
                 key={t.key}
                 onClick={() => {
@@ -334,8 +334,10 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
                   go(t.key);
                 }}
                 aria-current={tab === t.key ? "page" : undefined}
+                // Items glide in one after another as the panel opens.
+                style={{ animationDelay: `${60 + i * 30}ms` }}
                 className={cn(
-                  "flex h-11 items-center gap-2.5 rounded-[8px] border-2 px-2.5 text-sm",
+                  "flex h-11 items-center gap-2.5 rounded-[8px] border-2 px-2.5 text-sm transition-colors animate-in fill-mode-both fade-in-0 slide-in-from-left-6 duration-300 motion-reduce:animate-none",
                   tab === t.key ? "border-ink bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >

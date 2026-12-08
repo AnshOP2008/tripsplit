@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Hash, ImagePlus, Lock, MessageCircle, MoreVertical, Pin, PinOff, Plus, Reply, Send, Trash2, UserRound, X } from "lucide-react";
+import { ArrowLeft, Hash, ImagePlus, Lock, Menu, MessageCircle, MoreVertical, Pin, PinOff, Plus, Reply, Send, Trash2, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -87,7 +87,7 @@ export function useUnread(ctx: TripCtx) {
 
 /* ------------------------------------------------------------------ the tab */
 
-export function ChatTab() {
+export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
   const ctx = useTripCtx();
   const router = useRouter();
   const params = useSearchParams();
@@ -110,8 +110,21 @@ export function ChatTab() {
   if (!ctx.me) return <EmptyState icon={MessageCircle} title="Join the trip to chat">Only trip members can read and send messages.</EmptyState>;
 
   return (
-    <div className="grid h-[calc(100dvh-196px)] min-h-[420px] grid-cols-1 overflow-hidden rounded-[12px] border-2 border-ink bg-card shadow-card md:h-[calc(100dvh-112px)] md:grid-cols-[250px_minmax(0,1fr)]">
+    // Phones: the chat fills the whole screen like a messenger app (the trip's sections are behind the
+    // top-left menu on the list, and Back on a conversation). Larger screens: a panel inside the page.
+    <div
+      className="fixed inset-0 z-40 grid h-dvh grid-cols-1 overflow-hidden bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:static md:z-auto md:h-[calc(100dvh-112px)] md:min-h-[420px] md:grid-cols-[250px_minmax(0,1fr)] md:rounded-[12px] md:border-2 md:border-ink md:p-0 md:shadow-card"
+      data-testid="group-chat"
+    >
       <aside className={cn("flex min-h-0 flex-col border-ink md:border-r-2", active && "hidden md:flex")} aria-label="Chats">
+        {onMenu && (
+          <div className="flex items-center gap-2.5 border-b-2 border-ink px-3 py-2.5 md:hidden">
+            <Button variant="outline" size="icon" onClick={onMenu} aria-label="Trip menu">
+              <Menu />
+            </Button>
+            <p className="min-w-0 flex-1 truncate font-heading text-lg font-bold">Group chat</p>
+          </div>
+        )}
         <ConversationList sections={sections} dms={dms} activeKey={desktopActive.key} counts={counts} onOpen={(k) => open(k)} onNewSection={() => setNewSection(true)} />
       </aside>
       <section className={cn("min-h-0 flex-col", active ? "flex" : "hidden md:flex")} aria-label="Conversation">

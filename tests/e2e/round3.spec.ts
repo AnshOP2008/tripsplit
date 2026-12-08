@@ -211,7 +211,6 @@ test("phone: the AI chat fills the screen; menu (top left), history, new chat an
   await page.goto("/");
   await page.getByRole("button", { name: "Open the Europe by Rail example" }).click();
   await page.waitForURL(/\/trip\//);
-  const url = page.url().split("?")[0];
   // Header: menu (top left) instead of a settings button, a theme switch, and only the trip's name.
   await expect(page.getByRole("button", { name: "More sections" })).toHaveCount(0);
   await expect(page.getByRole("banner").or(page.locator("header")).first()).not.toContainText("demo");
@@ -244,4 +243,11 @@ test("phone: the AI chat fills the screen; menu (top left), history, new chat an
   await page.getByRole("navigation", { name: "Trip menu" }).getByRole("button", { name: "Balances" }).click();
   await page.waitForURL(/tab=balances/);
   await expect(page.getByTestId("ai-chat")).toHaveCount(0);
+  // The group chat fills the screen too, with the same menu.
+  await bar.getByRole("button", { name: /^Chat/ }).click();
+  const group = page.getByTestId("group-chat");
+  const g = await group.boundingBox();
+  expect(g && Math.round(g.height)).toBe(844);
+  await group.getByRole("button", { name: "Trip menu" }).click();
+  await expect(page.getByRole("navigation", { name: "Trip menu" })).toBeVisible();
 });
