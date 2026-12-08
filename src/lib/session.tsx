@@ -85,6 +85,21 @@ export function rememberTrip(t: RecentTrip) {
 export function forgetTrip(id: string) {
   localStorage.setItem(TRIPS_KEY, JSON.stringify(recentTrips().filter((x) => x.id !== id)));
 }
+/**
+ * The trips list without older copies of the same example (each "Try the demo" used to make a new
+ * copy). Copies from before the `example` key existed are matched by their "(demo)" name.
+ */
+export function distinctTrips(list: RecentTrip[]): RecentTrip[] {
+  const seen = new Set<string>();
+  return list.filter((t) => {
+    const k = t.example ?? (t.name.endsWith(" (demo)") ? t.name : null);
+    if (!k) return true;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
 export function recentTrips(): RecentTrip[] {
   try {
     return JSON.parse(localStorage.getItem(TRIPS_KEY) ?? "[]");

@@ -12,7 +12,7 @@ import { Avatar, Logo, ThemeToggle, Spinner } from "@/components/bits";
 import { MODE_META } from "@/lib/labels";
 import type { TravelMode } from "@/lib/domain";
 import { NameDialog } from "@/components/name-dialog";
-import { recentTrips, rememberTrip, useSession, type RecentTrip } from "@/lib/session";
+import { distinctTrips, recentTrips, rememberTrip, useSession, type RecentTrip } from "@/lib/session";
 import { createDemoTrip } from "@/lib/db/demo";
 import { createExampleTrip, EXAMPLES } from "@/lib/db/examples";
 import { useResetOnLeave, withTimeout } from "@/lib/use-reset-on-leave";
@@ -36,18 +36,6 @@ const SHOWCASE = [
 function copyOf(recent: RecentTrip[], key: string) {
   const name = `${SHOWCASE.find((x) => x.key === key)?.name} (demo)`;
   return recent.find((t) => t.example === key || (!t.example && t.name === name));
-}
-
-/** Hides older copies of the same example so the list isn't five Rajasthan trips. */
-function withoutOldCopies(recent: RecentTrip[]) {
-  const seen = new Set<string>();
-  return recent.filter((t) => {
-    const k = t.example ?? (t.name.endsWith(" (demo)") ? t.name : null);
-    if (!k) return true;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
 }
 
 /** Decorative hero: a route card, an overlapping settle-up card and a late-joiner note (design 10.1.1). */
@@ -276,7 +264,7 @@ export default function Home() {
               <p className="px-(--card-spacing) text-sm text-muted-foreground">Trips you create or join will show up here.</p>
             ) : (
               <ul className="divide-y px-(--card-spacing)">
-                {withoutOldCopies(recent).slice(0, 6).map((t) => (
+                {distinctTrips(recent).slice(0, 6).map((t) => (
                   <li key={t.id}>
                     <Link href={`/trip/${t.id}`} className="flex min-h-11 items-center gap-3 rounded-[8px] px-1 py-2 hover:bg-muted">
                       <span className="text-xl" aria-hidden>

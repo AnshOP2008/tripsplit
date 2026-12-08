@@ -17,6 +17,7 @@ import { Checklist } from "./checklist";
 import { useNow } from "@/lib/use-now";
 import { presenceText, type TabKey } from "./shell";
 import { PromptChips, TRAVEL_PROMPTS } from "@/components/travel-insights";
+import { AiIcon } from "@/components/ai-icon";
 
 const RouteMap = dynamic(() => import("./route-map"), { ssr: false, loading: () => <Skeleton className="h-full w-full rounded-none" /> });
 
@@ -327,7 +328,7 @@ function AiCard({ askAi }: { askAi: (prompt: string) => void }) {
   return (
     <Card className="gap-2.5 p-4" data-tour="ai">
       <p className="flex items-center gap-2 font-heading text-[15px] font-bold">
-        <Sparkles className="size-4 text-primary-text" /> AI help
+        <AiIcon className="size-5" /> AI help
       </p>
       <PromptChips prompts={OVERVIEW_PROMPTS} onPick={askAi} />
     </Card>

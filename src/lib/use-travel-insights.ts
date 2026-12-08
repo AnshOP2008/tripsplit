@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { firestore } from "@/lib/firebase";
-import { recentTrips } from "@/lib/session";
+import { distinctTrips, recentTrips } from "@/lib/session";
 import type { Expense, Member, Settlement, Stop, Trip } from "@/lib/domain";
 import { countsTowardBalance } from "@/lib/payments";
 import { toExpenseInput } from "@/lib/db/useTrip";
@@ -13,7 +13,8 @@ import { buildInsights, type Insights, type TripInput } from "@/lib/insights";
 async function loadTrips(uid: string): Promise<TripInput[]> {
   const db = firestore();
   const out: TripInput[] = [];
-  for (const r of recentTrips().slice(0, 12)) {
+  // One copy per example trip: several copies of the same demo would count the same spending again.
+  for (const r of distinctTrips(recentTrips()).slice(0, 12)) {
     try {
       const t = await getDoc(doc(db, "trips", r.id));
       if (!t.exists()) continue;

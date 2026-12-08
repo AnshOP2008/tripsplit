@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Bot, ChevronLeft, History, MessageSquarePlus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowUp, ChevronLeft, History, MessageSquarePlus, Trash2 } from "lucide-react";
+import { AiIcon } from "@/components/ai-icon";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/bits";
 import { Markdown } from "@/components/markdown";
@@ -169,8 +170,8 @@ export function AiTab({ ask }: { ask?: string }) {
       <section className={cn("min-h-0 flex-col", listOpen ? "hidden md:flex" : "flex")} aria-label="AI chat">
         {/* header, like a messenger */}
         <div className="flex items-center gap-2.5 border-b-2 border-ink px-3 py-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-ink bg-primary text-primary-foreground">
-            <Bot className="size-5" />
+          <span className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-ink bg-card">
+            <AiIcon className="size-6" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold">{chat && chat.turns.length ? chat.title : "TripSplit AI"}</p>
@@ -188,8 +189,8 @@ export function AiTab({ ask }: { ask?: string }) {
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/50 px-3 py-4" aria-live="polite" aria-label="AI chat messages">
           {turns.length === 0 && !busy && (
             <div className="mx-auto flex max-w-lg flex-col items-center gap-3 pt-4 text-center">
-              <span className="grid size-12 place-items-center rounded-full border-2 border-ink bg-primary/20">
-                <Sparkles className="size-6 text-primary-text" />
+              <span className="grid size-14 place-items-center rounded-full border-2 border-ink bg-card shadow-btn">
+                <AiIcon className="size-8" />
               </span>
               <div>
                 <p className="font-heading text-lg font-bold">Ask anything about {trip.name}</p>
@@ -209,8 +210,8 @@ export function AiTab({ ask }: { ask?: string }) {
           {turns.map((t, k) => (
             <div key={k} className={cn("flex items-end gap-2", t.role === "user" ? "justify-end" : "justify-start")}>
               {t.role === "assistant" && (
-                <span className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-primary text-primary-foreground" aria-label="AI">
-                  <Bot className="size-4" />
+                <span className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-card" aria-label="AI">
+                  <AiIcon className="size-[18px]" />
                 </span>
               )}
               <div
@@ -225,8 +226,8 @@ export function AiTab({ ask }: { ask?: string }) {
           ))}
           {busy && (
             <div className="flex items-end gap-2">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-primary text-primary-foreground">
-                <Bot className="size-4" />
+              <span className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-card">
+                <AiIcon className="size-[18px]" />
               </span>
               <p className="flex items-center gap-2 rounded-[16px] rounded-bl-[4px] border-2 border-ink bg-card px-3 py-2 text-xs text-muted-foreground">
                 <Spinner /> Thinking…

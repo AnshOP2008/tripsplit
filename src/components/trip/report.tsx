@@ -16,6 +16,7 @@ import { downloadCsv, settlementText } from "@/lib/export";
 import { publishReport, unpublishReport } from "@/lib/db/public-report";
 import { useTripCtx } from "./context";
 import { PromptChips } from "@/components/travel-insights";
+import { AiIcon } from "@/components/ai-icon";
 import { SettlePlan } from "./balances";
 
 export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
@@ -36,7 +37,7 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
   const aiCard = (
     <Card className="gap-3 p-4 print:hidden" data-tour="trip-ai-chat">
       <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
-        <Sparkles className="size-4 text-primary-text" /> Ask AI about this trip
+        <AiIcon className="size-5" /> Ask AI about this trip
       </h2>
       <p className="text-xs text-muted-foreground">Pick a question to open it in the AI chat, which knows this trip&apos;s route, people, expenses and balances.</p>
       <PromptChips prompts={["Who should pay whom, and why?", "What did we spend most on, and are we on budget?", "Where could we have saved money?", "Summarise this trip in a few lines"]} onPick={askAi} />

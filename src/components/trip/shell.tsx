@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Bot, ChevronDown, CircleHelp, CloudOff, Home, LayoutGrid, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2, Sparkles, TrendingUp } from "lucide-react";
+import { BarChart3, ChevronDown, CircleHelp, CloudOff, Home, LayoutGrid, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2, Sparkles, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, Logo, ThemeToggle } from "@/components/bits";
 import { cn } from "@/lib/utils";
 import type { Member, Trip } from "@/lib/domain";
-import { recentTrips } from "@/lib/session";
+import { distinctTrips, recentTrips } from "@/lib/session";
 import { tripDayNumber } from "@/lib/time";
 import { useTripCtx } from "./context";
 import { Overview } from "./overview";
@@ -29,17 +29,20 @@ import { useNow } from "@/lib/use-now";
 import { useSession } from "@/lib/session";
 import { TRAVEL_PROMPTS, TravelInsights } from "@/components/travel-insights";
 import { AiTab } from "./ai-tab";
+import { AiIcon } from "@/components/ai-icon";
+
+type IconType = React.ComponentType<{ className?: string }>;
 
 export type TabKey = "overview" | "route" | "expenses" | "balances" | "chat" | "ai" | "report" | "travels" | "people";
 
 /** Desktop sidebar order (design 10.1 shell). */
-const NAV: { key: TabKey; label: string; title: string; icon: typeof Home }[] = [
+const NAV: { key: TabKey; label: string; title: string; icon: IconType }[] = [
   { key: "overview", label: "Overview", title: "Overview", icon: Home },
   { key: "route", label: "Route & map", title: "Route planner", icon: RouteIcon },
   { key: "expenses", label: "Expenses", title: "Expenses", icon: Receipt },
   { key: "balances", label: "Balances", title: "Balances", icon: Scale },
   { key: "chat", label: "Chat", title: "Group chat", icon: MessageCircle },
-  { key: "ai", label: "AI chat", title: "AI chat", icon: Bot },
+  { key: "ai", label: "AI chat", title: "AI chat", icon: AiIcon },
   { key: "report", label: "Analytics", title: "Trip summary", icon: BarChart3 },
   { key: "travels", label: "My travels", title: "Your travel insights", icon: TrendingUp },
   { key: "people", label: "People & settings", title: "Trip settings", icon: Settings },
@@ -257,7 +260,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
                   <Settings /> People & settings {pending > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{pending}</Badge>}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => go("ai")}>
-                  <Bot /> AI chat
+                  <AiIcon /> AI chat
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => go("travels")}>
                   <TrendingUp /> My travels (all trips)
@@ -349,7 +352,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
   );
 }
 
-function TabBtn({ k, label, icon: Icon, tab, go, badge }: { k: TabKey; label: string; icon: typeof Home; tab: TabKey; go: (k: TabKey) => void; badge?: number }) {
+function TabBtn({ k, label, icon: Icon, tab, go, badge }: { k: TabKey; label: string; icon: IconType; tab: TabKey; go: (k: TabKey) => void; badge?: number }) {
   const active = tab === k;
   return (
     <button onClick={() => go(k)} aria-current={active ? "page" : undefined} aria-label={badge ? `${label}, ${badge} unread` : undefined} className="flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold">
@@ -382,7 +385,7 @@ function AvatarStack({ members, isOnline, max = 5, size = 32 }: { members: Membe
 
 function TripSwitcher({ trip }: { trip: Trip }) {
   const router = useRouter();
-  const [list] = useState(() => (typeof window === "undefined" ? [] : recentTrips().filter((t) => t.id !== trip.id).slice(0, 6)));
+  const [list] = useState(() => (typeof window === "undefined" ? [] : distinctTrips(recentTrips().filter((t) => t.id !== trip.id)).slice(0, 6)));
   const fmt = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
   return (
     <DropdownMenu>

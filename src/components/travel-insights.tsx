@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Lightbulb, MapPinned, MessageCircle, NotebookPen, PiggyBank, Plane, Sparkles, TrendingUp, Users } from "lucide-react";
+import { CalendarDays, Lightbulb, MapPinned, NotebookPen, PiggyBank, Plane, Sparkles, TrendingUp, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,6 +13,7 @@ import { fromMinor } from "@/lib/money";
 import { aiPayload, payloadHash } from "@/lib/insights";
 import { fetchInsights, type InsightsResult } from "@/lib/ai-client";
 import { useTravelInsights } from "@/lib/use-travel-insights";
+import { AiIcon } from "@/components/ai-icon";
 
 const SAVED = "tripsplit:insights";
 interface Saved {
@@ -189,7 +190,7 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
         <Card className="scroll-mt-24 gap-4 px-(--card-spacing)" ref={aiRef}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
-              <Sparkles className="size-5 text-primary-text" /> AI insights
+              <AiIcon className="size-6" /> AI insights
             </h2>
             <Button onClick={ask} disabled={asking}>
               {asking ? <Spinner /> : <Sparkles />} Show insights
@@ -253,7 +254,7 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
       {onAsk && (
         <Card className="gap-3 p-4">
           <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
-            <MessageCircle className="size-4 text-primary-text" /> Chat with AI about your trips
+            <AiIcon className="size-5" /> Chat with AI about your trips
           </h2>
           <p className="text-xs text-muted-foreground">Pick a question to open it in the AI chat.</p>
           <PromptChips prompts={TRAVEL_PROMPTS.slice(1)} onPick={onAsk} />

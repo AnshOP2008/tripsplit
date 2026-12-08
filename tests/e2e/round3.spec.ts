@@ -191,7 +191,17 @@ test("examples: home lists 4 example trips; a copy is reused, not duplicated; Ov
   await page.getByRole("button", { name: "Give me ideas for each stop on our route" }).click();
   await page.waitForURL(/tab=ai$/);
   await expect(page.getByLabel("Ask the AI")).toHaveValue("Give me ideas for each stop on our route");
+  // "Start over" makes a second copy, but lists and insights count each example once.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start over" }).click();
+  await page.waitForURL((u) => u.pathname.startsWith("/trip/") && !u.href.startsWith(goa));
+  await expect(page.getByRole("main")).toContainText("Goa");
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Goa Beach Week \(demo\)/ })).toHaveCount(1);
+
   // "My travels" is a section of the trip now, with the same insights as before.
+  await page.goto(goa);
   await page.getByRole("navigation", { name: "Trip sections" }).first().getByRole("button", { name: "My travels" }).click();
   await expect(page.getByText("Your total share")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Goa Beach Week/ })).toHaveCount(1);
 });
