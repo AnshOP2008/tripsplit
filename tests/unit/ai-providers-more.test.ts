@@ -61,7 +61,10 @@ describe("chatJSON provider chain", () => {
   });
 
   it("pulls the JSON object out of prose or a code fence around it", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => reply('Sure!\n```json\n{"a":{"b":1}}\n```\nDone.')));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => reply('Sure!\n```json\n{"a":{"b":1}}\n```\nDone.')),
+    );
     const { chatJSON } = await load({ GROQ_API_KEY: "q-test" });
     expect((await chatJSON({ messages: msg, validate: asObj })).data).toEqual({ a: { b: 1 } });
   });
@@ -115,7 +118,9 @@ describe("chatJSON provider chain", () => {
     const r = await chatJSON({ messages: msg, vision: true, validate: asObj });
     expect(r.provider).toBe("mistral");
     expect(fetch.mock.calls.map(hostOf)).toEqual(["api.mistral.ai"]);
-    await load({ GROQ_API_KEY: "q" }).then((m) => expect(m.chatJSON({ messages: msg, vision: true, validate: asObj })).rejects.toThrow("No AI provider is configured"));
+    await load({ GROQ_API_KEY: "q" }).then((m) =>
+      expect(m.chatJSON({ messages: msg, vision: true, validate: asObj })).rejects.toThrow("No AI provider is configured"),
+    );
   });
 });
 

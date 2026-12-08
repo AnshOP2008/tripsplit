@@ -38,7 +38,10 @@ export async function sendMessage(tripId: string, author: Author, target: Target
     pinned: false,
     deleted: false,
   };
-  const where = target.scope === "group" ? { scope: "group", section: target.section, dmUids: null } : { scope: "dm", section: null, dmUids: dmUidsFor(author.uid, target.withUid) };
+  const where =
+    target.scope === "group"
+      ? { scope: "group", section: target.section, dmUids: null }
+      : { scope: "dm", section: null, dmUids: dmUidsFor(author.uid, target.withUid) };
   const ref = await addDoc(msgs(tripId), { ...base, ...where });
   return ref.id;
 }

@@ -76,6 +76,17 @@ This is the record of the quality work behind the app: how each change was check
 - Every refactor was checked for unchanged behaviour by comparing all string literals and accessible names before and after, then by the full e2e suite.
 - 15 unused generated UI files and 4 unused packages removed; stale section comments and copy-pasted lint reasons corrected.
 - Coverage scope widened from 7 to 15 pure-logic modules (now 96.5% statements, 97.0% lines; money engine 100% lines and functions).
+- Late on 8 Dec:
+  - The trip context now types the trip as always present, because the page renders the provider only after the trip document arrives. That removed 44 non-null assertions (`ctx.trip!`) across 29 files.
+  - Browser storage is now read through one `useSyncExternalStore` hook ([`use-stored.ts`](../src/lib/use-stored.ts)) instead of copying it into state in effects. This removed five lint exceptions. The hook keeps working in memory when the browser refuses storage, and it stays in sync across tabs.
+  - The missing-config error is now derived rather than set in an effect.
+- Prettier now formats all source code (`npm run format`), and CI fails on unformatted files. `.gitattributes` normalises line endings to LF; the tree had mixed CRLF and LF.
+- A settlement verifier ([`verify.ts`](../src/lib/money/verify.ts)) checks every plan the app shows against the balances. It shares no code with the solver, and it surfaced no faults.
+- Writing 97 more unit tests found three bugs in the offline sentence parser, each fixed with a regression test:
+  - "Day 2 dinner 2400" was read as 2;
+  - "rs" at the end of a word was read as rupees;
+  - a currency written after the number ("25 usd") was ignored.
+- CI gained a gitleaks secret scan over the full history, GitHub CodeQL and Dependabot.
 
 ## Debugging notes (problems in the tooling, and their root causes)
 
@@ -89,4 +100,4 @@ This is the record of the quality work behind the app: how each change was check
 
 ## Numbers today
 
-279 unit, property-based and component tests · 16 security-rules tests · 18 Playwright end-to-end tests (14 multi-user + 4 accessibility scans) · coverage 96.5% statements over 15 pure-logic modules · 0 axe violations · `npm audit` 0 · Lighthouse desktop 99/100/100/100.
+385 unit, property-based and component tests · 16 security-rules tests · 19 Playwright end-to-end tests (15 multi-user and keyboard-only + 4 accessibility scans) · coverage 96.6% statements over 15 pure-logic modules · 0 axe violations · `npm audit` 0 · Lighthouse desktop 99/100/100/100.

@@ -26,7 +26,10 @@ export function BalancesTab() {
   const [asOf, setAsOf] = useState<number | null>(null);
   const [explain, setExplain] = useState<string | null>(null);
 
-  const balances = useMemo(() => (asOf === null ? ctx.balances : computeBalances(ctx.infos, ctx.inputs, ctx.settleInputs, asOf)), [asOf, ctx.balances, ctx.infos, ctx.inputs, ctx.settleInputs]);
+  const balances = useMemo(
+    () => (asOf === null ? ctx.balances : computeBalances(ctx.infos, ctx.inputs, ctx.settleInputs, asOf)),
+    [asOf, ctx.balances, ctx.infos, ctx.inputs, ctx.settleInputs],
+  );
   const transfers = useMemo(() => {
     try {
       return settlementPlan(new Map([...ctx.balances.values()].map((b) => [b.memberId, b.net])));
@@ -46,7 +49,9 @@ export function BalancesTab() {
   if (ctx.expenses.length === 0 && ctx.settlements.length === 0)
     return (
       <div className="mx-auto max-w-md pt-6">
-        <EmptyState icon={Scale} title="Everyone's even">Balances appear as soon as the first expense is added.</EmptyState>
+        <EmptyState icon={Scale} title="Everyone's even">
+          Balances appear as soon as the first expense is added.
+        </EmptyState>
       </div>
     );
 
@@ -103,13 +108,21 @@ export function BalancesTab() {
                         <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
                           {m.name}
                           {m.id === ctx.me?.id && <span className="font-normal text-muted-foreground">(you)</span>}
-                          {m.role === "admin" && <Badge variant="secondary" className="h-5 text-[10px]">Admin</Badge>}
+                          {m.role === "admin" && (
+                            <Badge variant="secondary" className="h-5 text-[10px]">
+                              Admin
+                            </Badge>
+                          )}
                         </p>
                         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
-                          <div className={cn("h-full rounded-full", b.net >= 0 ? "bg-positive" : "bg-negative")} style={{ width: `${b.net === 0 ? 0 : pct}%` }} />
+                          <div
+                            className={cn("h-full rounded-full", b.net >= 0 ? "bg-positive" : "bg-negative")}
+                            style={{ width: `${b.net === 0 ? 0 : pct}%` }}
+                          />
                         </div>
                         <p className="mt-1 text-[11px] text-muted-foreground">
-                          {b.net > 0 ? "gets back" : b.net < 0 ? "owes" : "settled"} · paid <Money minor={b.paid} currency={ctx.currency} /> · share <Money minor={b.consumed} currency={ctx.currency} />
+                          {b.net > 0 ? "gets back" : b.net < 0 ? "owes" : "settled"} · paid <Money minor={b.paid} currency={ctx.currency} /> · share{" "}
+                          <Money minor={b.consumed} currency={ctx.currency} />
                         </p>
                       </div>
                       <BalanceChip minor={b.net} currency={ctx.currency} />
@@ -190,14 +203,14 @@ function WhyCard({ memberId, className, onMore }: { memberId: string; className?
 function ExplainDialog({ memberId, onClose }: { memberId: string | null; onClose: () => void }) {
   const ctx = useTripCtx();
   const m = memberId ? ctx.memberById.get(memberId) : null;
-  const lines = useMemo(() => (memberId ? explainBalance(memberId, ctx.infos, ctx.inputs, ctx.settleInputs) : []), [memberId, ctx.infos, ctx.inputs, ctx.settleInputs]);
-  const excluded = useMemo(
-    () => {
-      const info = ctx.infos.find((x) => x.id === memberId);
-      return info ? ctx.expenses.filter((e) => !lines.some((l) => l.id === e.id) && !isActiveAt(info, e.spentAt)) : [];
-    },
-    [memberId, ctx.expenses, ctx.infos, lines],
+  const lines = useMemo(
+    () => (memberId ? explainBalance(memberId, ctx.infos, ctx.inputs, ctx.settleInputs) : []),
+    [memberId, ctx.infos, ctx.inputs, ctx.settleInputs],
   );
+  const excluded = useMemo(() => {
+    const info = ctx.infos.find((x) => x.id === memberId);
+    return info ? ctx.expenses.filter((e) => !lines.some((l) => l.id === e.id) && !isActiveAt(info, e.spentAt)) : [];
+  }, [memberId, ctx.expenses, ctx.infos, lines]);
   const net = lines.at(-1)?.running ?? 0;
   return (
     <Dialog open={!!m} onOpenChange={(o) => !o && onClose()}>

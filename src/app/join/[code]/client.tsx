@@ -143,7 +143,11 @@ export default function JoinClient() {
             The code <span className="font-mono">{code}</span> doesn’t match any trip. The admin may have reset the link. Ask them for a fresh one.
           </EmptyState>
         )}
-        {state.kind === "error" && <EmptyState icon={SearchX} title="Something went wrong">{state.message}</EmptyState>}
+        {state.kind === "error" && (
+          <EmptyState icon={SearchX} title="Something went wrong">
+            {state.message}
+          </EmptyState>
+        )}
         {state.kind === "ready" && !locked && (
           <Card className="gap-5 px-6 py-6">
             <div className="space-y-1 text-center">
@@ -165,12 +169,22 @@ export default function JoinClient() {
               <Button type="submit" size="lg" className="w-full" disabled={!you.trim() || busy}>
                 {busy ? <Spinner /> : null} Join trip <ArrowRight />
               </Button>
-              <p className="text-center text-xs text-muted-foreground"><b className="text-foreground">No account needed.</b> Your join time is recorded, so you won’t be charged for expenses from before you joined.</p>
+              <p className="text-center text-xs text-muted-foreground">
+                <b className="text-foreground">No account needed.</b> Your join time is recorded, so you won’t be charged for expenses from before you joined.
+              </p>
             </form>
           </Card>
         )}
         {locked && (
-          <EmptyState icon={Lock} title="This trip isn't taking new members" action={<Button variant="outline" onClick={() => router.push("/")}>Go home</Button>}>
+          <EmptyState
+            icon={Lock}
+            title="This trip isn't taking new members"
+            action={
+              <Button variant="outline" onClick={() => router.push("/")}>
+                Go home
+              </Button>
+            }
+          >
             The admin has locked joining. Ask them to open it or approve you.
           </EmptyState>
         )}
@@ -184,18 +198,19 @@ export default function JoinClient() {
             </Badge>
             <h1 className="font-heading text-xl font-bold">Waiting for the admin to approve you</h1>
             <p className="max-w-xs text-sm text-muted-foreground">
-              Your request to join <b className="text-foreground">{state.tripName}</b> was sent. Keep this page open: you’ll be taken to the trip as soon as you’re approved.
+              Your request to join <b className="text-foreground">{state.tripName}</b> was sent. Keep this page open: you’ll be taken to the trip as soon as
+              you’re approved.
             </p>
-              <Button
-                variant="outline"
-                onClick={async () => {
-                  const user = await ensureSignedIn();
-                  await cancelJoinRequest(state.tripId, user.uid);
-                  setState({ kind: "ready", tripId: state.tripId, tripName: state.tripName });
-                }}
-              >
-                Cancel request
-              </Button>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                const user = await ensureSignedIn();
+                await cancelJoinRequest(state.tripId, user.uid);
+                setState({ kind: "ready", tripId: state.tripId, tripName: state.tripName });
+              }}
+            >
+              Cancel request
+            </Button>
           </Card>
         )}
       </main>

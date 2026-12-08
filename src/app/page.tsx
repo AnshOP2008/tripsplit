@@ -65,7 +65,10 @@ export default function Home() {
 
   function join(e: React.FormEvent) {
     e.preventDefault();
-    const c = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const c = code
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
     if (c.length !== JOIN_CODE_LENGTH) {
       toast.error("Join codes are 6 characters, like K7MQ2X");
       return;
@@ -127,11 +130,22 @@ export default function Home() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-10" aria-labelledby="examples-h">
-          <h2 id="examples-h" className="page-title mb-1 text-2xl">Example trips</h2>
-          <p className="mb-4 text-sm text-muted-foreground">Each opens your own private copy with a route, expenses, a busy group chat and a payment waiting for you. Change anything; nobody else sees it.</p>
+          <h2 id="examples-h" className="page-title mb-1 text-2xl">
+            Example trips
+          </h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Each opens your own private copy with a route, expenses, a busy group chat and a payment waiting for you. Change anything; nobody else sees it.
+          </p>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {SHOWCASE.map((x) => (
-              <ExampleCard key={x.key} x={x} hasCopy={!!copyOf(recent, x.key)} loading={demoLoading === x.key} busy={!!demoLoading} onStart={(fresh) => startDemo(x.key, fresh)} />
+              <ExampleCard
+                key={x.key}
+                x={x}
+                hasCopy={!!copyOf(recent, x.key)}
+                loading={demoLoading === x.key}
+                busy={!!demoLoading}
+                onStart={(fresh) => startDemo(x.key, fresh)}
+              />
             ))}
           </ul>
         </section>
@@ -193,21 +207,26 @@ function RecentTripsCard({ recent }: { recent: RecentTrip[] }) {
         <p className="px-(--card-spacing) text-sm text-muted-foreground">Trips you create or join will show up here.</p>
       ) : (
         <ul className="divide-y px-(--card-spacing)">
-          {distinctTrips(recent).slice(0, RECENT_TRIPS_SHOWN).map((t) => (
-            <li key={t.id}>
-              <Link href={`/trip/${t.id}`} className="flex min-h-11 items-center gap-3 rounded-[8px] px-1 py-2 hover:bg-muted">
-                <span className="text-xl" aria-hidden>
-                  {t.emoji ?? "🧳"}
-                </span>
-                <span className="flex-1 truncate text-sm font-semibold">{t.name}</span>
-                <ArrowRight className="size-4 text-muted-foreground" />
-              </Link>
-            </li>
-          ))}
+          {distinctTrips(recent)
+            .slice(0, RECENT_TRIPS_SHOWN)
+            .map((t) => (
+              <li key={t.id}>
+                <Link href={`/trip/${t.id}`} className="flex min-h-11 items-center gap-3 rounded-[8px] px-1 py-2 hover:bg-muted">
+                  <span className="text-xl" aria-hidden>
+                    {t.emoji ?? "🧳"}
+                  </span>
+                  <span className="flex-1 truncate text-sm font-semibold">{t.name}</span>
+                  <ArrowRight className="size-4 text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
         </ul>
       )}
       {recent.length > 0 && (
-        <Link href="/insights" className="mx-(--card-spacing) flex items-center gap-2 rounded-[8px] border-2 border-ink bg-primary/15 px-3 py-2 text-sm font-semibold hover:bg-primary/25">
+        <Link
+          href="/insights"
+          className="mx-(--card-spacing) flex items-center gap-2 rounded-[8px] border-2 border-ink bg-primary/15 px-3 py-2 text-sm font-semibold hover:bg-primary/25"
+        >
           <Sparkles className="size-4 text-primary-text" /> Your spending insights
           <ArrowRight className="ml-auto size-4" />
         </Link>

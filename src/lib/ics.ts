@@ -54,7 +54,14 @@ const fold = (line: string) => {
 };
 
 export function buildIcs(trip: IcsTrip, stops: IcsStop[], legs: { fromId: string; toId: string; mode: string }[], now = Date.now()): string {
-  const lines: string[] = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TripSplit//Itinerary//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${esc(trip.name)}`];
+  const lines: string[] = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//TripSplit//Itinerary//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    `X-WR-CALNAME:${esc(trip.name)}`,
+  ];
   const event = (uid: string, start: string[], end: string[], summary: string, extra: string[] = []) =>
     lines.push("BEGIN:VEVENT", `UID:${uid}@tripsplit`, `DTSTAMP:${utc(now)}`, ...start, ...end, `SUMMARY:${esc(summary)}`, ...extra, "END:VEVENT");
 

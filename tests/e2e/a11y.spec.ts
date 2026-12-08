@@ -14,7 +14,13 @@ async function scan(page: Page, where: string) {
   // Map markers can sit closer than 24 px when zoomed out (WCAG 2.5.8 spacing). Every stop is also
   // fully operable from the stop list next to the map, so the marker layer itself is not scanned.
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).exclude(".leaflet-marker-pane").analyze();
-  const summary = violations.map((v) => `${where}: ${v.id} (${v.impact}) ×${v.nodes.length}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+  const summary = violations.map(
+    (v) =>
+      `${where}: ${v.id} (${v.impact}) ×${v.nodes.length}: ${v.nodes
+        .slice(0, 3)
+        .map((n) => n.target.join(" "))
+        .join(" | ")}`,
+  );
   return summary;
 }
 

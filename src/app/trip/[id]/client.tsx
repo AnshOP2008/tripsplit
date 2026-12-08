@@ -53,7 +53,11 @@ export default function TripClient() {
   if (data.status === "missing" || data.status === "error" || !data.trip)
     return (
       <Centered>
-        <EmptyState icon={data.status === "error" ? WifiOff : SearchX} title={data.status === "error" ? "Couldn't load this trip" : "Trip not found"} action={<Button onClick={() => router.push("/")}>Go home</Button>}>
+        <EmptyState
+          icon={data.status === "error" ? WifiOff : SearchX}
+          title={data.status === "error" ? "Couldn't load this trip" : "Trip not found"}
+          action={<Button onClick={() => router.push("/")}>Go home</Button>}
+        >
           {data.status === "error" ? "Check your connection and try again." : "It may have been deleted."}
         </EmptyState>
       </Centered>
@@ -62,7 +66,14 @@ export default function TripClient() {
   const tab = (search.get("tab") as TabKey) || "overview";
   return (
     <TripProvider data={data} trip={data.trip} uid={user.uid} name={name}>
-      <TripShell tab={tab} online={online} justCreated={search.get("created") === "1"} query={search.get("q") ?? undefined} ask={search.get("ask") ?? undefined} run={search.get("run") === "1"} />
+      <TripShell
+        tab={tab}
+        online={online}
+        justCreated={search.get("created") === "1"}
+        query={search.get("q") ?? undefined}
+        ask={search.get("ask") ?? undefined}
+        run={search.get("run") === "1"}
+      />
     </TripProvider>
   );
 }

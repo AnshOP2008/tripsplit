@@ -69,7 +69,14 @@ for (const theme of ["light", "dark"]) {
 
   // ---- mobile (same trip: copy the signed-in session) ----
   const state = await d.context().storageState({ indexedDB: true });
-  const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme, storageState: state });
+  const mctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    colorScheme: theme,
+    storageState: state,
+  });
   await mctx.addInitScript((t) => localStorage.setItem("theme", t), theme);
   const m = await mctx.newPage();
   for (const tab of ["overview", "route", "expenses", "balances", "chat"]) {

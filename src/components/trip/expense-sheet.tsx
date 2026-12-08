@@ -110,9 +110,13 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
 
   const ineligibleOn = ctx.members.filter((m) => rows[m.id]?.on && !isActiveAt(m, spentAt));
   const preview = useMemo(() => {
-    if (!(amountMinor > 0) || participants.length === 0) return { shares: null as Map<string, number> | null, error: participants.length === 0 ? "Pick at least one person to split with" : null };
+    if (!(amountMinor > 0) || participants.length === 0)
+      return { shares: null as Map<string, number> | null, error: participants.length === 0 ? "Pick at least one person to split with" : null };
     try {
-      return { shares: computeShares({ id: "x", title: title || "Expense", amount: amountMinor, currency, fxRate: 1, paidBy, spentAt, splitType, participants }), error: null };
+      return {
+        shares: computeShares({ id: "x", title: title || "Expense", amount: amountMinor, currency, fxRate: 1, paidBy, spentAt, splitType, participants }),
+        error: null,
+      };
     } catch (e) {
       return { shares: null, error: e instanceof Error ? e.message : String(e) };
     }
@@ -157,7 +161,12 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
     if (!aiText.trim()) return;
     setAiBusy("text");
     try {
-      const r = await parseExpenseText(aiText, ctx.members.map((m) => m.name), trip.baseCurrency, ctx.me?.name ?? "");
+      const r = await parseExpenseText(
+        aiText,
+        ctx.members.map((m) => m.name),
+        trip.baseCurrency,
+        ctx.me?.name ?? "",
+      );
       applyParsed(r.data);
       toast.success(r.source === "rules" ? "Filled in from your text" : `Filled in by AI (${r.source}). Check it before saving.`);
     } catch (e) {
@@ -205,7 +214,8 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
       toast.success(editing ? "Expense updated" : `Added ${formatMoney(amountMinor, currency)} · ${draft.title}`);
       onOpenChange(false);
     } catch (e) {
-      if (e instanceof ConflictError) toast.error("Someone edited this expense at the same time", { description: "Their change is shown now. Re-open it to apply yours." });
+      if (e instanceof ConflictError)
+        toast.error("Someone edited this expense at the same time", { description: "Their change is shown now. Re-open it to apply yours." });
       else toast.error("Couldn't save", { description: e instanceof Error ? e.message : String(e) });
     } finally {
       setSaving(false);
@@ -251,11 +261,36 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
               currency={currency}
               onCurrency={setCurrency}
               autoFocus={!editing}
-              hint={each > 0 ? `≈ ${formatMoney(each, currency)} each · ${participants.length} people` : participants.length > 0 ? `${participants.length} people in the split` : "Pick who shares it below"}
+              hint={
+                each > 0
+                  ? `≈ ${formatMoney(each, currency)} each · ${participants.length} people`
+                  : participants.length > 0
+                    ? `${participants.length} people in the split`
+                    : "Pick who shares it below"
+              }
             />
-            {currency !== trip.baseCurrency && <ExpenseFxRow currency={currency} baseCurrency={trip.baseCurrency} fxRate={fxRate} onFxRate={setFxRate} fxState={fxState} amountMinor={amountMinor} />}
+            {currency !== trip.baseCurrency && (
+              <ExpenseFxRow
+                currency={currency}
+                baseCurrency={trip.baseCurrency}
+                fxRate={fxRate}
+                onFxRate={setFxRate}
+                fxState={fxState}
+                amountMinor={amountMinor}
+              />
+            )}
 
-            {!editing && <ExpenseAiFill open={aiOpen} onToggleOpen={() => setAiOpen((v) => !v)} text={aiText} onText={setAiText} busy={aiBusy} onSubmitText={runText} onScan={runScan} />}
+            {!editing && (
+              <ExpenseAiFill
+                open={aiOpen}
+                onToggleOpen={() => setAiOpen((v) => !v)}
+                text={aiText}
+                onText={setAiText}
+                busy={aiBusy}
+                onSubmitText={runText}
+                onScan={runScan}
+              />
+            )}
 
             <CategoryPicker value={category} onChange={setCategory} />
 
@@ -295,7 +330,15 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
               hasIneligible={ineligibleOn.length > 0}
             />
 
-            <StopFixedNotesFields stops={ctx.stops} stopId={stopId} onStopId={setStopId} isFixed={isFixed} onFixed={setIsFixed} notes={notes} onNotes={setNotes} />
+            <StopFixedNotesFields
+              stops={ctx.stops}
+              stopId={stopId}
+              onStopId={setStopId}
+              isFixed={isFixed}
+              onFixed={setIsFixed}
+              notes={notes}
+              onNotes={setNotes}
+            />
 
             {expense && <ExpenseComments expenseId={expense.id} />}
 

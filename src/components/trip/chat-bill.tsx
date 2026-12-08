@@ -55,7 +55,10 @@ export function BillCard({ m }: { m: Message }) {
   return (
     <div className="w-[min(360px,calc(100vw-180px))] space-y-2.5">
       <div className="flex items-start gap-2">
-        <span className="grid size-9 shrink-0 place-items-center rounded-[8px] border-2 border-ink" style={{ background: `color-mix(in oklch, ${M.color} 25%, transparent)` }}>
+        <span
+          className="grid size-9 shrink-0 place-items-center rounded-[8px] border-2 border-ink"
+          style={{ background: `color-mix(in oklch, ${M.color} 25%, transparent)` }}
+        >
           <M.icon className="size-4" style={{ color: M.color }} />
         </span>
         <div className="min-w-0 flex-1">
@@ -74,12 +77,24 @@ export function BillCard({ m }: { m: Message }) {
       {m.text && <p className="text-xs break-words whitespace-pre-wrap">{m.text}</p>}
 
       <div>
-        <div className="h-2 overflow-hidden rounded-full border border-ink bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Share of the bill claimed">
+        <div
+          className="h-2 overflow-hidden rounded-full border border-ink bg-muted"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Share of the bill claimed"
+        >
           <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">
           <Money minor={claimed} currency={ctx.currency} /> of <Money minor={bill.total} currency={ctx.currency} /> claimed
-          {claimed < bill.total && !added && <> · <Money minor={bill.total - claimed} currency={ctx.currency} /> left</>}
+          {claimed < bill.total && !added && (
+            <>
+              {" "}
+              · <Money minor={bill.total - claimed} currency={ctx.currency} /> left
+            </>
+          )}
         </p>
       </div>
 
@@ -104,7 +119,11 @@ export function BillCard({ m }: { m: Message }) {
                   ) : st === "pending" ? (
                     <Hourglass className="size-4 text-warning" aria-label="Paid, waiting for confirmation" />
                   ) : id === meId ? (
-                    <Button size="xs" variant="accent" onClick={() => setPay({ from: id, to: bill.paidBy, amount: shareOf(id), billMessageId: m.id, label: bill.title })}>
+                    <Button
+                      size="xs"
+                      variant="accent"
+                      onClick={() => setPay({ from: id, to: bill.paidBy, amount: shareOf(id), billMessageId: m.id, label: bill.title })}
+                    >
                       <Smartphone /> Pay
                     </Button>
                   ) : (
@@ -128,7 +147,9 @@ export function BillCard({ m }: { m: Message }) {
           </Button>
         )}
       </div>
-      {added && expense && <p className="text-[11px] text-muted-foreground">Added to Expenses as an exact split. Tap Pay to pay {payer?.name} back for your part.</p>}
+      {added && expense && (
+        <p className="text-[11px] text-muted-foreground">Added to Expenses as an exact split. Tap Pay to pay {payer?.name} back for your part.</p>
+      )}
 
       {claiming && <ClaimDialog m={m} open={claiming} onOpenChange={setClaiming} />}
       <AddBillDialog m={m} open={adding} onOpenChange={setAdding} />
@@ -179,7 +200,12 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
   const submit = async () => {
     setBusy(true);
     try {
-      await onSend({ kind: "bill", image, text: note, bill: { title: title.trim(), total: minor, paidBy, spentAt: Date.now(), category, expenseId: null, remainder: null } });
+      await onSend({
+        kind: "bill",
+        image,
+        text: note,
+        bill: { title: title.trim(), total: minor, paidBy, spentAt: Date.now(), category, expenseId: null, remainder: null },
+      });
       setImage(null);
       setFile(null);
       setTitle("");
@@ -202,7 +228,13 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
         <div className="flex items-center gap-2">
           <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-ink bg-card px-3 text-sm font-semibold hover:bg-muted">
             <Camera className="size-4" /> {image ? "Change photo" : "Receipt photo"}
-            <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0]).finally(() => (e.target.value = ""))} aria-label="Receipt photo" />
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(e) => pick(e.target.files?.[0]).finally(() => (e.target.value = ""))}
+              aria-label="Receipt photo"
+            />
           </label>
           {file && (
             <Button variant="ghost" onClick={scan} disabled={scanning}>
@@ -216,7 +248,13 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
         )}
         <div className="grid grid-cols-1 gap-3 *:min-w-0 sm:grid-cols-2">
           <Field label="What was it" htmlFor="billtitle">
-            <Input id="billtitle" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={BILL_TITLE_MAX} placeholder="e.g. Dinner at Chokhi Dhani" />
+            <Input
+              id="billtitle"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={BILL_TITLE_MAX}
+              placeholder="e.g. Dinner at Chokhi Dhani"
+            />
           </Field>
           <Field label={`Total (${ctx.currency})`} htmlFor="billamt">
             <Input id="billamt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="2400" />

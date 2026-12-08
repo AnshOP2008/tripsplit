@@ -4,38 +4,25 @@
     {
       "name": "tripsplit-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev"
-      ],
+      "runtimeArgs": ["run", "dev"],
       "port": 3000
     },
     {
       "name": "design-mockups",
       "runtimeExecutable": "python",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "4600",
-        "--directory",
-        "design"
-      ],
+      "runtimeArgs": ["-m", "http.server", "4600", "--directory", "design"],
       "port": 4600
     },
     {
       "name": "tripsplit-emu",
       "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "scripts/dev-emu.mjs"
-      ],
+      "runtimeArgs": ["scripts/dev-emu.mjs"],
       "port": 3100
     },
     {
       "name": "tripsplit-prodemu",
       "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "scripts/start-prod-emu.mjs"
-      ],
+      "runtimeArgs": ["scripts/start-prod-emu.mjs"],
       "port": 3200
     }
   ]

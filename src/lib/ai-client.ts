@@ -59,7 +59,11 @@ export function ruleParse(text: string, members: string[], me: string): ParsedEx
       if (names.length) out.splitWith = [...new Set(names)];
     }
   }
-  for (const [c, re] of CATEGORY_WORDS) if (re.test(t)) { out.category = c; break; }
+  for (const [c, re] of CATEGORY_WORDS)
+    if (re.test(t)) {
+      out.category = c;
+      break;
+    }
   if (!out.title && out.category) out.title = capitalise(t.match(CATEGORY_WORDS.find(([c]) => c === out.category)![1])![0]);
   if (/\byesterday\b/i.test(t)) out.date = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
   // Confident enough to skip AI only if we got an amount and a title.
@@ -85,7 +89,9 @@ function capitalise(s: string) {
 
 /** POST to the AI route with the user's Firebase ID token (the route refuses anonymous callers). */
 export async function aiFetch(task: string, body: unknown): Promise<Response> {
-  const token = await auth().currentUser?.getIdToken().catch(() => undefined);
+  const token = await auth()
+    .currentUser?.getIdToken()
+    .catch(() => undefined);
   return fetch(`/api/ai/${task}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -140,7 +146,10 @@ export async function scanReceipt(file: File, currency: string): Promise<{ data:
 
 /** Find the grand total in OCR text: prefer lines with "total", else the largest amount. */
 export function totalFromText(text: string): ParsedExpense {
-  const lines = text.split(/\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = text
+    .split(/\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   const num = (l: string) => [...l.matchAll(/(\d[\d,]*\.\d{2}|\d[\d,]{2,})/g)].map((m) => Number(m[1].replace(/,/g, ""))).filter((n) => n > 0 && n < 1e7);
   const totalLine = [...lines].reverse().find((l) => /grand\s*total|total|amount\s*due|net\s*payable/i.test(l) && num(l).length);
   const amount = totalLine ? Math.max(...num(totalLine)) : Math.max(0, ...lines.flatMap(num));

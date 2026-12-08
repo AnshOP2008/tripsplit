@@ -92,7 +92,10 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
   }, [ctx.infos, ctx.inputs, ctx.settleInputs, trip.timeZone]);
   const context = useMemo(() => {
     const here = tripContextText({ trip, members: ctx.members, stops: ctx.stops, legs: ctx.legs, expenses: ctx.expenses, report, meId: ctx.me?.id ?? null });
-    const all = ins && ins.trips.length > 0 ? `\n\nMY TRIPS ON THIS DEVICE (my own share, exact totals):\n${JSON.stringify(aiPayload(ins, fromMinor)).slice(0, OTHER_TRIPS_CONTEXT_CHARS)}` : "";
+    const all =
+      ins && ins.trips.length > 0
+        ? `\n\nMY TRIPS ON THIS DEVICE (my own share, exact totals):\n${JSON.stringify(aiPayload(ins, fromMinor)).slice(0, OTHER_TRIPS_CONTEXT_CHARS)}`
+        : "";
     return here + all;
   }, [trip, ctx.members, ctx.stops, ctx.legs, ctx.expenses, ctx.me, report, ins]);
 

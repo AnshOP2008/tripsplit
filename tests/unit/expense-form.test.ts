@@ -51,7 +51,14 @@ describe("initialRows", () => {
   });
 
   it("for a saved exact split, shows amounts in major units of the expense currency", () => {
-    const e = expense({ splitType: "exact", amount: 12345, participants: [{ memberId: "a", value: 10000 }, { memberId: "n", value: 2345, explicit: true }] });
+    const e = expense({
+      splitType: "exact",
+      amount: 12345,
+      participants: [
+        { memberId: "a", value: 10000 },
+        { memberId: "n", value: 2345, explicit: true },
+      ],
+    });
     const rows = initialRows(members, e, T0);
     expect(rows.a).toEqual({ on: true, value: "100", explicit: false });
     expect(rows.n).toEqual({ on: true, value: "23.45", explicit: true });
@@ -64,7 +71,13 @@ describe("initialRows", () => {
   });
 
   it("shows shares and percents as typed, not converted", () => {
-    const e = expense({ splitType: "shares", participants: [{ memberId: "a", value: 2 }, { memberId: "k", value: 1 }] });
+    const e = expense({
+      splitType: "shares",
+      participants: [
+        { memberId: "a", value: 2 },
+        { memberId: "k", value: 1 },
+      ],
+    });
     const rows = initialRows(members, e, T0);
     expect(rows.a.value).toBe("2");
     expect(rows.k.value).toBe("1");
@@ -88,7 +101,10 @@ describe("buildParticipants", () => {
 
   it("parses exact amounts into minor units, blank meaning zero", () => {
     const p = buildParticipants(members, { a: row(true, "1,250.5"), k: row(true, "") }, "exact", "INR", T0);
-    expect(p).toEqual([{ memberId: "a", value: 125050 }, { memberId: "k", value: 0 }]);
+    expect(p).toEqual([
+      { memberId: "a", value: 125050 },
+      { memberId: "k", value: 0 },
+    ]);
   });
 
   it("blank shares default to 1 and blank percent to 0", () => {
@@ -111,7 +127,10 @@ describe("buildParticipants", () => {
   });
 
   it("round-trips a saved exact split through the form unchanged", () => {
-    const participants = [{ memberId: "a", value: 200001 }, { memberId: "k", value: 99999 }];
+    const participants = [
+      { memberId: "a", value: 200001 },
+      { memberId: "k", value: 99999 },
+    ];
     const e = expense({ splitType: "exact", participants });
     expect(buildParticipants(members, initialRows(members, e, T0), "exact", "INR", T0)).toEqual(participants);
   });

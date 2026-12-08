@@ -13,7 +13,11 @@ export const metadata: Metadata = {
     "Plan multi-stop group trips together, track shared expenses as you go, and settle up fairly with the fewest payments. Handles late joiners, early leavers and partial participation.",
   applicationName: "TripSplit",
   manifest: "/manifest.webmanifest",
-  openGraph: { title: "TripSplit: plan the route, split the bill, stay friends", description: "Collaborative group trip planner with smart expense settlement.", type: "website" },
+  openGraph: {
+    title: "TripSplit: plan the route, split the bill, stay friends",
+    description: "Collaborative group trip planner with smart expense settlement.",
+    type: "website",
+  },
   twitter: { card: "summary_large_image", title: "TripSplit", description: "Plan the route. Split the bill. Stay friends." },
 };
 
@@ -31,7 +35,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${inter.variable} ${poppins.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col">
-        <a href="#main" className="sr-only z-[100] rounded-[10px] border-2 border-foreground bg-primary px-4 py-2 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+        <a
+          href="#main"
+          className="sr-only z-[100] rounded-[10px] border-2 border-foreground bg-primary px-4 py-2 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        >
           Skip to content
         </a>
         <Providers>{children}</Providers>

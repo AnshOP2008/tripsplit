@@ -38,7 +38,10 @@ describe("simplifyDebts: optimality and shape", () => {
   it("property: the number of payments is exactly (people with a balance) − (max zero-sum groups)", () => {
     fc.assert(
       fc.property(zeroSum(9), (nets) => {
-        const vals = [...nets.entries()].filter(([, v]) => v !== 0).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, v]) => v);
+        const vals = [...nets.entries()]
+          .filter(([, v]) => v !== 0)
+          .sort(([a], [b]) => (a < b ? -1 : 1))
+          .map(([, v]) => v);
         const ts = simplifyDebts(nets);
         expect(ts.length).toBe(vals.length === 0 ? 0 : vals.length - maxZeroSumPartition(vals).length);
       }),
@@ -66,7 +69,10 @@ describe("simplifyDebts: optimality and shape", () => {
     fc.assert(
       fc.property(zeroSum(8), fc.integer(), (nets, seed) => {
         const entries = [...nets.entries()];
-        const shuffled = entries.map((e, i) => [e, ((i + 1) * (seed | 1) * 2654435761) >>> 0] as const).sort((a, b) => a[1] - b[1]).map(([e]) => e);
+        const shuffled = entries
+          .map((e, i) => [e, ((i + 1) * (seed | 1) * 2654435761) >>> 0] as const)
+          .sort((a, b) => a[1] - b[1])
+          .map(([e]) => e);
         expect(simplifyDebts(new Map(shuffled))).toEqual(simplifyDebts(nets));
         expect(simplifyDebts(Object.fromEntries(shuffled))).toEqual(simplifyDebts(nets));
       }),
@@ -131,12 +137,42 @@ describe("computeShares: rejected inputs and fairness", () => {
   });
 
   it("rejects negative or fractional exact amounts even when they add up", () => {
-    expect(() => computeShares(ex({ splitType: "exact", amount: 1000, participants: [{ memberId: "a", value: 1100 }, { memberId: "b", value: -100 }] }))).toThrow(/non-negative/);
-    expect(() => computeShares(ex({ splitType: "exact", amount: 1000, participants: [{ memberId: "a", value: 500.5 }, { memberId: "b", value: 499.5 }] }))).toThrow(MoneyError);
+    expect(() =>
+      computeShares(
+        ex({
+          splitType: "exact",
+          amount: 1000,
+          participants: [
+            { memberId: "a", value: 1100 },
+            { memberId: "b", value: -100 },
+          ],
+        }),
+      ),
+    ).toThrow(/non-negative/);
+    expect(() =>
+      computeShares(
+        ex({
+          splitType: "exact",
+          amount: 1000,
+          participants: [
+            { memberId: "a", value: 500.5 },
+            { memberId: "b", value: 499.5 },
+          ],
+        }),
+      ),
+    ).toThrow(MoneyError);
   });
 
   it("allows percentages within a 0.01 rounding tolerance and rejects anything further off", () => {
-    const pct = (x: number) => ex({ splitType: "percent", participants: [{ memberId: "a", value: 33.333 }, { memberId: "b", value: 33.333 }, { memberId: "c", value: x }] });
+    const pct = (x: number) =>
+      ex({
+        splitType: "percent",
+        participants: [
+          { memberId: "a", value: 33.333 },
+          { memberId: "b", value: 33.333 },
+          { memberId: "c", value: x },
+        ],
+      });
     expect([...computeShares(pct(33.334)).values()].reduce((s, v) => s + v, 0)).toBe(1000);
     expect(() => computeShares(pct(33.4))).toThrow(/not 100%/);
   });
@@ -146,7 +182,9 @@ describe("computeShares: rejected inputs and fairness", () => {
   });
 
   it("a zero-weight share gets nothing and a missing weight counts as one share", () => {
-    const s = computeShares(ex({ splitType: "shares", amount: 900, participants: [{ memberId: "a", value: 0 }, { memberId: "b" }, { memberId: "c", value: 2 }] }));
+    const s = computeShares(
+      ex({ splitType: "shares", amount: 900, participants: [{ memberId: "a", value: 0 }, { memberId: "b" }, { memberId: "c", value: 2 }] }),
+    );
     expect(Object.fromEntries(s)).toEqual({ a: 0, b: 300, c: 600 });
   });
 
@@ -207,7 +245,9 @@ describe("balances: settling up and edge cases", () => {
   it("property: recording the simplified plan as settlements leaves every balance at exactly zero", () => {
     fc.assert(
       fc.property(randomExpenses, (list) => {
-        const exps = list.map((x, i) => ex({ id: `e${i}`, amount: x.amount, paidBy: x.payer, fxRate: x.fxRate, participants: x.who.map((memberId) => ({ memberId })) }));
+        const exps = list.map((x, i) =>
+          ex({ id: `e${i}`, amount: x.amount, paidBy: x.payer, fxRate: x.fxRate, participants: x.who.map((memberId) => ({ memberId })) }),
+        );
         const before = computeBalances(members, exps);
         const plan = simplifyDebts(new Map([...before].map(([id, b]) => [id, b.net])));
         const settlements: SettlementInput[] = plan.map((t, i) => ({ id: `s${i}`, from: t.from, to: t.to, amount: t.amount, paidAt: 1_000 }));
@@ -221,7 +261,9 @@ describe("balances: settling up and edge cases", () => {
   it("property: the explanation's last running total equals the member's net balance", () => {
     fc.assert(
       fc.property(randomExpenses, fc.constantFrom("a", "b", "c", "d"), (list, me) => {
-        const exps = list.map((x, i) => ex({ id: `e${i}`, amount: x.amount, paidBy: x.payer, spentAt: i, participants: x.who.map((memberId) => ({ memberId })) }));
+        const exps = list.map((x, i) =>
+          ex({ id: `e${i}`, amount: x.amount, paidBy: x.payer, spentAt: i, participants: x.who.map((memberId) => ({ memberId })) }),
+        );
         const settlements: SettlementInput[] = [{ id: "s", from: "b", to: "a", amount: 123, paidAt: 5 }];
         const lines = explainBalance(me, members, exps, settlements);
         expect(lines.at(-1)?.running ?? 0).toBe(computeBalances(members, exps, settlements).get(me)!.net);

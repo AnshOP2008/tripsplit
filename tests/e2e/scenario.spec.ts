@@ -49,8 +49,17 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
 
   // 1. Aman creates the trip (open join policy) -------------------------------------------
   await aman.getByRole("button", { name: "Create a trip" }).click();
-  await aman.getByPlaceholder("Your name").fill("Aman").catch(() => {});
-  if (await aman.getByRole("dialog").isVisible().catch(() => false)) await aman.getByRole("button", { name: "Continue" }).click();
+  await aman
+    .getByPlaceholder("Your name")
+    .fill("Aman")
+    .catch(() => {});
+  if (
+    await aman
+      .getByRole("dialog")
+      .isVisible()
+      .catch(() => false)
+  )
+    await aman.getByRole("button", { name: "Continue" }).click();
   await aman.locator("#you").fill("Aman");
   await aman.locator("#tname").fill("Rajasthan Trip");
   await aman.locator("#origin").fill("Delhi");

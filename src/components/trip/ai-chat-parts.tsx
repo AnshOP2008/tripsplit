@@ -50,7 +50,10 @@ export function ChatList({
             <button
               onClick={() => onOpen(c.id)}
               aria-current={c.id === currentId ? "true" : undefined}
-              className={cn("min-w-0 flex-1 rounded-[8px] border-2 px-2.5 py-2 text-left", c.id === currentId ? "border-ink bg-sidebar-accent" : "border-transparent hover:bg-muted")}
+              className={cn(
+                "min-w-0 flex-1 rounded-[8px] border-2 px-2.5 py-2 text-left",
+                c.id === currentId ? "border-ink bg-sidebar-accent" : "border-transparent hover:bg-muted",
+              )}
             >
               <span className="block truncate text-sm font-semibold">{c.title}</span>
               <span className="block text-[11px] text-muted-foreground">
@@ -81,7 +84,10 @@ export function EmptyChat({ tripName, prompts, onPick }: { tripName: string; pro
       <ul className="grid w-full gap-2 sm:grid-cols-2" aria-label="Suggested questions">
         {prompts.map((s) => (
           <li key={s}>
-            <button onClick={() => onPick(s)} className="h-full w-full rounded-[10px] border-2 border-ink bg-card px-3 py-2 text-left text-xs font-semibold shadow-btn transition-transform duration-100 hover:-translate-y-px hover:bg-muted">
+            <button
+              onClick={() => onPick(s)}
+              className="h-full w-full rounded-[10px] border-2 border-ink bg-card px-3 py-2 text-left text-xs font-semibold shadow-btn transition-transform duration-100 hover:-translate-y-px hover:bg-muted"
+            >
               {s}
             </button>
           </li>
@@ -155,10 +161,13 @@ export function AiComposer({
             <Info />
           </PopoverTrigger>
           <PopoverContent side="top" align="start" className="text-xs leading-relaxed">
-            Each question sends this trip&apos;s route, names, expenses and balances, your totals from other trips and the last {HISTORY_SENT} messages of this chat. No phone numbers, UPI IDs or group chat. Amounts come from the app, not the AI.
+            Each question sends this trip&apos;s route, names, expenses and balances, your totals from other trips and the last {HISTORY_SENT} messages of this
+            chat. No phone numbers, UPI IDs or group chat. Amounts come from the app, not the AI.
           </PopoverContent>
         </Popover>
-        <label htmlFor="ai-q" className="sr-only">Ask the AI</label>
+        <label htmlFor="ai-q" className="sr-only">
+          Ask the AI
+        </label>
         <textarea
           id="ai-q"
           ref={inputRef}

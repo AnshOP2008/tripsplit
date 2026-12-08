@@ -12,12 +12,42 @@ import { EXAMPLES } from "@/lib/db/examples";
 export const DEMO_KEY = "rajasthan";
 
 const FEATURES = [
-  { icon: Route, color: "var(--mode-train)", title: "Multi-stop routes", text: "Any number of stops, drag to reorder, insert in the middle. Car, bus, train, flight, bike or walking for every leg, on a live map." },
-  { icon: Users, color: "var(--cat-shopping)", title: "Join any time", text: "Share a link, QR or 6-letter code. No sign-up, just a name. Admins can lock the trip or approve each request." },
-  { icon: Clock, color: "var(--warning)", title: "Fair to late joiners", text: "Joined on Day 4? You're never charged for Days 1–3 by default. Leave early and later costs skip you too." },
-  { icon: Calculator, color: "var(--cat-stay)", title: "Exact maths", text: "Integer paise and largest-remainder rounding: splits always add up to the total. Equal, exact, shares or %." },
-  { icon: Zap, color: "var(--primary-text)", title: "Fewest payments", text: "The provably minimum number of transfers. Circular debts disappear. Pay instantly with UPI." },
-  { icon: ScanLine, color: "var(--accent)", title: "AI helpers", text: "Scan a receipt, or type “Riya paid 2400 for dinner, split all”. AI suggests, you confirm. Money is never calculated by AI." },
+  {
+    icon: Route,
+    color: "var(--mode-train)",
+    title: "Multi-stop routes",
+    text: "Any number of stops, drag to reorder, insert in the middle. Car, bus, train, flight, bike or walking for every leg, on a live map.",
+  },
+  {
+    icon: Users,
+    color: "var(--cat-shopping)",
+    title: "Join any time",
+    text: "Share a link, QR or 6-letter code. No sign-up, just a name. Admins can lock the trip or approve each request.",
+  },
+  {
+    icon: Clock,
+    color: "var(--warning)",
+    title: "Fair to late joiners",
+    text: "Joined on Day 4? You're never charged for Days 1–3 by default. Leave early and later costs skip you too.",
+  },
+  {
+    icon: Calculator,
+    color: "var(--cat-stay)",
+    title: "Exact maths",
+    text: "Integer paise and largest-remainder rounding: splits always add up to the total. Equal, exact, shares or %.",
+  },
+  {
+    icon: Zap,
+    color: "var(--primary-text)",
+    title: "Fewest payments",
+    text: "The provably minimum number of transfers. Circular debts disappear. Pay instantly with UPI.",
+  },
+  {
+    icon: ScanLine,
+    color: "var(--accent)",
+    title: "AI helpers",
+    text: "Scan a receipt, or type “Riya paid 2400 for dinner, split all”. AI suggests, you confirm. Money is never calculated by AI.",
+  },
 ];
 
 /** One card in the "Example trips" list. */
@@ -31,7 +61,13 @@ export interface Showcase {
 
 /** The PDF's sample trip plus the other examples, for the "Example trips" cards. */
 export const SHOWCASE: Showcase[] = [
-  { key: DEMO_KEY, name: "Rajasthan Trip", emoji: "🐪", tagline: "4 friends · Delhi → Jaipur → Ajmer → Pushkar → Udaipur", highlights: ["Neha joins on Day 4", "Ajmer added mid-trip", "Settled in 3 payments", "Guided tour"] },
+  {
+    key: DEMO_KEY,
+    name: "Rajasthan Trip",
+    emoji: "🐪",
+    tagline: "4 friends · Delhi → Jaipur → Ajmer → Pushkar → Udaipur",
+    highlights: ["Neha joins on Day 4", "Ajmer added mid-trip", "Settled in 3 payments", "Guided tour"],
+  },
   ...EXAMPLES.map((e) => ({ key: e.key, name: e.name, emoji: e.emoji, tagline: e.tagline, highlights: e.highlights })),
 ];
 
@@ -59,7 +95,9 @@ export function HeroArt() {
       <div className="rounded-[10px] border-2 border-ink bg-card p-4 shadow-card">
         <div className="mb-3 flex items-center justify-between">
           <p className="font-heading font-bold">Rajasthan Trip</p>
-          <span className="rounded-full border-[1.5px] border-ink bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">5 stops · 709 km</span>
+          <span className="rounded-full border-[1.5px] border-ink bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+            5 stops · 709 km
+          </span>
         </div>
         <ol className="space-y-0">
           {HERO_STOPS.map(([n, mode], i) => (
@@ -73,10 +111,13 @@ export function HeroArt() {
           <span className="rounded-full border-[1.5px] border-positive bg-positive/13 px-1.5 text-[10px] font-semibold text-positive">3 payments</span>
         </div>
         <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold">
-          <Avatar name="Karan" color={friendColor("Karan")} size={20} /> Karan <ArrowRight className="size-3" /> <Avatar name="Aman" color={friendColor("Aman")} size={20} /> Aman
+          <Avatar name="Karan" color={friendColor("Karan")} size={20} /> Karan <ArrowRight className="size-3" />{" "}
+          <Avatar name="Aman" color={friendColor("Aman")} size={20} /> Aman
         </div>
         <p className="mt-1 text-xl font-bold tabular">₹2,900</p>
-        <span className="mt-2 flex h-8 items-center justify-center gap-1 rounded-[8px] border-2 border-ink bg-accent text-xs font-semibold text-accent-foreground shadow-[2px_2px_0_var(--ink)]">Pay via UPI</span>
+        <span className="mt-2 flex h-8 items-center justify-center gap-1 rounded-[8px] border-2 border-ink bg-accent text-xs font-semibold text-accent-foreground shadow-[2px_2px_0_var(--ink)]">
+          Pay via UPI
+        </span>
       </div>
       <div className="absolute -top-5 right-0 w-[46%] rotate-2 rounded-[10px] border-2 border-ink bg-card p-2.5 text-[11px] shadow-btn md:-right-6">
         <p className="flex items-center gap-1.5 font-semibold">
@@ -94,7 +135,11 @@ function HeroStop({ name, mode, index, end }: { name: string; mode: TravelMode |
   return (
     <li>
       <div className="flex items-center gap-3">
-        <span className={`grid size-7 shrink-0 place-items-center rounded-full border-2 text-xs font-bold ${end ? "border-ink bg-primary text-primary-foreground" : "border-primary-text bg-card"}`}>{index + 1}</span>
+        <span
+          className={`grid size-7 shrink-0 place-items-center rounded-full border-2 text-xs font-bold ${end ? "border-ink bg-primary text-primary-foreground" : "border-primary-text bg-card"}`}
+        >
+          {index + 1}
+        </span>
         <span className="text-sm font-semibold">{name}</span>
       </div>
       {M && (
@@ -102,7 +147,10 @@ function HeroStop({ name, mode, index, end }: { name: string; mode: TravelMode |
           <span className="flex w-7 justify-center">
             <span className="h-6 border-l-[3px] border-dashed" style={{ borderColor: M.color }} />
           </span>
-          <span className="inline-flex items-center gap-1 rounded-[6px] border-[1.5px] px-1.5 text-[11px] font-semibold text-foreground" style={{ borderColor: M.color }}>
+          <span
+            className="inline-flex items-center gap-1 rounded-[6px] border-[1.5px] px-1.5 text-[11px] font-semibold text-foreground"
+            style={{ borderColor: M.color }}
+          >
             <M.icon className="size-3" /> {M.label.split(" /")[0]}
           </span>
         </div>
@@ -112,12 +160,27 @@ function HeroStop({ name, mode, index, end }: { name: string; mode: TravelMode |
 }
 
 /** An "Example trips" card: open (or reopen) your copy, or start over with a fresh one. */
-export function ExampleCard({ x, hasCopy, loading, busy, onStart }: { x: Showcase; hasCopy: boolean; loading: boolean; busy: boolean; onStart: (fresh: boolean) => void }) {
+export function ExampleCard({
+  x,
+  hasCopy,
+  loading,
+  busy,
+  onStart,
+}: {
+  x: Showcase;
+  hasCopy: boolean;
+  loading: boolean;
+  busy: boolean;
+  onStart: (fresh: boolean) => void;
+}) {
   return (
     <li>
       <Card className="h-full gap-2 px-(--card-spacing)">
         <p className="flex items-center gap-2 font-heading text-base font-bold">
-          <span className="text-2xl" aria-hidden>{x.emoji}</span> {x.name}
+          <span className="text-2xl" aria-hidden>
+            {x.emoji}
+          </span>{" "}
+          {x.name}
         </p>
         <p className="text-xs text-muted-foreground">{x.tagline}</p>
         <ul className="flex flex-1 flex-wrap content-start gap-1">
@@ -132,7 +195,11 @@ export function ExampleCard({ x, hasCopy, loading, busy, onStart }: { x: Showcas
             {loading ? <Spinner /> : <MapPinned />} {hasCopy ? "Open your copy" : "Open example"}
           </Button>
           {hasCopy && (
-            <button onClick={() => onStart(true)} disabled={busy} className="text-xs font-semibold text-muted-foreground underline underline-offset-2 hover:text-foreground">
+            <button
+              onClick={() => onStart(true)}
+              disabled={busy}
+              className="text-xs font-semibold text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
               Start over
             </button>
           )}

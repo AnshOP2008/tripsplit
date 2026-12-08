@@ -19,8 +19,13 @@ async function loadTrips(uid: string): Promise<TripInput[]> {
       const t = await getDoc(doc(db, "trips", r.id));
       if (!t.exists()) continue;
       const trip = { id: t.id, ...t.data() } as Trip;
-      const get = async <T,>(name: string) => (await getDocs(collection(db, "trips", r.id, name))).docs.map((d) => ({ id: d.id, ...d.data() }) as T);
-      const [members, expenses, settlements, stops] = await Promise.all([get<Member>("members"), get<Expense>("expenses"), get<Settlement>("settlements"), get<Stop>("stops")]);
+      const get = async <T>(name: string) => (await getDocs(collection(db, "trips", r.id, name))).docs.map((d) => ({ id: d.id, ...d.data() }) as T);
+      const [members, expenses, settlements, stops] = await Promise.all([
+        get<Member>("members"),
+        get<Expense>("expenses"),
+        get<Settlement>("settlements"),
+        get<Stop>("stops"),
+      ]);
       const me = members.find((m) => m.uid === uid);
       if (!me) continue;
       out.push({
@@ -33,7 +38,15 @@ async function loadTrips(uid: string): Promise<TripInput[]> {
         me: me.id,
         members: members.map((m) => ({ id: m.id, name: m.name, periods: m.periods })),
         expenses: expenses.filter((e) => !e.deletedAt).map((e) => ({ ...toExpenseInput(e), notes: e.notes })),
-        settlements: settlements.filter(countsTowardBalance).map((s) => ({ id: s.id, from: s.from, to: s.to, amount: s.amount, paidAt: s.paidAt, payerNote: s.payerNote ?? s.note, receiverNote: s.receiverNote })),
+        settlements: settlements.filter(countsTowardBalance).map((s) => ({
+          id: s.id,
+          from: s.from,
+          to: s.to,
+          amount: s.amount,
+          paidAt: s.paidAt,
+          payerNote: s.payerNote ?? s.note,
+          receiverNote: s.receiverNote,
+        })),
       });
     } catch {
       /* not a member any more, or offline: skip this trip */

@@ -74,17 +74,51 @@ export function useDelayedFlag(flag: boolean, ms: number) {
 
 /** Count badge on a sidebar / menu item; renders nothing for zero. */
 export function NavCountBadge({ count }: { count: number }) {
-  return count > 0 ? <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{count}</Badge> : null;
+  return count > 0 ? (
+    <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">
+      {count}
+    </Badge>
+  ) : null;
 }
 
 /** One item in the phone tab bar, with an optional unread badge. */
-export function TabBtn({ k, label, icon: Icon, tab, go, badge }: { k: TabKey; label: string; icon: IconType; tab: TabKey; go: (k: TabKey) => void; badge?: number }) {
+export function TabBtn({
+  k,
+  label,
+  icon: Icon,
+  tab,
+  go,
+  badge,
+}: {
+  k: TabKey;
+  label: string;
+  icon: IconType;
+  tab: TabKey;
+  go: (k: TabKey) => void;
+  badge?: number;
+}) {
   const active = tab === k;
   return (
-    <button onClick={() => go(k)} aria-current={active ? "page" : undefined} className="flex h-full min-w-0 flex-col items-center justify-center gap-1 text-[10px] font-semibold">
-      <span className={cn("relative grid h-7 w-10 place-items-center rounded-full transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
+    <button
+      onClick={() => go(k)}
+      aria-current={active ? "page" : undefined}
+      className="flex h-full min-w-0 flex-col items-center justify-center gap-1 text-[10px] font-semibold"
+    >
+      <span
+        className={cn(
+          "relative grid h-7 w-10 place-items-center rounded-full transition-colors",
+          active ? "bg-primary text-primary-foreground" : "text-muted-foreground",
+        )}
+      >
         <Icon className="size-[18px]" />
-        {!!badge && <span className="absolute -top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[9px] font-bold text-accent-foreground tabular" aria-hidden="true">{badge > BADGE_CAP ? `${BADGE_CAP}+` : badge}</span>}
+        {!!badge && (
+          <span
+            className="absolute -top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[9px] font-bold text-accent-foreground tabular"
+            aria-hidden="true"
+          >
+            {badge > BADGE_CAP ? `${BADGE_CAP}+` : badge}
+          </span>
+        )}
       </span>
       <span className={active ? "text-foreground" : "text-muted-foreground"}>{label}</span>
       {!!badge && <span className="sr-only">, {badge} unread</span>}
@@ -93,10 +127,29 @@ export function TabBtn({ k, label, icon: Icon, tab, go, badge }: { k: TabKey; la
 }
 
 /** Phone side menu (opened from the top-left button): every section, the guided tour, theme and all trips. */
-export function MobileMenu({ open, onOpenChange, trip, tab, go, badgeFor, onTour }: { open: boolean; onOpenChange: (o: boolean) => void; trip: Trip; tab: TabKey; go: (k: TabKey) => void; badgeFor: (k: TabKey) => number; onTour: () => void }) {
+export function MobileMenu({
+  open,
+  onOpenChange,
+  trip,
+  tab,
+  go,
+  badgeFor,
+  onTour,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  trip: Trip;
+  tab: TabKey;
+  go: (k: TabKey) => void;
+  badgeFor: (k: TabKey) => number;
+  onTour: () => void;
+}) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="left" className="w-72 gap-0 p-0 duration-300 ease-[cubic-bezier(.2,.9,.25,1)] data-[side=left]:data-starting-style:-translate-x-full data-[side=left]:data-ending-style:-translate-x-full data-starting-style:opacity-100 data-ending-style:opacity-100 motion-reduce:duration-0">
+      <SheetContent
+        side="left"
+        className="w-72 gap-0 p-0 duration-300 ease-[cubic-bezier(.2,.9,.25,1)] data-[side=left]:data-starting-style:-translate-x-full data-[side=left]:data-ending-style:-translate-x-full data-starting-style:opacity-100 data-ending-style:opacity-100 motion-reduce:duration-0"
+      >
         <SheetHeader className="border-b-2 border-ink">
           <SheetTitle className="flex items-center gap-2 font-heading text-lg font-bold">
             <span aria-hidden>{trip.coverEmoji ?? DEFAULT_TRIP_EMOJI}</span> <span className="truncate">{trip.name}</span>
@@ -116,7 +169,9 @@ export function MobileMenu({ open, onOpenChange, trip, tab, go, badgeFor, onTour
               style={{ animationDelay: `${MENU_STAGGER_START_MS + i * MENU_STAGGER_STEP_MS}ms` }}
               className={cn(
                 "flex h-11 items-center gap-2.5 rounded-[8px] border-2 px-2.5 text-sm transition-colors animate-in fill-mode-both fade-in-0 slide-in-from-left-6 duration-300 motion-reduce:animate-none",
-                tab === t.key ? "border-ink bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+                tab === t.key
+                  ? "border-ink bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                  : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               <t.icon className="size-[18px]" /> {t.label}

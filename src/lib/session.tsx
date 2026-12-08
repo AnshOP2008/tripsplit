@@ -3,7 +3,7 @@
 import { onAuthStateChanged, signInAnonymously, type User } from "firebase/auth";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { auth, firebaseConfigured } from "@/lib/firebase";
-import { useStoredString, writeStored } from "@/lib/use-stored";
+import { readStored, useStoredString, writeStored } from "@/lib/use-stored";
 
 /**
  * Lightweight identity: Firebase Anonymous Auth gives every device a stable uid with no sign-up.
@@ -23,18 +23,14 @@ const NAME_KEY = "tripsplit:name";
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [ready, setReady] = useState(false);
-  const [name, setNameState] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  // Without a Firebase config there is nothing to wait for: ready at once, with the error below.
+  const [ready, setReady] = useState(!firebaseConfigured);
+  const name = useStoredString(NAME_KEY) ?? "";
+  const [authError, setError] = useState<string | null>(null);
+  const error = firebaseConfigured ? authError : "The app is missing its Firebase configuration.";
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading browser-only storage after mount
-    setNameState(localStorage.getItem(NAME_KEY) ?? "");
-    if (!firebaseConfigured) {
-      setError("The app is missing its Firebase configuration.");
-      setReady(true);
-      return;
-    }
+    if (!firebaseConfigured) return;
     return onAuthStateChanged(auth(), (u) => {
       setUser(u);
       setReady(true);
@@ -42,8 +38,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setName = useCallback((n: string) => {
-    setNameState(n);
-    localStorage.setItem(NAME_KEY, n);
+    writeStored(NAME_KEY, n);
   }, []);
 
   const ensureSignedIn = useCallback(async () => {
@@ -112,11 +107,7 @@ export function parseRecentTrips(raw: string | null): RecentTrip[] {
 }
 
 export function recentTrips(): RecentTrip[] {
-  try {
-    return parseRecentTrips(localStorage.getItem(TRIPS_KEY));
-  } catch {
-    return [];
-  }
+  return parseRecentTrips(readStored(TRIPS_KEY));
 }
 
 /** This device's trips, live: empty on the server and first paint, then the stored list. */

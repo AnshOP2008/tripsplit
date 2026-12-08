@@ -114,7 +114,8 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
       if (!scrolled) {
         scrolled = true;
         const r0 = el.getBoundingClientRect();
-        if (r0.top < SCROLL_IF_ABOVE_PX || r0.top > window.innerHeight * SCROLL_IF_BELOW_FRACTION) el.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+        if (r0.top < SCROLL_IF_ABOVE_PX || r0.top > window.innerHeight * SCROLL_IF_BELOW_FRACTION)
+          el.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
       }
       setBox(highlightBox(el.getBoundingClientRect()));
     };
@@ -195,7 +196,9 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
           <GripHorizontal className="size-5" />
         </div>
         <div className="flex items-center gap-2">
-          <label className="sr-only" htmlFor="tour-section">Jump to section</label>
+          <label className="sr-only" htmlFor="tour-section">
+            Jump to section
+          </label>
           <select
             id="tour-section"
             value={step.section}

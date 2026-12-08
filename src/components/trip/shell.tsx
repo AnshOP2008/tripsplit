@@ -48,7 +48,21 @@ const TOUR_DEMO_TRIP_NAME = "Rajasthan Trip";
 const TYPING_TAGS = ["INPUT", "TEXTAREA", "SELECT"];
 
 /** The trip page frame: sidebar, top bars, mobile tab bar and menu, presence, shortcuts, and the active tab. */
-export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: TabKey; online: boolean; justCreated: boolean; query?: string; ask?: string; run?: boolean }) {
+export function TripShell({
+  tab,
+  online,
+  justCreated,
+  query,
+  ask,
+  run,
+}: {
+  tab: TabKey;
+  online: boolean;
+  justCreated: boolean;
+  query?: string;
+  ask?: string;
+  run?: boolean;
+}) {
   const ctx = useTripCtx();
   const router = useRouter();
   const trip = ctx.trip;
@@ -60,7 +74,9 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
   // Suggested prompts anywhere in the trip open the AI chat with the question typed in.
   // "Give me insights on my travels" opens My travels and runs the AI insights there instead.
   const askAi = (prompt: string) =>
-    router.push(prompt === TRAVEL_PROMPTS[0] ? `/trip/${trip.id}?tab=travels&run=1` : `/trip/${trip.id}?tab=ai&ask=${encodeURIComponent(prompt)}`, { scroll: false });
+    router.push(prompt === TRAVEL_PROMPTS[0] ? `/trip/${trip.id}?tab=travels&run=1` : `/trip/${trip.id}?tab=ai&ask=${encodeURIComponent(prompt)}`, {
+      scroll: false,
+    });
   const { user } = useSession();
   const [inboxOpen, setInboxOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false); // phones: the sidebar, from the top-left menu button
@@ -107,7 +123,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
 
   const pending = ctx.isAdmin ? ctx.joinRequests.length : 0;
   const badgeFor = (k: TabKey) => (k === "people" ? pending : k === "chat" ? chatUnread : 0);
-  const title = tab === "overview" ? trip.name : NAV_BY_KEY[tab]?.title ?? trip.name;
+  const title = tab === "overview" ? trip.name : (NAV_BY_KEY[tab]?.title ?? trip.name);
   const runSearch = (e: React.FormEvent) => {
     e.preventDefault();
     router.replace(`/trip/${trip.id}?tab=expenses${search.trim() ? `&q=${encodeURIComponent(search.trim())}` : ""}`, { scroll: false });
@@ -127,7 +143,9 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
               aria-current={tab === t.key ? "page" : undefined}
               className={cn(
                 "flex h-10 items-center gap-2.5 rounded-[8px] border-2 px-2.5 text-sm transition-colors",
-                tab === t.key ? "border-ink bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+                tab === t.key
+                  ? "border-ink bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                  : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               <t.icon className="size-[18px]" /> {t.label}
@@ -201,7 +219,9 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
               {tab !== "overview" && <p className="eyebrow truncate">{trip.name}</p>}
               <h1 className="page-title mt-0.5 line-clamp-2 text-[24px] break-words">{title}</h1>
             </div>
-            <span className="hidden min-[440px]:block"><AvatarStack members={ctx.members} isOnline={isOnline} max={3} size={30} /></span>
+            <span className="hidden min-[440px]:block">
+              <AvatarStack members={ctx.members} isOnline={isOnline} max={3} size={30} />
+            </span>
             <ThemeToggle />
             <InboxButton onOpen={() => setInboxOpen(true)} unread={inbox.unread} />
             <Button variant="outline" size="icon" onClick={() => setInviteOpen(true)} aria-label="Invite people">
@@ -211,20 +231,32 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
         </header>
 
         {!online && (
-          <div className="mx-4 mt-3 flex items-center gap-2 rounded-[10px] border-2 border-ink bg-foreground px-3 py-2 text-xs text-background md:mx-7" role="status">
+          <div
+            className="mx-4 mt-3 flex items-center gap-2 rounded-[10px] border-2 border-ink bg-foreground px-3 py-2 text-xs text-background md:mx-7"
+            role="status"
+          >
             <CloudOff className="size-4 shrink-0" />
-            <span><b>You&apos;re offline.</b> Changes are saved on this device and will sync when you&apos;re back online.</span>
+            <span>
+              <b>You&apos;re offline.</b> Changes are saved on this device and will sync when you&apos;re back online.
+            </span>
           </div>
         )}
         {/* Quick saves (e.g. the presence ping on every section change) finish in well under a second, so the
             notice only shows for slow syncs, and it floats instead of pushing the page down. */}
         {online && slowSync && (
-          <div className="pointer-events-none fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-ink bg-foreground px-3 py-1.5 text-xs text-background shadow-card md:bottom-6" role="status">
+          <div
+            className="pointer-events-none fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-ink bg-foreground px-3 py-1.5 text-xs text-background shadow-card md:bottom-6"
+            role="status"
+          >
             <CloudOff className="size-4 shrink-0" />
             <b>Syncing your changes…</b>
           </div>
         )}
-        {ctx.calcError && <div className="mx-4 mt-3 rounded-[10px] border-2 border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive md:mx-7">Couldn’t calculate balances: {ctx.calcError}</div>}
+        {ctx.calcError && (
+          <div className="mx-4 mt-3 rounded-[10px] border-2 border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive md:mx-7">
+            Couldn’t calculate balances: {ctx.calcError}
+          </div>
+        )}
 
         <main id="main" tabIndex={-1} className="w-full max-w-[1200px] flex-1 px-4 py-4 md:px-7 md:py-6">
           {tab === "overview" && <Overview onAdd={() => setAdding(true)} go={go} onInvite={() => setInviteOpen(true)} others={others} askAi={askAi} />}
@@ -235,7 +267,9 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
           {tab === "ai" && <AiTab ask={ask} onMenu={() => setMenuOpen(true)} />}
           {tab === "travels" && (
             <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">All the trips saved on this device, not just {trip.name}. Every number is calculated exactly by the app; AI only adds suggestions when you ask.</p>
+              <p className="text-sm text-muted-foreground">
+                All the trips saved on this device, not just {trip.name}. Every number is calculated exactly by the app; AI only adds suggestions when you ask.
+              </p>
               <TravelInsights uid={user?.uid} autoRun={run} onAsk={askAi} />
             </div>
           )}

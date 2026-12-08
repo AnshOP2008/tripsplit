@@ -23,7 +23,13 @@ export function suggestMode(a: LatLng, b: LatLng): { mode: TravelMode; durationS
     }
   }
   const reason =
-    best === "flight" ? "Fastest for this distance, even with airport time" : best === "train" ? "Faster than the road for a long leg, and the group can rest" : km < 25 ? "Short hop: a cab or auto is quickest" : "Quickest door to door";
+    best === "flight"
+      ? "Fastest for this distance, even with airport time"
+      : best === "train"
+        ? "Faster than the road for a long leg, and the group can rest"
+        : km < 25
+          ? "Short hop: a cab or auto is quickest"
+          : "Quickest door to door";
   return { mode: best, durationS: bestS, reason };
 }
 
@@ -41,7 +47,12 @@ export interface TimeSuggestion {
  * leg's travel time (rounded up to 15 minutes), keep the stay you already planned at a stop, or
  * use `defaultStayH` hours where none is set. The last stop gets no leave time.
  */
-export function suggestTimes(stops: Pick<Stop, "id" | "arriveAt" | "departAt">[], legSeconds: (number | null)[], startAt: number, defaultStayH = 3): TimeSuggestion[] {
+export function suggestTimes(
+  stops: Pick<Stop, "id" | "arriveAt" | "departAt">[],
+  legSeconds: (number | null)[],
+  startAt: number,
+  defaultStayH = 3,
+): TimeSuggestion[] {
   if (stops.length === 0) return [];
   const out: TimeSuggestion[] = [{ id: stops[0].id, arriveAt: stops[0].arriveAt ?? null, departAt: startAt }];
   let t = startAt;

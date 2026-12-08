@@ -12,7 +12,15 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
           <button
             type="button"
             onClick={() => retry()}
-            style={{ marginTop: 12, padding: "10px 18px", border: "2px solid #111110", borderRadius: 10, background: "#C6F432", fontWeight: 600, cursor: "pointer" }}
+            style={{
+              marginTop: 12,
+              padding: "10px 18px",
+              border: "2px solid #111110",
+              borderRadius: 10,
+              background: "#C6F432",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
           >
             Try again
           </button>

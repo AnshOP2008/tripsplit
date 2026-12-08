@@ -64,7 +64,9 @@ describe("payments: UPI, phone and WhatsApp links", () => {
   });
 
   it("builds a WhatsApp link with digits only and an encoded message, or a picker link with no phone", () => {
-    expect(whatsappLink("+91 98765 43210", "Pay ₹500 & settle\nthanks")).toBe(`https://wa.me/919876543210?text=${encodeURIComponent("Pay ₹500 & settle\nthanks")}`);
+    expect(whatsappLink("+91 98765 43210", "Pay ₹500 & settle\nthanks")).toBe(
+      `https://wa.me/919876543210?text=${encodeURIComponent("Pay ₹500 & settle\nthanks")}`,
+    );
     expect(whatsappLink(null, "hi")).toBe("https://wa.me/?text=hi");
   });
 });
@@ -89,7 +91,10 @@ describe("ics: calendar export details", () => {
   });
 
   it("skips stays with no arrival time and gives a stay with no leave time one hour", () => {
-    const stops: IcsStop[] = [{ id: "a", name: "A" }, { id: "b", name: "B", arriveAt: T0 }];
+    const stops: IcsStop[] = [
+      { id: "a", name: "A" },
+      { id: "b", name: "B", arriveAt: T0 },
+    ];
     const ev = events(buildIcs(trip, stops, [], T0));
     expect(ev).toHaveLength(2); // trip + stay at B, no journey (A has no leave time)
     expect(ev[1]).toContain("DTSTART:20280226T043000Z");
@@ -111,7 +116,15 @@ describe("ics: calendar export details", () => {
       { id: "a", name: "A", departAt: T0 },
       { id: "b", name: "B", arriveAt: T0 + 2 * H },
     ];
-    const ics = buildIcs(trip, stops, [{ fromId: "b", toId: "a", mode: "flight" }, { fromId: "a", toId: "b", mode: "train" }], T0);
+    const ics = buildIcs(
+      trip,
+      stops,
+      [
+        { fromId: "b", toId: "a", mode: "flight" },
+        { fromId: "a", toId: "b", mode: "train" },
+      ],
+      T0,
+    );
     expect(ics).toContain("(train)");
     expect(ics).not.toContain("(flight)");
   });
@@ -136,7 +149,9 @@ describe("ics: calendar export details", () => {
   it("folding is reversible: unfolding restores a long description exactly", () => {
     const names = Array.from({ length: 30 }, (_, i) => ({ id: `s${i}`, name: `Stop${i}` }));
     const ics = buildIcs(trip, names, [], T0);
-    const desc = unfold(ics).split("\r\n").find((l) => l.startsWith("DESCRIPTION:"))!;
+    const desc = unfold(ics)
+      .split("\r\n")
+      .find((l) => l.startsWith("DESCRIPTION:"))!;
     expect(desc).toBe(`DESCRIPTION:Pune → Goa: ${names.map((s) => s.name).join(" → ")}`);
     expect(ics.split("\r\n").filter((l) => l.startsWith(" ")).length).toBeGreaterThan(1);
   });

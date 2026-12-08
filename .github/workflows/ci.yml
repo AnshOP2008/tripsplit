@@ -41,6 +41,8 @@ jobs:
       - run: npm ci
       - name: Lint (ESLint + jsx-a11y rules from eslint-config-next)
         run: npm run lint
+      - name: Formatting (Prettier, fails on any unformatted file)
+        run: npm run format:check
       - name: Type check (strict)
         run: npm run typecheck
       - name: Unit + property tests with coverage thresholds (≥ 90% overall; money engine ≥ 95% lines, 100% functions)
@@ -86,7 +88,7 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: End-to-end (14 multi-user tests + 4 axe accessibility scans) on the Firebase emulators, AI mocked
+      - name: End-to-end (15 multi-user and keyboard-only tests + 4 axe accessibility scans) on the Firebase emulators, AI mocked
         run: npx firebase-tools emulators:exec --only auth,firestore --project demo-tripsplit "node scripts/ci-e2e.mjs"
         env:
           CI: "true"

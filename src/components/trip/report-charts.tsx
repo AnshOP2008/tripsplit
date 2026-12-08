@@ -20,7 +20,10 @@ const COMPACT_AXIS_FROM_MINOR = 100000 * 100;
 const MIN_BAR_WIDTH_PX = 4;
 
 /** Shared Recharts tooltip styling that follows the app theme. */
-const CHART_TOOLTIP = { contentStyle: { borderRadius: 8, fontSize: 12, border: "2px solid var(--ink)", background: "var(--card)", color: "var(--card-foreground)" }, cursor: { fill: "var(--muted)" } };
+const CHART_TOOLTIP = {
+  contentStyle: { borderRadius: 8, fontSize: 12, border: "2px solid var(--ink)", background: "var(--card)", color: "var(--card-foreground)" },
+  cursor: { fill: "var(--muted)" },
+};
 
 /** Donut of spending per category, with a legend showing each amount and share. */
 export function CategoryCard({ catData, total, cur }: { catData: ReportCategory[]; total: number; cur: string }) {
@@ -42,7 +45,9 @@ export function CategoryCard({ catData, total, cur }: { catData: ReportCategory[
           <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
             <div>
               <p className="text-[9px] font-semibold text-muted-foreground uppercase">Total</p>
-              <p className="text-sm font-bold tabular"><Money minor={total} currency={cur} /></p>
+              <p className="text-sm font-bold tabular">
+                <Money minor={total} currency={cur} />
+              </p>
             </div>
           </div>
         </div>
@@ -77,17 +82,33 @@ export function DayChartCard({ dayData, cur }: { dayData: ReportDay[]; cur: stri
           <ComposedChart data={dayData} margin={{ left: 0, right: 0, top: 8 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
             <XAxis dataKey="short" tickLine={false} axisLine={false} fontSize={11} tick={{ fill: "var(--muted-foreground)" }} />
-            <YAxis yAxisId="l" tickFormatter={axisMoney} tickLine={false} axisLine={false} fontSize={10} width={56} tick={{ fill: "var(--muted-foreground)" }} />
+            <YAxis
+              yAxisId="l"
+              tickFormatter={axisMoney}
+              tickLine={false}
+              axisLine={false}
+              fontSize={10}
+              width={56}
+              tick={{ fill: "var(--muted-foreground)" }}
+            />
             <YAxis yAxisId="r" orientation="right" hide />
-            <Tooltip formatter={(v) => formatMoney(Number(v), cur)} labelFormatter={(l, p) => `${p?.[0]?.payload?.label ?? l} · ${p?.[0]?.payload?.day ?? ""}`} {...CHART_TOOLTIP} />
+            <Tooltip
+              formatter={(v) => formatMoney(Number(v), cur)}
+              labelFormatter={(l, p) => `${p?.[0]?.payload?.label ?? l} · ${p?.[0]?.payload?.day ?? ""}`}
+              {...CHART_TOOLTIP}
+            />
             <Bar yAxisId="l" dataKey="amount" name="Spent that day" fill="var(--chart-1)" stroke="var(--ink)" strokeWidth={1.5} radius={[4, 4, 0, 0]} />
             <Line yAxisId="r" dataKey="cumulative" name="Running total" stroke="var(--chart-3)" strokeWidth={2} dot={{ r: 3 }} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
       <p className="flex gap-4 px-(--card-spacing) text-[11px] text-muted-foreground">
-        <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm border border-ink bg-chart-1" /> Spent that day</span>
-        <span className="flex items-center gap-1"><span className="h-0.5 w-3 bg-chart-3" /> Running total</span>
+        <span className="flex items-center gap-1">
+          <span className="size-2.5 rounded-sm border border-ink bg-chart-1" /> Spent that day
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="h-0.5 w-3 bg-chart-3" /> Running total
+        </span>
       </p>
     </Card>
   );
@@ -119,8 +140,12 @@ export function PaidVsConsumedCard({ people, cur }: { people: ReportPerson[]; cu
         ))}
       </ul>
       <p className="flex gap-4 px-(--card-spacing) text-[11px] text-muted-foreground">
-        <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-chart-1" /> Paid</span>
-        <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-chart-2" /> Consumed (share)</span>
+        <span className="flex items-center gap-1">
+          <span className="size-2.5 rounded-full bg-chart-1" /> Paid
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="size-2.5 rounded-full bg-chart-2" /> Consumed (share)
+        </span>
       </p>
     </Card>
   );

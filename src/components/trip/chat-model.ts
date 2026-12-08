@@ -52,7 +52,12 @@ export function snippet(m: Message): string {
 }
 
 /** The quoted part of a reply to `m`. */
-export const replyRef = (m: Message, conv: Conversation): Message["replyTo"] => ({ id: m.id, authorName: m.authorName, snippet: snippet(m), scope: conv.target.scope });
+export const replyRef = (m: Message, conv: Conversation): Message["replyTo"] => ({
+  id: m.id,
+  authorName: m.authorName,
+  snippet: snippet(m),
+  scope: conv.target.scope,
+});
 
 /** Smoothly scrolls the chat to a message by id. */
 export function scrollToMessage(id: string) {

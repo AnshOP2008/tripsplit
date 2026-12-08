@@ -16,7 +16,8 @@ import { useTripCtx } from "./context";
 import { Suggestions, Weather } from "./stop-extras";
 
 /** The stop's saved map pin, if it has coordinates. */
-const placeOf = (stop: Stop | null): Place | null => (stop?.lat != null ? { name: stop.name, label: stop.place ?? stop.name, lat: stop.lat, lng: stop.lng! } : null);
+const placeOf = (stop: Stop | null): Place | null =>
+  stop?.lat != null ? { name: stop.name, label: stop.place ?? stop.name, lat: stop.lat, lng: stop.lng! } : null;
 
 /** Add a stop (after `afterIndex`) or edit one: place, arrive/leave times, notes, who skips it, plus weather and AI ideas. */
 export function StopSheet({ state, onClose }: { state: { stop: Stop | null; afterIndex: number } | null; onClose: () => void }) {
@@ -53,7 +54,15 @@ export function StopSheet({ state, onClose }: { state: { stop: Stop | null; afte
   async function save() {
     if (!name.trim() || timeError) return;
     setSaving(true);
-    const data = { name: name.trim(), place: place?.label ?? name.trim(), lat: place?.lat ?? null, lng: place?.lng ?? null, arriveAt, departAt, notes: notes.trim() };
+    const data = {
+      name: name.trim(),
+      place: place?.label ?? name.trim(),
+      lat: place?.lat ?? null,
+      lng: place?.lng ?? null,
+      arriveAt,
+      departAt,
+      notes: notes.trim(),
+    };
     try {
       if (stop) {
         await updateStop(trip.id, ctx.actor, stop, { ...data, skippedBy: skipped });
@@ -64,7 +73,13 @@ export function StopSheet({ state, onClose }: { state: { stop: Stop | null; afte
       }
       onClose();
     } catch (e) {
-      toast.error(e instanceof ConflictError ? "Someone else edited this stop just now. Their version is shown; re-open to edit." : e instanceof Error ? e.message : String(e));
+      toast.error(
+        e instanceof ConflictError
+          ? "Someone else edited this stop just now. Their version is shown; re-open to edit."
+          : e instanceof Error
+            ? e.message
+            : String(e),
+      );
     } finally {
       setSaving(false);
     }
@@ -75,7 +90,9 @@ export function StopSheet({ state, onClose }: { state: { stop: Stop | null; afte
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-md">
         <SheetHeader className="border-b p-4">
           <SheetTitle>{stop ? `Edit ${stop.name}` : "Add a stop"}</SheetTitle>
-          <SheetDescription>{!stop && before && after ? `Between ${before.name} and ${after.name}` : stop ? "Changes are visible to everyone right away." : "New stop"}</SheetDescription>
+          <SheetDescription>
+            {!stop && before && after ? `Between ${before.name} and ${after.name}` : stop ? "Changes are visible to everyone right away." : "New stop"}
+          </SheetDescription>
         </SheetHeader>
         <div className="space-y-4 p-4">
           <Field label="Place" htmlFor="stopname">
@@ -105,7 +122,13 @@ export function StopSheet({ state, onClose }: { state: { stop: Stop | null; afte
           <Field label="Notes" htmlFor="snotes">
             <Textarea id="snotes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} placeholder="Hotel, meeting point, plans…" />
           </Field>
-          {stop && <SkipperPicker members={ctx.members} skipped={skipped} onToggle={(id) => setSkipped((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))} />}
+          {stop && (
+            <SkipperPicker
+              members={ctx.members}
+              skipped={skipped}
+              onToggle={(id) => setSkipped((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))}
+            />
+          )}
           {!ctx.closed && (
             <Button className="h-10 w-full" onClick={save} disabled={!name.trim() || !!timeError || saving}>
               {saving && <Spinner />} {stop ? "Save stop" : "Add stop"}

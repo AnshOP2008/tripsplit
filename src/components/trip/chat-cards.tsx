@@ -100,7 +100,14 @@ export function ExpenseComments({ expenseId }: { expenseId: string }) {
         })}
       </ul>
       <div className="flex gap-2">
-        <Input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} maxLength={500} placeholder="Add a comment" aria-label="Add a comment" />
+        <Input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && send()}
+          maxLength={500}
+          placeholder="Add a comment"
+          aria-label="Add a comment"
+        />
         <Button onClick={send} disabled={busy || !text.trim()}>
           Post
         </Button>

@@ -18,20 +18,18 @@ const expense = fc
     day: fc.integer({ min: 0, max: 6 }),
     hour: fc.integer({ min: 0, max: 23 }),
   })
-  .map(
-    (r): ExpenseInput => ({
-      id: "",
-      title: "x",
-      amount: r.amount,
-      currency: r.fx === 1 ? "INR" : "USD",
-      fxRate: r.fx,
-      paidBy: r.payer,
-      spentAt: T0 + r.day * 86_400_000 + r.hour * 3_600_000,
-      splitType: "equal",
-      participants: r.who.map((memberId) => ({ memberId })),
-      category: r.cat,
-    }),
-  );
+  .map((r): ExpenseInput => ({
+    id: "",
+    title: "x",
+    amount: r.amount,
+    currency: r.fx === 1 ? "INR" : "USD",
+    fxRate: r.fx,
+    paidBy: r.payer,
+    spentAt: T0 + r.day * 86_400_000 + r.hour * 3_600_000,
+    splitType: "equal",
+    participants: r.who.map((memberId) => ({ memberId })),
+    category: r.cat,
+  }));
 const expenses = fc.array(expense, { maxLength: 25 }).map((es) => es.map((e, i) => ({ ...e, id: `e${i}` })));
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
@@ -105,12 +103,36 @@ describe("buildReport: totals agree with each other", () => {
   });
 
   it("an expense with no category is counted under 'other'", () => {
-    const r = buildReport(members, [{ id: "x", title: "misc", amount: 999, currency: "INR", fxRate: 1, paidBy: "a", spentAt: T0, splitType: "equal", participants: [{ memberId: "a" }, { memberId: "b" }] }]);
+    const r = buildReport(members, [
+      {
+        id: "x",
+        title: "misc",
+        amount: 999,
+        currency: "INR",
+        fxRate: 1,
+        paidBy: "a",
+        spentAt: T0,
+        splitType: "equal",
+        participants: [{ memberId: "a" }, { memberId: "b" }],
+      },
+    ]);
     expect(r.byCategory).toEqual([{ category: "other", amount: 999 }]);
   });
 
   it("a recorded payment changes balances and the plan but not what the trip cost", () => {
-    const es: ExpenseInput[] = [{ id: "x", title: "hotel", amount: 6000, currency: "INR", fxRate: 1, paidBy: "a", spentAt: T0, splitType: "equal", participants: IDS.slice(0, 3).map((memberId) => ({ memberId })) }];
+    const es: ExpenseInput[] = [
+      {
+        id: "x",
+        title: "hotel",
+        amount: 6000,
+        currency: "INR",
+        fxRate: 1,
+        paidBy: "a",
+        spentAt: T0,
+        splitType: "equal",
+        participants: IDS.slice(0, 3).map((memberId) => ({ memberId })),
+      },
+    ];
     const paid: SettlementInput[] = [{ id: "s", from: "b", to: "a", amount: 2000, paidAt: T0 + 1 }];
     const before = buildReport(members, es);
     const after = buildReport(members, es, paid);
@@ -128,10 +150,15 @@ describe("buildReport: totals agree with each other", () => {
       { ...base, id: "2", amount: 200, spentAt: at("2026-12-04T00:30:00+05:30") },
     ]);
     expect(r.byDay.map((d) => d.day)).toEqual(["2026-12-03", "2026-12-04"]);
-    const utc = buildReport(members, [
-      { ...base, id: "1", amount: 100, spentAt: at("2026-12-03T23:30:00+05:30") },
-      { ...base, id: "2", amount: 200, spentAt: at("2026-12-04T00:30:00+05:30") },
-    ], [], "UTC");
+    const utc = buildReport(
+      members,
+      [
+        { ...base, id: "1", amount: 100, spentAt: at("2026-12-03T23:30:00+05:30") },
+        { ...base, id: "2", amount: 200, spentAt: at("2026-12-04T00:30:00+05:30") },
+      ],
+      [],
+      "UTC",
+    );
     expect(utc.byDay.map((d) => d.day)).toEqual(["2026-12-03"]);
   });
 });

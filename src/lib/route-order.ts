@@ -65,7 +65,7 @@ function heldKarp(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
   let last = 0;
   for (let j = 1; j < k; j++) if (cost[full][j] + dist(mid[j], end) < cost[full][last] + dist(mid[last], end)) last = j;
   const order: OrderPoint[] = [];
-  for (let mask = full, j = last; j !== -1; ) {
+  for (let mask = full, j = last; j !== -1;) {
     order.unshift(mid[j]);
     const p = prev[mask][j];
     mask &= ~(1 << j);
@@ -86,7 +86,7 @@ function heuristic(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
     route.push(left.splice(best, 1)[0]);
   }
   route.push(end);
-  for (let improved = true; improved; ) {
+  for (let improved = true; improved;) {
     improved = false;
     for (let i = 1; i < route.length - 2; i++) {
       for (let j = i + 1; j < route.length - 1; j++) {
@@ -112,10 +112,7 @@ export function shortestOrder(points: OrderPoint[], dist: DistanceFn = haversine
  * A shorter order worth suggesting, or null. Needs every stop located and at least two middle
  * stops (otherwise there is nothing to reorder), and a saving above both thresholds.
  */
-export function suggestShorterOrder(
-  stops: { id: string; lat?: number | null; lng?: number | null }[],
-  dist: DistanceFn = haversine,
-): OrderSuggestion | null {
+export function suggestShorterOrder(stops: { id: string; lat?: number | null; lng?: number | null }[], dist: DistanceFn = haversine): OrderSuggestion | null {
   if (stops.length < 4) return null;
   if (stops.some((s) => s.lat == null || s.lng == null)) return null;
   const points = stops.map((s) => ({ id: s.id, lat: s.lat!, lng: s.lng! }));

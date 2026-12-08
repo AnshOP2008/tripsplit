@@ -51,7 +51,15 @@ export function PublicLink({ report }: { report: TripReport }) {
           <Button variant="ghost" nativeButton={false} render={<a href={url} target="_blank" rel="noreferrer" />}>
             Open link
           </Button>
-          <Button variant="ghost" onClick={() => unpublishReport(trip).then(() => toast.success("Link removed. It no longer opens."), (e) => toast.error(String(e?.message ?? e)))}>
+          <Button
+            variant="ghost"
+            onClick={() =>
+              unpublishReport(trip).then(
+                () => toast.success("Link removed. It no longer opens."),
+                (e) => toast.error(String(e?.message ?? e)),
+              )
+            }
+          >
             Remove link
           </Button>
         </>

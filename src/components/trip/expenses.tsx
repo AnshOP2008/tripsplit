@@ -50,7 +50,11 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
           e.title.toLowerCase().includes(s) ||
           e.notes?.toLowerCase().includes(s) ||
           ctx.memberById.get(e.paidBy)?.name.toLowerCase().includes(s) ||
-          (e.stopId && ctx.stops.find((x) => x.id === e.stopId)?.name.toLowerCase().includes(s))),
+          (e.stopId &&
+            ctx.stops
+              .find((x) => x.id === e.stopId)
+              ?.name.toLowerCase()
+              .includes(s))),
     );
   }, [ctx.expenses, ctx.memberById, ctx.stops, q, cat, who]);
 
@@ -85,7 +89,8 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
             )
           }
         >
-          Add the first one, or scan a receipt and we&apos;ll fill it in. Pre-booked hotels and tickets can go in now as fixed costs. Tip: press <kbd className="rounded border px-1">N</kbd>.
+          Add the first one, or scan a receipt and we&apos;ll fill it in. Pre-booked hotels and tickets can go in now as fixed costs. Tip: press{" "}
+          <kbd className="rounded border px-1">N</kbd>.
         </EmptyState>
       </div>
     );
@@ -102,7 +107,11 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
             {ctx.expenses.length} expenses · {ctx.members.length} people
             {(q || cat !== "all" || who !== "all") && (
               <>
-                {" "}· showing <b className="tabular"><Money minor={shown} currency={ctx.currency} /></b>
+                {" "}
+                · showing{" "}
+                <b className="tabular">
+                  <Money minor={shown} currency={ctx.currency} />
+                </b>
               </>
             )}
           </p>
@@ -111,7 +120,13 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search expenses, people, stops" className="pl-9" aria-label="Search expenses" />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search expenses, people, stops"
+              className="pl-9"
+              aria-label="Search expenses"
+            />
           </div>
           <NativeSelect className="w-auto" value={who} onChange={(e) => setWho(e.target.value)} aria-label="Filter by person">
             <option value="all">Everyone</option>
@@ -126,7 +141,11 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
           </Button>
         </div>
 
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Filter by category">
+        <div
+          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="radiogroup"
+          aria-label="Filter by category"
+        >
           {(["all", ...CATEGORIES] as const).map((c) => {
             const M = c === "all" ? null : CATEGORY_META[c];
             const on = cat === c;
@@ -152,7 +171,8 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
           <div className="flex items-center gap-2.5 rounded-[10px] border-2 border-warning bg-warning/10 px-3 py-2 text-sm" role="status">
             <AlertTriangle className="size-4 shrink-0 text-warning" />
             <p className="min-w-0 flex-1">
-              Looks like <b>{ctx.memberById.get(dup.a.paidBy)?.name}</b> may have added <b>{dup.a.title}</b> <Money minor={dup.a.amount} currency={dup.a.currency} className="font-semibold" /> twice.
+              Looks like <b>{ctx.memberById.get(dup.a.paidBy)?.name}</b> may have added <b>{dup.a.title}</b>{" "}
+              <Money minor={dup.a.amount} currency={dup.a.currency} className="font-semibold" /> twice.
             </p>
             <Button size="sm" variant="outline" onClick={() => setQ(dup.a.title)}>
               Review

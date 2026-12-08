@@ -96,7 +96,13 @@ export async function deleteStop(tripId: string, actor: Actor, stops: Stop[], le
   for (const l of legs) if (l.fromId === s.id || l.toId === s.id) batch.delete(subDoc(tripId, "legs", l.id));
   if (prev && next) {
     const keep = legs.find((l) => l.fromId === prev.id && l.toId === s.id);
-    batch.set(subDoc(tripId, "legs", `${prev.id}__${next.id}`), { fromId: prev.id, toId: next.id, mode: keep?.mode ?? "car", updatedAt: Date.now(), updatedBy: actor.uid });
+    batch.set(subDoc(tripId, "legs", `${prev.id}__${next.id}`), {
+      fromId: prev.id,
+      toId: next.id,
+      mode: keep?.mode ?? "car",
+      updatedAt: Date.now(),
+      updatedBy: actor.uid,
+    });
   }
   await batch.commit();
   await log(tripId, actor, "stop.delete", `removed stop ${s.name}`, { collection: "stops", docId: s.id, before: stripId(s) });

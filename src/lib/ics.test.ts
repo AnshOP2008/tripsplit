@@ -10,7 +10,14 @@ describe("calendar export", () => {
       trip,
       [
         { id: "a", name: "Delhi", departAt: T("2026-12-02T06:00:00Z") },
-        { id: "b", name: "Jaipur", place: "Jaipur, Rajasthan", arriveAt: T("2026-12-02T11:00:00Z"), departAt: T("2026-12-04T05:00:00Z"), notes: "Hotel; pool, rooftop" },
+        {
+          id: "b",
+          name: "Jaipur",
+          place: "Jaipur, Rajasthan",
+          arriveAt: T("2026-12-02T11:00:00Z"),
+          departAt: T("2026-12-04T05:00:00Z"),
+          notes: "Hotel; pool, rooftop",
+        },
         { id: "c", name: "Udaipur", arriveAt: T("2026-12-04T12:00:00Z") },
       ],
       [
@@ -34,7 +41,13 @@ describe("calendar export", () => {
 
 describe("Google Calendar link", () => {
   it("covers the trip dates (end exclusive) and lists the route", () => {
-    const url = new URL(googleCalendarUrl(trip, [{ id: "a", name: "Delhi" }, { id: "b", name: "Jaipur" }, { id: "c", name: "Udaipur" }]));
+    const url = new URL(
+      googleCalendarUrl(trip, [
+        { id: "a", name: "Delhi" },
+        { id: "b", name: "Jaipur" },
+        { id: "c", name: "Udaipur" },
+      ]),
+    );
     expect(url.hostname).toBe("calendar.google.com");
     expect(url.searchParams.get("action")).toBe("TEMPLATE");
     expect(url.searchParams.get("dates")).toBe("20261202/20261208");

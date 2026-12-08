@@ -46,7 +46,10 @@ export function Checklist() {
               role="tab"
               aria-selected={kind === k.v}
               onClick={() => setKind(k.v)}
-              className={cn("flex h-7 items-center gap-1 rounded-[6px] px-2 text-xs font-semibold", kind === k.v ? "bg-primary text-primary-foreground" : "text-muted-foreground")}
+              className={cn(
+                "flex h-7 items-center gap-1 rounded-[6px] px-2 text-xs font-semibold",
+                kind === k.v ? "bg-primary text-primary-foreground" : "text-muted-foreground",
+              )}
             >
               <k.icon className="size-3.5" /> {k.label}
               <span className="tabular">({ctx.checklist.filter((i) => i.kind === k.v && !i.done).length})</span>
@@ -65,7 +68,11 @@ export function Checklist() {
         </div>
       )}
       <ul className="divide-y px-(--card-spacing)" aria-label={`${K.label} list`}>
-        {items.length === 0 && <li className="py-2 text-xs text-muted-foreground">Nothing yet. Add what the group needs to {kind === "packing" ? "pack" : "do"}; everyone sees it live.</li>}
+        {items.length === 0 && (
+          <li className="py-2 text-xs text-muted-foreground">
+            Nothing yet. Add what the group needs to {kind === "packing" ? "pack" : "do"}; everyone sees it live.
+          </li>
+        )}
         {items.map((i) => {
           const who = i.assignee ? ctx.memberById.get(i.assignee) : null;
           const by = i.doneBy ? ctx.memberById.get(i.doneBy) : null;
@@ -82,7 +89,12 @@ export function Checklist() {
                 <span className={cn(i.done && "text-muted-foreground line-through")}>{i.text}</span>
                 {i.done && by && <span className="ml-1 text-[11px] text-muted-foreground">✓ {by.name}</span>}
               </span>
-              <NativeSelect value={i.assignee ?? ""} onChange={(e) => run(assignItem(trip.id, i, e.target.value || null))} className="h-8 w-auto max-w-28 text-xs" aria-label={`Who's doing ${i.text}`}>
+              <NativeSelect
+                value={i.assignee ?? ""}
+                onChange={(e) => run(assignItem(trip.id, i, e.target.value || null))}
+                className="h-8 w-auto max-w-28 text-xs"
+                aria-label={`Who's doing ${i.text}`}
+              >
                 <option value="">Anyone</option>
                 {ctx.members.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -99,7 +111,14 @@ export function Checklist() {
         })}
       </ul>
       <div className="flex gap-2 px-(--card-spacing)">
-        <Input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} maxLength={120} placeholder={K.placeholder} aria-label={`Add to ${K.label.toLowerCase()}`} />
+        <Input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && add()}
+          maxLength={120}
+          placeholder={K.placeholder}
+          aria-label={`Add to ${K.label.toLowerCase()}`}
+        />
         <NativeSelect value={assignee} onChange={(e) => setAssignee(e.target.value)} className="w-auto max-w-28" aria-label="Assign to">
           <option value="">Anyone</option>
           {ctx.members.map((m) => (

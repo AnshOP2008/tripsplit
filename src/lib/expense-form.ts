@@ -29,7 +29,13 @@ export function buildParticipants(members: Member[], rows: Record<string, RowSta
     .map((m) => {
       const r = rows[m.id];
       const value =
-        splitType === "exact" ? toMinor(r.value || "0", currency) : splitType === "shares" ? Number(r.value || "1") : splitType === "percent" ? Number(r.value || "0") : undefined;
+        splitType === "exact"
+          ? toMinor(r.value || "0", currency)
+          : splitType === "shares"
+            ? Number(r.value || "1")
+            : splitType === "percent"
+              ? Number(r.value || "0")
+              : undefined;
       const explicit = !isActiveAt(m, spentAt) || r.explicit ? true : undefined;
       return { memberId: m.id, ...(value !== undefined ? { value } : {}), ...(explicit ? { explicit } : {}) };
     });

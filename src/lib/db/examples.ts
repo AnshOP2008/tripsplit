@@ -73,7 +73,9 @@ function exampleMessage(b: Build, m: MessageSpec, names: Record<string, string>,
     kind: m.poll ? "poll" : m.bill ? "bill" : "text",
     ...(m.text ? { text: m.text } : {}),
     ...(m.pinned ? { pinned: true } : {}),
-    ...(m.reply !== undefined ? { replyTo: { id: ids[m.reply], authorName: names[x.messages[m.reply].by], snippet: (x.messages[m.reply].text ?? "").slice(0, REPLY_SNIPPET_CHARS) } } : {}),
+    ...(m.reply !== undefined
+      ? { replyTo: { id: ids[m.reply], authorName: names[x.messages[m.reply].by], snippet: (x.messages[m.reply].text ?? "").slice(0, REPLY_SNIPPET_CHARS) } }
+      : {}),
     ...(m.poll
       ? {
           poll: { question: m.poll.question, options: m.poll.options.map((t, k) => ({ id: `o${k + 1}`, text: t })) },
@@ -82,7 +84,15 @@ function exampleMessage(b: Build, m: MessageSpec, names: Record<string, string>,
       : {}),
     ...(m.bill
       ? {
-          bill: { title: m.bill.title, total: m.bill.total, paidBy: id(m.bill.paidBy), spentAt: at(m.bill.at), category: "food" as Category, expenseId: null, remainder: "payer" as const },
+          bill: {
+            title: m.bill.title,
+            total: m.bill.total,
+            paidBy: id(m.bill.paidBy),
+            spentAt: at(m.bill.at),
+            category: "food" as Category,
+            expenseId: null,
+            remainder: "payer" as const,
+          },
           claims: Object.fromEntries(Object.entries(m.bill.claims).map(([who, [amount, items]]) => [id(who), { amount, items, at: at(m.at) }])),
         }
       : {}),
@@ -145,7 +155,20 @@ export async function createExampleTrip(actor: Actor, key: string): Promise<stri
   let pos: string | null = null;
   for (const s of x.stops) {
     pos = generateKeyBetween(pos, null);
-    const st: Omit<Stop, "id"> = { name: s.name, place: s.place, lat: s.lat, lng: s.lng, position: pos, arriveAt: s.arrive ? at(s.arrive) : null, departAt: s.depart ? at(s.depart) : null, notes: s.notes, skippedBy: [], version: 1, updatedAt: now, updatedBy: actor.uid };
+    const st: Omit<Stop, "id"> = {
+      name: s.name,
+      place: s.place,
+      lat: s.lat,
+      lng: s.lng,
+      position: pos,
+      arriveAt: s.arrive ? at(s.arrive) : null,
+      departAt: s.depart ? at(s.depart) : null,
+      notes: s.notes,
+      skippedBy: [],
+      version: 1,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    };
     batch.set(ref("stops", s.id), st);
   }
   x.modes.forEach((mode, i) => {
@@ -164,12 +187,32 @@ export async function createExampleTrip(actor: Actor, key: string): Promise<stri
   });
 
   if (x.pending) {
-    const pay: Omit<Settlement, "id"> = { from: x.pending.from, to: actor.uid, amount: x.pending.amount, paidAt: at(x.pending.at), method: "upi", status: "pending", payerNote: x.pending.note, receiverNote: null, confirmedAt: null, confirmedBy: null, createdBy: actor.uid };
+    const pay: Omit<Settlement, "id"> = {
+      from: x.pending.from,
+      to: actor.uid,
+      amount: x.pending.amount,
+      paidAt: at(x.pending.at),
+      method: "upi",
+      status: "pending",
+      payerNote: x.pending.note,
+      receiverNote: null,
+      confirmedAt: null,
+      confirmedBy: null,
+      createdBy: actor.uid,
+    };
     batch.set(ref("settlements", "p_pending"), pay);
   }
 
   x.checklist.forEach(([text, kind, done, assignee], i) => {
-    const c: Omit<ChecklistItem, "id"> = { text, kind, done, doneBy: done && assignee ? id(assignee) : null, assignee: assignee ? id(assignee) : null, createdBy: actor.uid, createdAt: now + i };
+    const c: Omit<ChecklistItem, "id"> = {
+      text,
+      kind,
+      done,
+      doneBy: done && assignee ? id(assignee) : null,
+      assignee: assignee ? id(assignee) : null,
+      createdBy: actor.uid,
+      createdAt: now + i,
+    };
     batch.set(ref("checklist", `c_${i}`), c);
   });
 

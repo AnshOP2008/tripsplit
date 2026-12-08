@@ -24,7 +24,9 @@ export function ExpenseAmountField({ amount, onAmount, currency, onCurrency, aut
   const step = 1 / 10 ** currencyDigits(currency);
   return (
     <div className="rounded-[10px] border-2 border-ink bg-muted/60 p-3">
-      <label htmlFor="amt" className="eyebrow">Amount</label>
+      <label htmlFor="amt" className="eyebrow">
+        Amount
+      </label>
       <div className="mt-1 flex items-center gap-2">
         <NativeSelect aria-label="Currency" className="h-12 w-[5.5rem] text-base font-semibold" value={currency} onChange={(e) => onCurrency(e.target.value)}>
           {CURRENCIES.map((c) => (
@@ -68,7 +70,11 @@ export function ExpenseFxRow({ currency, baseCurrency, fxRate, onFxRate, fxState
       <span className="text-muted-foreground">{baseCurrency}</span>
       {fxState === "loading" && <Spinner />}
       {fxState === "failed" && <span className="text-xs text-warning">Live rate unavailable, enter it</span>}
-      {amountMinor > 0 && rate > 0 && <span className="ml-auto text-xs text-muted-foreground">≈ {formatMoney(Math.round(amountMinor * rate * 10 ** (currencyDigits(baseCurrency) - currencyDigits(currency))), baseCurrency)}</span>}
+      {amountMinor > 0 && rate > 0 && (
+        <span className="ml-auto text-xs text-muted-foreground">
+          ≈ {formatMoney(Math.round(amountMinor * rate * 10 ** (currencyDigits(baseCurrency) - currencyDigits(currency))), baseCurrency)}
+        </span>
+      )}
     </div>
   );
 }
@@ -89,7 +95,10 @@ export function CategoryPicker({ value, onChange }: { value: Category; onChange:
               role="radio"
               aria-checked={on}
               onClick={() => onChange(c)}
-              className={cn("inline-flex h-10 items-center gap-1.5 rounded-[8px] border-2 px-3 text-sm font-semibold transition-colors", on ? "border-ink bg-secondary text-secondary-foreground" : "border-border bg-card hover:border-ink")}
+              className={cn(
+                "inline-flex h-10 items-center gap-1.5 rounded-[8px] border-2 px-3 text-sm font-semibold transition-colors",
+                on ? "border-ink bg-secondary text-secondary-foreground" : "border-border bg-card hover:border-ink",
+              )}
             >
               <M.icon className="size-4" style={{ color: M.color }} /> {M.label}
             </button>

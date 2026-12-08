@@ -46,14 +46,77 @@ export function inboxItems(ctx: TripCtx, extra: InboxItem[] = []): InboxItem[] {
     const a = money(s.amount);
     if (s.to === me) {
       if (st === "pending")
-        out.push({ id: `p-${s.id}`, at: s.paidAt, kind: "pay-confirm", needsAction: true, settlement: s, note: s.payerNote, title: <>{name(s.from)} says they paid you {amount}. Did you get it?</>, plain: `${name(s.from)} says they paid you ${a}. Did you get it?`, go: { tab: "balances" } });
+        out.push({
+          id: `p-${s.id}`,
+          at: s.paidAt,
+          kind: "pay-confirm",
+          needsAction: true,
+          settlement: s,
+          note: s.payerNote,
+          title: (
+            <>
+              {name(s.from)} says they paid you {amount}. Did you get it?
+            </>
+          ),
+          plain: `${name(s.from)} says they paid you ${a}. Did you get it?`,
+          go: { tab: "balances" },
+        });
       else if (st === "confirmed")
-        out.push({ id: `r-${s.id}`, at: s.confirmedAt ?? s.paidAt, kind: "pay-received", note: s.payerNote ?? s.note ?? s.receiverNote, title: <>You received {amount} from {name(s.from)}</>, plain: `You received ${a} from ${name(s.from)}`, go: { tab: "balances" } });
+        out.push({
+          id: `r-${s.id}`,
+          at: s.confirmedAt ?? s.paidAt,
+          kind: "pay-received",
+          note: s.payerNote ?? s.note ?? s.receiverNote,
+          title: (
+            <>
+              You received {amount} from {name(s.from)}
+            </>
+          ),
+          plain: `You received ${a} from ${name(s.from)}`,
+          go: { tab: "balances" },
+        });
     } else if (s.from === me) {
-      if (st === "pending") out.push({ id: `w-${s.id}`, at: s.paidAt, kind: "pay-waiting", note: s.payerNote, title: <>You sent {amount} to {name(s.to)} · waiting for them to confirm</>, go: { tab: "balances" } });
+      if (st === "pending")
+        out.push({
+          id: `w-${s.id}`,
+          at: s.paidAt,
+          kind: "pay-waiting",
+          note: s.payerNote,
+          title: (
+            <>
+              You sent {amount} to {name(s.to)} · waiting for them to confirm
+            </>
+          ),
+          go: { tab: "balances" },
+        });
       else if (st === "confirmed")
-        out.push({ id: `c-${s.id}`, at: s.confirmedAt ?? s.paidAt, kind: "pay-confirmed", note: s.receiverNote, title: <>{name(s.to)} confirmed your {amount}. You sent this money.</>, plain: `${name(s.to)} confirmed your ${a}`, go: { tab: "balances" } });
-      else out.push({ id: `d-${s.id}`, at: s.confirmedAt ?? s.paidAt, kind: "pay-declined", note: s.receiverNote, title: <>{name(s.to)} says they didn&apos;t receive your {amount}</>, plain: `${name(s.to)} says they didn’t receive your ${a}`, go: { tab: "balances" } });
+        out.push({
+          id: `c-${s.id}`,
+          at: s.confirmedAt ?? s.paidAt,
+          kind: "pay-confirmed",
+          note: s.receiverNote,
+          title: (
+            <>
+              {name(s.to)} confirmed your {amount}. You sent this money.
+            </>
+          ),
+          plain: `${name(s.to)} confirmed your ${a}`,
+          go: { tab: "balances" },
+        });
+      else
+        out.push({
+          id: `d-${s.id}`,
+          at: s.confirmedAt ?? s.paidAt,
+          kind: "pay-declined",
+          note: s.receiverNote,
+          title: (
+            <>
+              {name(s.to)} says they didn&apos;t receive your {amount}
+            </>
+          ),
+          plain: `${name(s.to)} says they didn’t receive your ${a}`,
+          go: { tab: "balances" },
+        });
     }
   }
   // Reminders to me (newest per person), until I've paid since.
@@ -63,7 +126,18 @@ export function inboxItems(ctx: TripCtx, extra: InboxItem[] = []): InboxItem[] {
     seenFrom.add(r.to);
     const paidSince = ctx.settlements.some((s) => s.from === me && s.to === r.to && s.paidAt >= r.at && paymentStatus(s) !== "declined");
     if (paidSince) continue;
-    out.push({ id: `rem-${r.id}`, at: r.at, kind: "reminder", title: <>{name(r.to)} reminded you to pay <Money minor={r.amount} currency={ctx.currency} className="font-bold" /></>, plain: `${name(r.to)} reminded you to pay ${money(r.amount)}`, go: { tab: "balances" } });
+    out.push({
+      id: `rem-${r.id}`,
+      at: r.at,
+      kind: "reminder",
+      title: (
+        <>
+          {name(r.to)} reminded you to pay <Money minor={r.amount} currency={ctx.currency} className="font-bold" />
+        </>
+      ),
+      plain: `${name(r.to)} reminded you to pay ${money(r.amount)}`,
+      go: { tab: "balances" },
+    });
   }
   out.push(...extra);
   return out.sort((a, b) => b.at - a.at).slice(0, 60);
@@ -139,9 +213,15 @@ function NotifyToggle() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only API
     setPerm("Notification" in window ? Notification.permission : "unsupported");
   }, []);
-  if (perm === "granted") return <p className="text-xs text-positive">🔔 Notifications are on: you&apos;ll get one when TripSplit is open in the background.</p>;
+  if (perm === "granted")
+    return <p className="text-xs text-positive">🔔 Notifications are on: you&apos;ll get one when TripSplit is open in the background.</p>;
   if (perm === "unsupported") return null;
-  if (perm === "denied") return <p className="text-xs text-muted-foreground">Notifications are blocked for this site. Allow them in your browser&apos;s site settings to get reminders.</p>;
+  if (perm === "denied")
+    return (
+      <p className="text-xs text-muted-foreground">
+        Notifications are blocked for this site. Allow them in your browser&apos;s site settings to get reminders.
+      </p>
+    );
   return (
     <Button size="sm" variant="outline" onClick={() => Notification.requestPermission().then(setPerm)}>
       <BellRing /> Turn on notifications
@@ -153,12 +233,26 @@ export function InboxButton({ onOpen, unread, className }: { onOpen: () => void;
   return (
     <Button variant="outline" size="icon" onClick={onOpen} aria-label={unread ? `Inbox, ${unread} new` : "Inbox"} className={cn("relative", className)}>
       <Bell />
-      {unread > 0 && <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-card bg-accent px-1 text-[10px] font-bold text-accent-foreground tabular">{unread > 9 ? "9+" : unread}</span>}
+      {unread > 0 && (
+        <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-card bg-accent px-1 text-[10px] font-bold text-accent-foreground tabular">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      )}
     </Button>
   );
 }
 
-export function InboxSheet({ open, onOpenChange, go, inbox }: { open: boolean; onOpenChange: (o: boolean) => void; go: (tab: string, extra?: string) => void; inbox: ReturnType<typeof useInbox> }) {
+export function InboxSheet({
+  open,
+  onOpenChange,
+  go,
+  inbox,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  go: (tab: string, extra?: string) => void;
+  inbox: ReturnType<typeof useInbox>;
+}) {
   const { items, seen } = inbox;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

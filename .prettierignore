@@ -1,0 +1,11 @@
+# Generated, vendored or prose: formatting is checked for source code only.
+node_modules
+.next*
+coverage
+design
+docs
+*.md
+package-lock.json
+public
+src/components/ui
+next-env.d.ts

@@ -47,16 +47,31 @@ export function InviteBlock({ trip, layout = "row" }: { trip: Trip; layout?: "ro
           <Button className="flex-1" onClick={() => copy(url, "Link")} aria-label="Copy link">
             <Copy /> Copy link
           </Button>
-          <Button variant="outline" size="icon" aria-label="Share on WhatsApp" nativeButton={false} render={<a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" />}>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Share on WhatsApp"
+            nativeButton={false}
+            render={<a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" />}
+          >
             <MessageCircle />
           </Button>
-          <Button variant="outline" size="icon" aria-label="Share invite" onClick={() => (navigator.share ? navigator.share({ title: trip.name, text, url }).catch(() => {}) : copy(text, "Invite"))}>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Share invite"
+            onClick={() => (navigator.share ? navigator.share({ title: trip.name, text, url }).catch(() => {}) : copy(text, "Invite"))}
+          >
             <Share2 />
           </Button>
         </div>
         <p className={cn("flex items-center gap-2 text-xs text-muted-foreground", layout === "stack" && "justify-center")}>
           Join code
-          <button className="font-mono text-lg font-bold tracking-[0.25em] text-foreground" onClick={() => copy(trip.joinCode, "Code")} aria-label={`${trip.joinCode}: copy join code`}>
+          <button
+            className="font-mono text-lg font-bold tracking-[0.25em] text-foreground"
+            onClick={() => copy(trip.joinCode, "Code")}
+            aria-label={`${trip.joinCode}: copy join code`}
+          >
             {trip.joinCode}
           </button>
         </p>

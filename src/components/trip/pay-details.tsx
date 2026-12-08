@@ -34,7 +34,19 @@ async function copy(text: string, what: string) {
  * Where to send the money: the payee's UPI ID and phone (copy, call, WhatsApp), buttons that open a
  * UPI app, and a QR code for paying from another phone. `upiWithAmount` is null when it can't be prefilled.
  */
-export function PayeeDetails({ to, amountText, tripName, upiWithAmount, upiOpen }: { to: Member; amountText: string; tripName: string; upiWithAmount: string | null; upiOpen: string | null }) {
+export function PayeeDetails({
+  to,
+  amountText,
+  tripName,
+  upiWithAmount,
+  upiOpen,
+}: {
+  to: Member;
+  amountText: string;
+  tripName: string;
+  upiWithAmount: string | null;
+  upiOpen: string | null;
+}) {
   const [showQr, setShowQr] = useState(false);
   return (
     <section className="space-y-2" aria-label={`${to.name}'s payment details`}>
@@ -55,7 +67,13 @@ export function PayeeDetails({ to, amountText, tripName, upiWithAmount, upiOpen 
               <Button size="icon-sm" variant="ghost" nativeButton={false} render={<a href={`tel:${to.phone}`} />} aria-label={`Call ${to.name}`}>
                 <Phone />
               </Button>
-              <Button size="icon-sm" variant="ghost" nativeButton={false} render={<a href={whatsappLink(to.phone, `Hi ${to.name}, paying you ${amountText} for ${tripName}.`)} target="_blank" rel="noreferrer" />} aria-label={`WhatsApp ${to.name}`}>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                nativeButton={false}
+                render={<a href={whatsappLink(to.phone, `Hi ${to.name}, paying you ${amountText} for ${tripName}.`)} target="_blank" rel="noreferrer" />}
+                aria-label={`WhatsApp ${to.name}`}
+              >
                 <MessageCircle />
               </Button>
             </>
@@ -79,7 +97,11 @@ export function PayeeDetails({ to, amountText, tripName, upiWithAmount, upiOpen 
           </Button>
         )}
       </div>
-      {upiWithAmount && <p className="text-[11px] text-muted-foreground">On a phone, the UPI buttons open GPay, PhonePe, Paytm or your bank app. On a computer, scan the QR code with your phone.</p>}
+      {upiWithAmount && (
+        <p className="text-[11px] text-muted-foreground">
+          On a phone, the UPI buttons open GPay, PhonePe, Paytm or your bank app. On a computer, scan the QR code with your phone.
+        </p>
+      )}
       {showQr && upiWithAmount && (
         <div className="mx-auto w-fit rounded-[10px] border-2 border-ink bg-white p-3">
           <QRCodeSVG value={upiWithAmount} size={QR_SIZE} />
@@ -90,7 +112,19 @@ export function PayeeDetails({ to, amountText, tripName, upiWithAmount, upiOpen 
 }
 
 /** One copyable detail (UPI ID or phone), with optional extra action buttons. */
-function DetailRow({ icon: Icon, label, value, onCopy, extra }: { icon: typeof Phone; label: string; value: string; onCopy: () => void; extra?: React.ReactNode }) {
+function DetailRow({
+  icon: Icon,
+  label,
+  value,
+  onCopy,
+  extra,
+}: {
+  icon: typeof Phone;
+  label: string;
+  value: string;
+  onCopy: () => void;
+  extra?: React.ReactNode;
+}) {
   return (
     <div className="flex items-center gap-2 rounded-[8px] border-2 border-border bg-card px-2.5 py-1.5">
       <Icon className="size-4 shrink-0 text-muted-foreground" />
@@ -116,7 +150,10 @@ export function MethodPicker({ value, onChange }: { value: PayMethod; onChange: 
           role="radio"
           aria-checked={value === m.v}
           onClick={() => onChange(m.v)}
-          className={cn("h-8 rounded-full border-2 px-3 text-xs font-semibold", value === m.v ? "border-ink bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground")}
+          className={cn(
+            "h-8 rounded-full border-2 px-3 text-xs font-semibold",
+            value === m.v ? "border-ink bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground",
+          )}
         >
           {m.label}
         </button>

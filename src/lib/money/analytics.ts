@@ -26,12 +26,7 @@ export interface TripReport {
 }
 
 /** End-of-trip analysis (PDF §4.5). Pure function of the trip data. */
-export function buildReport(
-  members: MemberInfo[],
-  expenses: ExpenseInput[],
-  settlements: SettlementInput[] = [],
-  timeZone = "Asia/Kolkata",
-): TripReport {
+export function buildReport(members: MemberInfo[], expenses: ExpenseInput[], settlements: SettlementInput[] = [], timeZone = "Asia/Kolkata"): TripReport {
   const balances = computeBalances(members, expenses, settlements);
   const cat = new Map<string, number>();
   const day = new Map<string, number>();

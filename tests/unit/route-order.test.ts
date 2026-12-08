@@ -17,7 +17,9 @@ function bruteForce(points: OrderPoint[], dist: DistanceFn): number {
 }
 
 const pointsArb = (min: number, max: number) =>
-  fc.array(fc.tuple(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 })), { minLength: min, maxLength: max }).map((xs) => xs.map(([x, y], i) => pt(`s${i}`, x, y)));
+  fc
+    .array(fc.tuple(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 })), { minLength: min, maxLength: max })
+    .map((xs) => xs.map(([x, y], i) => pt(`s${i}`, x, y)));
 
 describe("shortestOrder", () => {
   it("untangles a zig-zag on a line, keeping start and end fixed", () => {
@@ -84,7 +86,17 @@ describe("suggestShorterOrder", () => {
   });
 
   it("needs every stop located and at least two middle stops", () => {
-    expect(suggestShorterOrder([{ id: "a", lat: 0, lng: 0 }, { id: "b", lat: null, lng: 0 }, { id: "c", lat: 1, lng: 1 }, { id: "d", lat: 2, lng: 2 }], flat)).toBeNull();
+    expect(
+      suggestShorterOrder(
+        [
+          { id: "a", lat: 0, lng: 0 },
+          { id: "b", lat: null, lng: 0 },
+          { id: "c", lat: 1, lng: 1 },
+          { id: "d", lat: 2, lng: 2 },
+        ],
+        flat,
+      ),
+    ).toBeNull();
     expect(suggestShorterOrder([pt("a", 0), pt("c", 30_000), pt("b", 10_000)], flat)).toBeNull();
   });
 

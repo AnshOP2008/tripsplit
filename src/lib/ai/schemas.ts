@@ -20,10 +20,20 @@ export type ParsedExpense = z.infer<typeof ParsedExpenseSchema>;
 export const SuggestionSchema = z.object({
   summary: z.string().max(400).catch(""),
   bestTime: z.string().max(200).optional().catch(undefined),
-  mustSee: z.array(z.object({ name: z.string().max(80), why: z.string().max(200).catch("") })).max(6).catch([]),
-  food: z.array(z.object({ name: z.string().max(80), why: z.string().max(200).catch("") })).max(5).catch([]),
+  mustSee: z
+    .array(z.object({ name: z.string().max(80), why: z.string().max(200).catch("") }))
+    .max(6)
+    .catch([]),
+  food: z
+    .array(z.object({ name: z.string().max(80), why: z.string().max(200).catch("") }))
+    .max(5)
+    .catch([]),
   tips: z.array(z.string().max(200)).max(4).catch([]),
-  alongTheWay: z.array(z.object({ name: z.string().max(80), why: z.string().max(200).catch("") })).max(4).optional().catch(undefined),
+  alongTheWay: z
+    .array(z.object({ name: z.string().max(80), why: z.string().max(200).catch("") }))
+    .max(4)
+    .optional()
+    .catch(undefined),
 });
 export type Suggestion = z.infer<typeof SuggestionSchema>;
 
@@ -32,6 +42,9 @@ export const InsightsSchema = z.object({
   summary: z.string().max(400).catch(""),
   spending: z.array(z.string().max(220)).max(4).catch([]),
   lastTrip: z.string().max(300).catch(""),
-  nextTrips: z.array(z.object({ place: z.string().max(60), why: z.string().max(200).catch("") })).max(3).catch([]),
+  nextTrips: z
+    .array(z.object({ place: z.string().max(60), why: z.string().max(200).catch("") }))
+    .max(3)
+    .catch([]),
 });
 export type InsightsAI = z.infer<typeof InsightsSchema>;

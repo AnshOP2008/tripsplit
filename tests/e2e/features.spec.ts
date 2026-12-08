@@ -144,7 +144,10 @@ test("chat bill: post receipt → people claim what they had → exact-split exp
   await expect(bd).toBeHidden();
 
   // Riya and Karan tap "I had this" with their amounts.
-  for (const [p, amt, items] of [[riya, "600", "Paneer thali"], [karan, "400", "Veg thali"]] as const) {
+  for (const [p, amt, items] of [
+    [riya, "600", "Paneer thali"],
+    [karan, "400", "Veg thali"],
+  ] as const) {
     await p.goto(`${url}?tab=chat&c=payments`);
     await p.getByRole("button", { name: "I had this" }).click();
     await p.locator("#claimamt").fill(amt);
@@ -259,7 +262,17 @@ test("insights: exact numbers from this device's trips; AI only on click, mocked
     calls++;
     const body = route.request().postDataJSON();
     expect(JSON.stringify(body)).not.toContain("Riya"); // no other people's names leave the device
-    await route.fulfill({ json: { source: "mock", data: { summary: "You mostly spend on food.", spending: ["Share platters"], lastTrip: "A short beach trip.", nextTrips: [{ place: "Gokarna", why: "Quiet beaches" }] } } });
+    await route.fulfill({
+      json: {
+        source: "mock",
+        data: {
+          summary: "You mostly spend on food.",
+          spending: ["Share platters"],
+          lastTrip: "A short beach trip.",
+          nextTrips: [{ place: "Gokarna", why: "Quiet beaches" }],
+        },
+      },
+    });
   });
 
   await aman.goto("/insights");

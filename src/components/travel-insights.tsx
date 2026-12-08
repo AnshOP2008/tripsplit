@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useStoredString, writeStored } from "@/lib/use-stored";
 import { CalendarDays, PiggyBank, Plane, TrendingUp, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -30,9 +31,9 @@ interface Saved {
 }
 
 /** The saved AI answer, or null if there is none (or it can't be read). */
-function readSaved(): Saved | null {
+function parseSaved(raw: string | null): Saved | null {
   try {
-    return JSON.parse(localStorage.getItem(SAVED) ?? "null") as Saved | null;
+    return JSON.parse(raw ?? "null") as Saved | null;
   } catch {
     return null;
   }
@@ -60,15 +61,13 @@ export const TRAVEL_PROMPTS = [
  */
 export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | null | undefined; autoRun?: boolean; onAsk?: (prompt: string) => void }) {
   const { ins, error } = useTravelInsights(uid);
-  const [saved, setSaved] = useState<Saved | null>(null);
+  const savedRaw = useStoredString(SAVED);
+  const saved = useMemo(() => parseSaved(savedRaw), [savedRaw]);
   const [asking, setAsking] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const ran = useRef(false);
   const aiRef = useRef<HTMLDivElement>(null);
-
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only available after mount
-  useEffect(() => setSaved(readSaved()), []);
 
   const ask = async () => {
     if (!ins) return;
@@ -77,9 +76,7 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
     setAiError(null);
     setNote(null);
     // Same numbers as last time: show the saved answer instead of spending AI tokens again.
-    const prev = readSaved();
-    if (prev?.hash === hash) {
-      setSaved(prev);
+    if (saved?.hash === hash) {
       setNote("Nothing changed since your last insights, so these are the same (no new AI request).");
       return;
     }
@@ -87,8 +84,7 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
     try {
       const r = await fetchInsights(hash, payload);
       const s: Saved = { hash, at: Date.now(), source: r.source, data: r.data };
-      localStorage.setItem(SAVED, JSON.stringify(s));
-      setSaved(s);
+      writeStored(SAVED, JSON.stringify(s));
     } catch (e) {
       setAiError(e instanceof Error ? e.message : "AI is busy right now");
     } finally {
@@ -107,7 +103,12 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
 
   const cur = ins?.currency ?? FALLBACK_CURRENCY;
 
-  if (error) return <EmptyState icon={TrendingUp} title="Couldn't load insights">{error}</EmptyState>;
+  if (error)
+    return (
+      <EmptyState icon={TrendingUp} title="Couldn't load insights">
+        {error}
+      </EmptyState>
+    );
   if (!ins)
     return (
       <div className="space-y-3" aria-busy="true" aria-label="Loading insights">
@@ -121,7 +122,15 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
     );
   if (ins.trips.length === 0)
     return (
-      <EmptyState icon={Plane} title="No spending to analyse yet" action={<Button nativeButton={false} render={<Link href="/" />}>Go to your trips</Button>}>
+      <EmptyState
+        icon={Plane}
+        title="No spending to analyse yet"
+        action={
+          <Button nativeButton={false} render={<Link href="/" />}>
+            Go to your trips
+          </Button>
+        }
+      >
         Insights appear once a trip on this device has expenses you were part of.
       </EmptyState>
     );
@@ -164,7 +173,10 @@ export function PromptChips({ prompts, onPick }: { prompts: string[]; onPick: (p
     <ul className="flex flex-wrap gap-1.5" aria-label="Suggested questions for the AI">
       {prompts.map((p) => (
         <li key={p}>
-          <button onClick={() => onPick(p)} className="rounded-full border-2 border-ink bg-card px-3 py-1.5 text-left text-xs font-semibold shadow-btn transition-transform duration-100 hover:-translate-y-px hover:bg-muted active:translate-y-0">
+          <button
+            onClick={() => onPick(p)}
+            className="rounded-full border-2 border-ink bg-card px-3 py-1.5 text-left text-xs font-semibold shadow-btn transition-transform duration-100 hover:-translate-y-px hover:bg-muted active:translate-y-0"
+          >
             {p}
           </button>
         </li>

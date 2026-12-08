@@ -29,7 +29,10 @@ export function RoutePlanner() {
   const { stops, legs } = ctx;
   const [editing, setEditing] = useState<{ stop: Stop | null; afterIndex: number } | null>(null);
   const [suggesting, setSuggesting] = useState(false);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const legFor = (a: Stop, b: Stop) => legs.find((l) => l.fromId === a.id && l.toId === b.id);
   useLegGeometry(stops, legs);
 
@@ -86,8 +89,16 @@ export function RoutePlanner() {
     <div className="grid grid-cols-1 *:min-w-0 gap-4 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-6">
       <div className="order-2 space-y-3 lg:order-1">
         <div className="flex flex-wrap items-center gap-2">
-          {totalDist > 0 && <Badge variant="outline" className="h-7 px-2.5 text-[13px]">≈ {formatDistance(totalDist)}</Badge>}
-          {totalTime > 0 && <Badge variant="outline" className="h-7 px-2.5 text-[13px]">{formatDuration(totalTime)} travel</Badge>}
+          {totalDist > 0 && (
+            <Badge variant="outline" className="h-7 px-2.5 text-[13px]">
+              ≈ {formatDistance(totalDist)}
+            </Badge>
+          )}
+          {totalTime > 0 && (
+            <Badge variant="outline" className="h-7 px-2.5 text-[13px]">
+              {formatDuration(totalTime)} travel
+            </Badge>
+          )}
           <Badge variant="secondary" className="h-7 px-2.5 text-[13px]">
             <RouteIcon /> {stops.length} stops
           </Badge>
@@ -110,12 +121,19 @@ export function RoutePlanner() {
             </Button>
           )}
           {located.length > 1 && (
-            <Button size="sm" variant="outline" nativeButton={false} render={<a href={googleMapsDirections(located.slice(0, 11))} target="_blank" rel="noopener noreferrer" />}>
+            <Button
+              size="sm"
+              variant="outline"
+              nativeButton={false}
+              render={<a href={googleMapsDirections(located.slice(0, 11))} target="_blank" rel="noopener noreferrer" />}
+            >
               <Navigation /> Whole route in Google Maps
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">Drag the handle (or use the arrows) to reorder. Tap a travel chip to change how you get there. Everyone sees changes instantly.</p>
+        <p className="text-xs text-muted-foreground">
+          Drag the handle (or use the arrows) to reorder. Tap a travel chip to change how you get there. Everyone sees changes instantly.
+        </p>
         <RouteOrderHint stops={stops} />
 
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -134,7 +152,9 @@ export function RoutePlanner() {
                       onDelete={() => remove(i)}
                       onMove={(d) => move(i, i + d)}
                     />
-                    {next && <LegRow from={s} to={next} leg={leg} onMode={(m) => changeMode(s, next, m)} onInsert={() => setEditing({ stop: null, afterIndex: i })} />}
+                    {next && (
+                      <LegRow from={s} to={next} leg={leg} onMode={(m) => changeMode(s, next, m)} onInsert={() => setEditing({ stop: null, afterIndex: i })} />
+                    )}
                   </li>
                 );
               })}
@@ -149,7 +169,10 @@ export function RoutePlanner() {
       </div>
 
       <div className="order-1 lg:order-2">
-        <div data-tour="route-map" className="h-[200px] overflow-hidden rounded-[10px] border-2 border-ink bg-card shadow-card sm:h-[300px] lg:sticky lg:top-24 lg:h-[calc(100dvh-8.5rem)]">
+        <div
+          data-tour="route-map"
+          className="h-[200px] overflow-hidden rounded-[10px] border-2 border-ink bg-card shadow-card sm:h-[300px] lg:sticky lg:top-24 lg:h-[calc(100dvh-8.5rem)]"
+        >
           <RouteMap stops={stops} legs={legs} timeZone={trip.timeZone} />
         </div>
         <ul className="mt-3 hidden flex-wrap gap-x-4 gap-y-1 text-xs lg:flex" aria-label="Map legend">
@@ -196,7 +219,14 @@ function useLegGeometry(stops: Stop[], legs: Leg[]) {
         const r = await routeBetween({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }, mode);
         if (cancelled) return;
         try {
-          await setLeg(ctx.trip.id, ctx.actor, a.id, b.id, { mode, distanceM: Math.round(r.distanceM), durationS: Math.round(r.durationS), estimated: r.estimated, geometry: JSON.stringify(r.path), geoKey: key });
+          await setLeg(ctx.trip.id, ctx.actor, a.id, b.id, {
+            mode,
+            distanceM: Math.round(r.distanceM),
+            durationS: Math.round(r.durationS),
+            estimated: r.estimated,
+            geometry: JSON.stringify(r.path),
+            geoKey: key,
+          });
         } catch {
           /* another member may have done it */
         }

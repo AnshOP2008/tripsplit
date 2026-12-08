@@ -13,7 +13,10 @@ export function StatusPage({ code, title, children, action }: { code: string; ti
       <div className="text-muted-foreground">{children}</div>
       <div className="flex flex-wrap justify-center gap-3">
         {action}
-        <Link href="/" className="inline-flex h-10 items-center rounded-[10px] border-2 border-foreground bg-primary px-4 font-semibold text-primary-foreground shadow-[3px_3px_0_var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Link
+          href="/"
+          className="inline-flex h-10 items-center rounded-[10px] border-2 border-foreground bg-primary px-4 font-semibold text-primary-foreground shadow-[3px_3px_0_var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
           Go to home
         </Link>
       </div>

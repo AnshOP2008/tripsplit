@@ -85,7 +85,10 @@ export function tripStat(t: TripInput): TripStat {
 }
 
 export function buildInsights(trips: TripInput[]): Insights {
-  const stats = trips.map(tripStat).filter((s) => s.total > 0).sort((a, b) => b.start.localeCompare(a.start));
+  const stats = trips
+    .map(tripStat)
+    .filter((s) => s.total > 0)
+    .sort((a, b) => b.start.localeCompare(a.start));
   const currencies = new Set(stats.map((s) => s.currency));
   const currency = currencies.size === 1 ? [...currencies][0] : null;
   // Totals across trips only make sense in one currency.
@@ -98,14 +101,17 @@ export function buildInsights(trips: TripInput[]): Insights {
   const notes: string[] = [];
   for (const t of trips) {
     for (const s of t.settlements) for (const n of [s.payerNote, s.receiverNote]) if (n && (s.from === t.me || s.to === t.me)) notes.push(n);
-    for (const e of t.expenses) if (e.notes && e.participants.some((p) => p.memberId === t.me) && !e.notes.startsWith("From a bill")) notes.push(`${e.title}: ${e.notes}`);
+    for (const e of t.expenses)
+      if (e.notes && e.participants.some((p) => p.memberId === t.me) && !e.notes.startsWith("From a bill")) notes.push(`${e.title}: ${e.notes}`);
   }
   return {
     currency: currency ?? stats[0]?.currency ?? null,
     trips: stats,
     totalShare,
     avgPerDay: totalDays ? Math.round(totalShare / totalDays) : 0,
-    byCategory: [...cats.entries()].map(([category, amount]) => ({ category, amount, pct: totalShare ? Math.round((amount / totalShare) * 100) : 0 })).sort((a, b) => b.amount - a.amount),
+    byCategory: [...cats.entries()]
+      .map(([category, amount]) => ({ category, amount, pct: totalShare ? Math.round((amount / totalShare) * 100) : 0 }))
+      .sort((a, b) => b.amount - a.amount),
     vsGroup: groupAvgSum ? Math.round((totalShare / groupAvgSum) * 100) / 100 : 1,
     notes: [...new Set(notes.map((n) => n.trim().slice(0, 60)))].slice(0, 8),
   };

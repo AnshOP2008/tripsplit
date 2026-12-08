@@ -31,7 +31,13 @@ function providers(): Provider[] {
       visionModel: env.GEMINI_VISION_MODEL || "gemini-flash-latest",
     },
     { name: "groq", url: "https://api.groq.com/openai/v1/chat/completions", key: env.GROQ_API_KEY, textModel: env.GROQ_MODEL || "openai/gpt-oss-20b" },
-    { name: "mistral", url: "https://api.mistral.ai/v1/chat/completions", key: env.MISTRAL_API_KEY, textModel: "mistral-small-latest", visionModel: "mistral-small-latest" },
+    {
+      name: "mistral",
+      url: "https://api.mistral.ai/v1/chat/completions",
+      key: env.MISTRAL_API_KEY,
+      textModel: "mistral-small-latest",
+      visionModel: "mistral-small-latest",
+    },
     {
       name: "openrouter",
       url: "https://openrouter.ai/api/v1/chat/completions",
@@ -47,9 +53,17 @@ function providers(): Provider[] {
 /** Providers that hit a rate limit are skipped for a while instead of being retried on every request. */
 const cooldown = new Map<string, number>();
 
-export type Message = { role: "system" | "user" | "assistant"; content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[] };
+export type Message = {
+  role: "system" | "user" | "assistant";
+  content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[];
+};
 
-export async function chatJSON<T>(opts: { messages: Message[]; vision?: boolean; maxTokens?: number; validate: (x: unknown) => T }): Promise<{ data: T; provider: string }> {
+export async function chatJSON<T>(opts: {
+  messages: Message[];
+  vision?: boolean;
+  maxTokens?: number;
+  validate: (x: unknown) => T;
+}): Promise<{ data: T; provider: string }> {
   const list = providers().filter((p) => (opts.vision ? !!p.visionModel : true));
   if (list.length === 0) throw new Error("No AI provider is configured");
   const errors: string[] = [];

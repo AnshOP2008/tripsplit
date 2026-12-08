@@ -45,7 +45,12 @@ export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
   // Desktop shows #general when nothing is picked; phones show the list first.
   const desktopActive = active ?? sections[0];
 
-  if (!ctx.me) return <EmptyState icon={MessageCircle} title="Join the trip to chat">Only trip members can read and send messages.</EmptyState>;
+  if (!ctx.me)
+    return (
+      <EmptyState icon={MessageCircle} title="Join the trip to chat">
+        Only trip members can read and send messages.
+      </EmptyState>
+    );
 
   return (
     // Phones: the chat fills the whole screen like a messenger app (the trip's sections are behind the
@@ -63,7 +68,14 @@ export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
             <p className="min-w-0 flex-1 truncate font-heading text-lg font-bold">Group chat</p>
           </div>
         )}
-        <ConversationList sections={sections} dms={dms} activeKey={desktopActive.key} counts={counts} onOpen={(k) => open(k)} onNewSection={() => setNewSection(true)} />
+        <ConversationList
+          sections={sections}
+          dms={dms}
+          activeKey={desktopActive.key}
+          counts={counts}
+          onOpen={(k) => open(k)}
+          onNewSection={() => setNewSection(true)}
+        />
       </aside>
       <section className={cn("min-h-0 flex-col", active ? "flex" : "hidden md:flex")} aria-label="Conversation">
         <ConversationView key={desktopActive.key} conv={desktopActive} onBack={() => open(null)} onOpen={open} initialReply={pendingReply} />
@@ -103,7 +115,11 @@ function ConversationList({
       <p className="eyebrow mt-4 flex items-center gap-1.5 px-1 pb-1">
         <Lock className="size-3" /> Private chats
       </p>
-      {dms.length === 0 ? <p className="px-1 text-xs text-muted-foreground">Private chats appear when others join with the app.</p> : <ul className="space-y-0.5">{dms.map(row)}</ul>}
+      {dms.length === 0 ? (
+        <p className="px-1 text-xs text-muted-foreground">Private chats appear when others join with the app.</p>
+      ) : (
+        <ul className="space-y-0.5">{dms.map(row)}</ul>
+      )}
     </div>
   );
 }
@@ -115,11 +131,27 @@ function ConversationRow({ c, unread: n, active, onOpen }: { c: Conversation; un
       <button
         onClick={() => onOpen(c.key)}
         aria-current={active ? "true" : undefined}
-        className={cn("flex h-11 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-sm", active ? "md:bg-sidebar-accent md:font-semibold md:text-sidebar-accent-foreground" : "hover:bg-muted")}
+        className={cn(
+          "flex h-11 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-sm",
+          active ? "md:bg-sidebar-accent md:font-semibold md:text-sidebar-accent-foreground" : "hover:bg-muted",
+        )}
       >
-        {c.dmWith ? <Avatar name={c.dmWith.name} color={c.dmWith.color} size={LIST_ICON_SIZE} /> : <span className="grid size-[26px] place-items-center text-base" aria-hidden>{c.emoji}</span>}
+        {c.dmWith ? (
+          <Avatar name={c.dmWith.name} color={c.dmWith.color} size={LIST_ICON_SIZE} />
+        ) : (
+          <span className="grid size-[26px] place-items-center text-base" aria-hidden>
+            {c.emoji}
+          </span>
+        )}
         <span className={cn("min-w-0 flex-1 truncate", n > 0 && "font-bold")}>{c.dmWith ? c.label : `#${c.label}`}</span>
-        {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground tabular" aria-label={`${n} unread`}>{n}</span>}
+        {n > 0 && (
+          <span
+            className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground tabular"
+            aria-label={`${n} unread`}
+          >
+            {n}
+          </span>
+        )}
       </button>
     </li>
   );
@@ -127,7 +159,17 @@ function ConversationRow({ c, unread: n, active, onOpen }: { c: Conversation; un
 
 /* ------------------------------------------------------------------ open conversation */
 
-function ConversationView({ conv, onBack, onOpen, initialReply }: { conv: Conversation; onBack: () => void; onOpen: OpenConversation; initialReply: Message["replyTo"] }) {
+function ConversationView({
+  conv,
+  onBack,
+  onOpen,
+  initialReply,
+}: {
+  conv: Conversation;
+  onBack: () => void;
+  onOpen: OpenConversation;
+  initialReply: Message["replyTo"];
+}) {
   const ctx = useTripCtx();
   const trip = ctx.trip;
   const me = ctx.me!;
@@ -183,10 +225,18 @@ function ConversationHeader({ conv, onBack }: { conv: Conversation; onBack: () =
       <Button size="icon-sm" variant="ghost" className="md:hidden" onClick={onBack} aria-label="Back to chats">
         <ArrowLeft />
       </Button>
-      {conv.dmWith ? <Avatar name={conv.dmWith.name} color={conv.dmWith.color} size={HEADER_AVATAR_SIZE} /> : <span className="text-xl" aria-hidden>{conv.emoji}</span>}
+      {conv.dmWith ? (
+        <Avatar name={conv.dmWith.name} color={conv.dmWith.color} size={HEADER_AVATAR_SIZE} />
+      ) : (
+        <span className="text-xl" aria-hidden>
+          {conv.emoji}
+        </span>
+      )}
       <div className="min-w-0 flex-1">
         <h2 className="truncate font-heading text-base font-bold">{conv.dmWith ? conv.label : `#${conv.label}`}</h2>
-        <p className="truncate text-[11px] text-muted-foreground">{conv.dmWith ? `Private · only you and ${conv.dmWith.name} can see this` : (conv.hint ?? "Group section · everyone in the trip")}</p>
+        <p className="truncate text-[11px] text-muted-foreground">
+          {conv.dmWith ? `Private · only you and ${conv.dmWith.name} can see this` : (conv.hint ?? "Group section · everyone in the trip")}
+        </p>
       </div>
     </header>
   );

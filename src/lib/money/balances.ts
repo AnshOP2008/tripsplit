@@ -71,12 +71,7 @@ export interface ExplainLine {
 }
 
 /** "Why do I owe ₹X?" — every line that moved one member's balance, in time order. */
-export function explainBalance(
-  memberId: MemberId,
-  members: MemberInfo[],
-  expenses: ExpenseInput[],
-  settlements: SettlementInput[] = [],
-): ExplainLine[] {
+export function explainBalance(memberId: MemberId, members: MemberInfo[], expenses: ExpenseInput[], settlements: SettlementInput[] = []): ExplainLine[] {
   const lines: Omit<ExplainLine, "running">[] = [];
   for (const e of expenses) {
     const shares = computeBaseShares(e, members);
@@ -88,7 +83,8 @@ export function explainBalance(
   }
   for (const s of settlements) {
     if (s.from === memberId) lines.push({ kind: "settlement", id: s.id, title: "Settlement paid", at: s.paidAt, paid: s.amount, share: 0, delta: s.amount });
-    else if (s.to === memberId) lines.push({ kind: "settlement", id: s.id, title: "Settlement received", at: s.paidAt, paid: 0, share: s.amount, delta: -s.amount });
+    else if (s.to === memberId)
+      lines.push({ kind: "settlement", id: s.id, title: "Settlement received", at: s.paidAt, paid: 0, share: s.amount, delta: -s.amount });
   }
   lines.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
   let running = 0;

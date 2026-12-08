@@ -14,7 +14,9 @@
     "e2e": "playwright test",
     "test:rules": "vitest run --config vitest.rules.config.mts",
     "test:rules:emu": "npx firebase-tools emulators:exec --only auth,firestore --project demo-tripsplit \"npm run test:rules\"",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -60,6 +62,7 @@
     "eslint-config-next": "16.5.0",
     "fast-check": "^4.11.0",
     "jsdom": "^29.1.1",
+    "prettier": "^3.10.2",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vite-tsconfig-paths": "^6.1.1",

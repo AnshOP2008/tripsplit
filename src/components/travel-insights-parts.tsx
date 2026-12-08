@@ -69,7 +69,8 @@ export function TripList({ trips }: { trips: TripStat[] }) {
                 <Money minor={t.myShare} currency={t.currency} className="font-bold" />
               </div>
               <p className="truncate text-xs text-muted-foreground">
-                {t.route.join(" → ")} · {t.days} day{t.days === 1 ? "" : "s"} · {t.people} people · <Money minor={t.perDay} currency={t.currency} />/day
+                {t.route.join(" → ")} · {t.days} day{t.days === 1 ? "" : "s"} · {t.people} people · <Money minor={t.perDay} currency={t.currency} />
+                /day
                 {t.byCategory[0] && ` · mostly ${CATEGORY_META[t.byCategory[0].category as Category]?.label.toLowerCase() ?? t.byCategory[0].category}`}
               </p>
             </Link>
@@ -99,7 +100,21 @@ export function PaymentNotes({ notes }: { notes: string[] }) {
 }
 
 /** The AI insights card: the ask button, its status, and the last saved answer. */
-export function AiInsightsCard({ ref, saved, asking, aiError, note, onAsk }: { ref: Ref<HTMLDivElement>; saved: { at: number; data: InsightsResult } | null; asking: boolean; aiError: string | null; note: string | null; onAsk: () => void }) {
+export function AiInsightsCard({
+  ref,
+  saved,
+  asking,
+  aiError,
+  note,
+  onAsk,
+}: {
+  ref: Ref<HTMLDivElement>;
+  saved: { at: number; data: InsightsResult } | null;
+  asking: boolean;
+  aiError: string | null;
+  note: string | null;
+  onAsk: () => void;
+}) {
   return (
     <Card className="scroll-mt-24 gap-4 px-(--card-spacing)" ref={ref}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -110,15 +125,26 @@ export function AiInsightsCard({ ref, saved, asking, aiError, note, onAsk }: { r
           {asking ? <Spinner /> : <Sparkles />} Show insights
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">Sends only the totals above (no names, phone numbers or chats) and asks for suggestions. It runs only when you ask, and only again when your trips change.</p>
+      <p className="text-xs text-muted-foreground">
+        Sends only the totals above (no names, phone numbers or chats) and asks for suggestions. It runs only when you ask, and only again when your trips
+        change.
+      </p>
       {note && <p className="rounded-[8px] border-2 border-border bg-muted/50 p-2 text-xs">{note}</p>}
-      {aiError && <p className="rounded-[8px] border-2 border-destructive bg-destructive/10 p-2 text-sm text-destructive">{aiError}. Your numbers are unaffected; try again in a minute.</p>}
+      {aiError && (
+        <p className="rounded-[8px] border-2 border-destructive bg-destructive/10 p-2 text-sm text-destructive">
+          {aiError}. Your numbers are unaffected; try again in a minute.
+        </p>
+      )}
       {asking && !saved && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner /> Reading your trips…
         </p>
       )}
-      {!saved && !asking && !aiError && <p className="rounded-[10px] border-2 border-dashed border-ink p-4 text-sm text-muted-foreground">Press “Show insights” for tips on spending smarter, a recap of your last trip and ideas for where to go next.</p>}
+      {!saved && !asking && !aiError && (
+        <p className="rounded-[10px] border-2 border-dashed border-ink p-4 text-sm text-muted-foreground">
+          Press “Show insights” for tips on spending smarter, a recap of your last trip and ideas for where to go next.
+        </p>
+      )}
       {saved && <AiAnswer at={saved.at} data={saved.data} />}
     </Card>
   );
@@ -164,7 +190,9 @@ function AiAnswer({ at, data }: { at: number; data: InsightsResult }) {
           </ul>
         </section>
       )}
-      <p className="text-[11px] text-muted-foreground">Generated {new Date(at).toLocaleString("en-IN", GENERATED_AT_FORMAT)} · suggestions only, not financial advice</p>
+      <p className="text-[11px] text-muted-foreground">
+        Generated {new Date(at).toLocaleString("en-IN", GENERATED_AT_FORMAT)} · suggestions only, not financial advice
+      </p>
     </div>
   );
 }

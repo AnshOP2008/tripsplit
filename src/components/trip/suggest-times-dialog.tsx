@@ -42,7 +42,9 @@ export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
       toast.success(`Updated times for ${changed.length} stop${changed.length === 1 ? "" : "s"}`);
       onClose();
     } catch (e) {
-      toast.error(e instanceof ConflictError ? "Someone else just edited a stop. Check the new times and try again." : e instanceof Error ? e.message : String(e));
+      toast.error(
+        e instanceof ConflictError ? "Someone else just edited a stop. Check the new times and try again." : e instanceof Error ? e.message : String(e),
+      );
       setSaving(false);
     }
   }
@@ -52,16 +54,30 @@ export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Suggested times</DialogTitle>
-          <DialogDescription>From when you leave the first stop, plus the travel time of each leg (rounded up to 15 min). Stays you already planned are kept.</DialogDescription>
+          <DialogDescription>
+            From when you leave the first stop, plus the travel time of each leg (rounded up to 15 min). Stays you already planned are kept.
+          </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-sm font-semibold">
             Leave {stops[0]?.name}
-            <input type="datetime-local" value={startText} onChange={(e) => setStartText(e.target.value)} className="h-10 w-full rounded-[8px] border-2 border-ink bg-card px-2 text-sm font-normal" />
+            <input
+              type="datetime-local"
+              value={startText}
+              onChange={(e) => setStartText(e.target.value)}
+              className="h-10 w-full rounded-[8px] border-2 border-ink bg-card px-2 text-sm font-normal"
+            />
           </label>
           <label className="space-y-1 text-sm font-semibold">
             Stay at new stops (hours)
-            <input type="number" min={0} max={72} value={stayH} onChange={(e) => setStayH(Math.min(72, Math.max(0, Number(e.target.value) || 0)))} className="h-10 w-full rounded-[8px] border-2 border-ink bg-card px-2 text-sm font-normal" />
+            <input
+              type="number"
+              min={0}
+              max={72}
+              value={stayH}
+              onChange={(e) => setStayH(Math.min(72, Math.max(0, Number(e.target.value) || 0)))}
+              className="h-10 w-full rounded-[8px] border-2 border-ink bg-card px-2 text-sm font-normal"
+            />
           </label>
         </div>
         {!startAt ? (
@@ -73,20 +89,28 @@ export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
               const diff = p.arriveAt !== (s.arriveAt ?? null) || p.departAt !== (s.departAt ?? null);
               return (
                 <li key={p.id} className={cn("rounded-[8px] border-2 px-2.5 py-1.5", diff ? "border-primary bg-primary/10" : "border-border")}>
-                  <p className="font-semibold">{i + 1}. {s.name}</p>
+                  <p className="font-semibold">
+                    {i + 1}. {s.name}
+                  </p>
                   <p className="text-xs text-muted-foreground tabular">
                     {i > 0 && <>Arrive {t(p.arriveAt)}</>}
                     {i > 0 && p.departAt && " · "}
                     {p.departAt && <>Leave {t(p.departAt)}</>}
                   </p>
-                  {i < plan.length - 1 && legSecs[i] && <p className="text-[11px] text-muted-foreground">then {formatDuration(legSecs[i]!)} to {stops[i + 1].name}</p>}
+                  {i < plan.length - 1 && legSecs[i] && (
+                    <p className="text-[11px] text-muted-foreground">
+                      then {formatDuration(legSecs[i]!)} to {stops[i + 1].name}
+                    </p>
+                  )}
                 </li>
               );
             })}
           </ol>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
           <Button onClick={apply} disabled={saving || !startAt || changed.length === 0}>
             {changed.length ? `Apply to ${changed.length} stop${changed.length === 1 ? "" : "s"}` : "Already up to date"}
           </Button>

@@ -67,7 +67,8 @@ export default function RouteMap({ stops, legs, showLabels = true, timeZone }: {
   const [attempt, setAttempt] = useState(0);
   const lines = useMemo(() => {
     const out: { id: string; path: [number, number][]; color: string; dash?: string; label: string; detail: string[] }[] = [];
-    const when = (t: number) => formatDateTime(t, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, { weekday: "short", hour: "numeric", minute: "2-digit" });
+    const when = (t: number) =>
+      formatDateTime(t, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, { weekday: "short", hour: "numeric", minute: "2-digit" });
     for (let i = 0; i < stops.length - 1; i++) {
       const a = stops[i];
       const b = stops[i + 1];
@@ -75,7 +76,13 @@ export default function RouteMap({ stops, legs, showLabels = true, timeZone }: {
       const leg = legs.find((l) => l.fromId === a.id && l.toId === b.id);
       const mode = leg?.mode ?? "car";
       const meta = MODE_META[mode];
-      let path: [number, number][] = mode === "flight" ? arc([a.lat, a.lng!], [b.lat, b.lng!]) : [[a.lat, a.lng!], [b.lat, b.lng!]];
+      let path: [number, number][] =
+        mode === "flight"
+          ? arc([a.lat, a.lng!], [b.lat, b.lng!])
+          : [
+              [a.lat, a.lng!],
+              [b.lat, b.lng!],
+            ];
       try {
         if (leg?.geometry && mode !== "flight") path = JSON.parse(leg.geometry);
       } catch {
@@ -119,7 +126,14 @@ export default function RouteMap({ stops, legs, showLabels = true, timeZone }: {
     );
 
   return (
-    <MapContainer key={attempt} center={points[0] ?? [22.5, 79]} zoom={points.length ? 6 : 4} scrollWheelZoom className="h-full min-h-56 w-full" aria-label="Route map">
+    <MapContainer
+      key={attempt}
+      center={points[0] ?? [22.5, 79]}
+      zoom={points.length ? 6 : 4}
+      scrollWheelZoom
+      className="h-full min-h-56 w-full"
+      aria-label="Route map"
+    >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -130,7 +144,9 @@ export default function RouteMap({ stops, legs, showLabels = true, timeZone }: {
           <Popup>
             <b>{l.label}</b>
             {l.detail.map((d) => (
-              <span key={d} className="block">{d}</span>
+              <span key={d} className="block">
+                {d}
+              </span>
             ))}
           </Popup>
         </Polyline>

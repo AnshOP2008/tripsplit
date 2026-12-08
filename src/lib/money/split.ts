@@ -22,7 +22,10 @@ export function computeShares(expense: ExpenseInput, members?: MemberInfo[]): Sh
   let amounts: number[];
   switch (expense.splitType) {
     case "equal":
-      amounts = allocate(expense.amount, ids.map(() => 1));
+      amounts = allocate(
+        expense.amount,
+        ids.map(() => 1),
+      );
       break;
     case "exact": {
       amounts = sorted.map((p) => p.value ?? 0);
@@ -32,7 +35,10 @@ export function computeShares(expense: ExpenseInput, members?: MemberInfo[]): Sh
       break;
     }
     case "shares":
-      amounts = allocate(expense.amount, sorted.map((p) => p.value ?? 1));
+      amounts = allocate(
+        expense.amount,
+        sorted.map((p) => p.value ?? 1),
+      );
       break;
     case "percent": {
       const pct = sorted.map((p) => p.value ?? 0);
@@ -61,7 +67,10 @@ export function computeBaseShares(expense: ExpenseInput, members?: MemberInfo[])
   const shares = computeShares(expense, members);
   if (expense.fxRate === 1) return shares;
   const ids = [...shares.keys()];
-  const converted = allocate(baseAmount(expense), ids.map((id) => shares.get(id)!));
+  const converted = allocate(
+    baseAmount(expense),
+    ids.map((id) => shares.get(id)!),
+  );
   return new Map(ids.map((id, i) => [id, converted[i]]));
 }
 

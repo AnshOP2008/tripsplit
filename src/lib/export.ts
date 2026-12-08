@@ -21,12 +21,25 @@ const csvCell = (v: unknown) => {
 /** One row per expense with every member's share, in base currency. Opens in Excel / Sheets. */
 export function downloadCsv(ctx: TripCtx) {
   const t = ctx.trip;
-  const header = ["Date", "Title", "Category", "Paid by", "Amount", "Currency", "Amount (" + t.baseCurrency + ")", "Split", ...ctx.members.map((m) => `${m.name} share`)];
+  const header = [
+    "Date",
+    "Title",
+    "Category",
+    "Paid by",
+    "Amount",
+    "Currency",
+    "Amount (" + t.baseCurrency + ")",
+    "Split",
+    ...ctx.members.map((m) => `${m.name} share`),
+  ];
   const rows = ctx.expenses
     .slice()
     .sort((a, b) => a.spentAt - b.spentAt)
     .map((e) => {
-      const shares = computeBaseShares(ctx.inputs.find((x) => x.id === e.id)!, ctx.infos);
+      const shares = computeBaseShares(
+        ctx.inputs.find((x) => x.id === e.id)!,
+        ctx.infos,
+      );
       return [
         formatDateTime(e.spentAt, t.timeZone, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
         e.title,

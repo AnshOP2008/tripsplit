@@ -5,7 +5,28 @@
  */
 const cache = new Map<string, number>();
 
-export const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AED", "THB", "SGD", "JPY", "AUD", "CAD", "CHF", "LKR", "NPR", "IDR", "MYR", "VND", "CNY", "HKD", "NZD", "ZAR"];
+export const CURRENCIES = [
+  "INR",
+  "USD",
+  "EUR",
+  "GBP",
+  "AED",
+  "THB",
+  "SGD",
+  "JPY",
+  "AUD",
+  "CAD",
+  "CHF",
+  "LKR",
+  "NPR",
+  "IDR",
+  "MYR",
+  "VND",
+  "CNY",
+  "HKD",
+  "NZD",
+  "ZAR",
+];
 
 export async function getRate(from: string, to: string, date?: string): Promise<number | null> {
   if (from === to) return 1;

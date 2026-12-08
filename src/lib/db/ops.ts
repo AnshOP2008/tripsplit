@@ -106,7 +106,16 @@ export function startOfDay(date: string, timeZone: string): number {
 }
 
 export function tzOffsetMs(t: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(t));
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(new Date(t));
   const g = (type: string) => Number(parts.find((p) => p.type === type)!.value);
   const asUTC = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute"), g("second"));
   return asUTC - Math.floor(t / 1000) * 1000;
@@ -189,7 +198,14 @@ export async function rejectJoin(trip: Trip, admin: Actor, req: { uid: string; n
 /** Admin adds someone who isn't using the app (e.g. a parent). They can still be split with. */
 export async function addOfflineMember(trip: Trip, admin: Actor, name: string, joinedAt: number, memberCount: number) {
   const id = `m_${nanoid(8)}`;
-  const m: Omit<Member, "id"> = { uid: null, name: name.trim(), role: "member", color: MEMBER_COLORS[memberCount % MEMBER_COLORS.length], periods: [{ joinedAt, leftAt: null }], createdAt: Date.now() };
+  const m: Omit<Member, "id"> = {
+    uid: null,
+    name: name.trim(),
+    role: "member",
+    color: MEMBER_COLORS[memberCount % MEMBER_COLORS.length],
+    periods: [{ joinedAt, leftAt: null }],
+    createdAt: Date.now(),
+  };
   await setDoc(subDoc(trip.id, "members", id), m);
   await log(trip.id, admin, "member.add", `added ${m.name} to the trip`);
   return id;
@@ -205,7 +221,9 @@ export async function setRole(trip: Trip, actor: Actor, member: Member, role: "a
   if (role === "member" && trip.adminUids.length <= 1 && trip.adminUids.includes(member.uid)) throw new Error("A trip needs at least one admin.");
   const batch = writeBatch(firestore());
   batch.update(subDoc(trip.id, "members", member.id), { role });
-  batch.update(tripRef(trip.id), { adminUids: role === "admin" ? [...new Set([...trip.adminUids, member.uid])] : trip.adminUids.filter((u) => u !== member.uid) });
+  batch.update(tripRef(trip.id), {
+    adminUids: role === "admin" ? [...new Set([...trip.adminUids, member.uid])] : trip.adminUids.filter((u) => u !== member.uid),
+  });
   await batch.commit();
   await log(trip.id, actor, "member.role", `made ${member.name} ${role === "admin" ? "an admin" : "a member"}`);
 }

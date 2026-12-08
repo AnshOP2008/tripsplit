@@ -8,11 +8,29 @@ import type { Category, Stop } from "@/lib/domain";
 import { CATEGORY_META } from "@/lib/labels";
 
 /** "What was it?" title and "When" date-time inputs. */
-export function TitleWhenFields({ title, onTitle, category, when, onWhen }: { title: string; onTitle: (v: string) => void; category: Category; when: string; onWhen: (v: string) => void }) {
+export function TitleWhenFields({
+  title,
+  onTitle,
+  category,
+  when,
+  onWhen,
+}: {
+  title: string;
+  onTitle: (v: string) => void;
+  category: Category;
+  when: string;
+  onWhen: (v: string) => void;
+}) {
   return (
     <div className="grid grid-cols-2 gap-3">
       <Field label="What was it?" htmlFor="title">
-        <Input id="title" value={title} onChange={(e) => onTitle(e.target.value)} placeholder={`e.g. ${category === "food" ? "Dinner" : CATEGORY_META[category].label}`} maxLength={80} />
+        <Input
+          id="title"
+          value={title}
+          onChange={(e) => onTitle(e.target.value)}
+          placeholder={`e.g. ${category === "food" ? "Dinner" : CATEGORY_META[category].label}`}
+          maxLength={80}
+        />
       </Field>
       <Field label="When" htmlFor="when">
         <Input id="when" type="datetime-local" value={when} onChange={(e) => onWhen(e.target.value)} />

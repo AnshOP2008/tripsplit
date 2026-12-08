@@ -45,7 +45,8 @@ export function ClaimDialog({ m, open, onOpenChange }: BillDialogProps) {
         <DialogHeader>
           <DialogTitle>What did you have?</DialogTitle>
           <DialogDescription>
-            From “{m.bill!.title}” (<Money minor={m.bill!.total} currency={ctx.currency} />). Others claimed <Money minor={claimedByOthers} currency={ctx.currency} /> so far.
+            From “{m.bill!.title}” (<Money minor={m.bill!.total} currency={ctx.currency} />
+            ). Others claimed <Money minor={claimedByOthers} currency={ctx.currency} /> so far.
           </DialogDescription>
         </DialogHeader>
         <Field label={`Amount (${ctx.currency})`} htmlFor="claimamt" error={tooMuch ? "That's more than what's left on the bill." : null}>
@@ -86,11 +87,14 @@ export function AddBillDialog({ m, open, onOpenChange }: BillDialogProps) {
     error = e instanceof Error ? e.message : String(e);
   }
   // Late-joiner rule (PDF §4.3.3): people not on the trip at the bill's time need an admin to include them.
-  const offTrip = new Set([...(shares?.keys() ?? [])].filter((id) => {
-    const mem = ctx.memberById.get(id);
-    return mem && !isActiveAt(mem, bill.spentAt);
-  }));
-  if (!error && offTrip.size > 0 && !ctx.isAdmin) error = `${[...offTrip].map((id) => ctx.memberById.get(id)?.name).join(", ")} wasn't on the trip at that time. Only an admin can include them.`;
+  const offTrip = new Set(
+    [...(shares?.keys() ?? [])].filter((id) => {
+      const mem = ctx.memberById.get(id);
+      return mem && !isActiveAt(mem, bill.spentAt);
+    }),
+  );
+  if (!error && offTrip.size > 0 && !ctx.isAdmin)
+    error = `${[...offTrip].map((id) => ctx.memberById.get(id)?.name).join(", ")} wasn't on the trip at that time. Only an admin can include them.`;
 
   const submit = async () => {
     if (!shares) return;
@@ -134,8 +138,19 @@ export function AddBillDialog({ m, open, onOpenChange }: BillDialogProps) {
               <Money minor={unclaimed} currency={ctx.currency} className="font-bold" /> wasn&apos;t claimed. Who covers it?
             </p>
             {(["payer", "equal"] as const).map((r) => (
-              <button key={r} role="radio" aria-checked={remainder === r} onClick={() => setRemainder(r)} className={cn("w-full rounded-[8px] border-2 px-3 py-2 text-left text-sm", remainder === r ? "border-ink bg-primary/20 font-semibold" : "border-border")}>
-                {r === "payer" ? `${ctx.memberById.get(bill.paidBy)?.name ?? "The payer"} keeps it (their own share)` : "Split it equally between the people who claimed"}
+              <button
+                key={r}
+                role="radio"
+                aria-checked={remainder === r}
+                onClick={() => setRemainder(r)}
+                className={cn(
+                  "w-full rounded-[8px] border-2 px-3 py-2 text-left text-sm",
+                  remainder === r ? "border-ink bg-primary/20 font-semibold" : "border-border",
+                )}
+              >
+                {r === "payer"
+                  ? `${ctx.memberById.get(bill.paidBy)?.name ?? "The payer"} keeps it (their own share)`
+                  : "Split it equally between the people who claimed"}
               </button>
             ))}
           </div>

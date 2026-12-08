@@ -80,7 +80,7 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
         onErr,
       ),
     );
-    const subscribe = <T,>(name: string, set: (rows: T[]) => void, q?: (c: ReturnType<typeof collection>) => ReturnType<typeof query>) => {
+    const subscribe = <T>(name: string, set: (rows: T[]) => void, q?: (c: ReturnType<typeof collection>) => ReturnType<typeof query>) => {
       const c = collection(db, "trips", tripId, name);
       unsubs.push(
         onSnapshot(
@@ -102,8 +102,14 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
     subscribe<Activity>("activity", setActivity, (c) => query(c, orderBy("at", "desc"), limit(100)));
     // Chat: group messages are readable by every member; private ones only by their two people,
     // so they're a separate query the security rules can check.
-    const listen = <T,>(set: (rows: T[]) => void, q: ReturnType<typeof query>) =>
-      unsubs.push(onSnapshot(q, (snap) => set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as object) }) as T)), () => set([])));
+    const listen = <T>(set: (rows: T[]) => void, q: ReturnType<typeof query>) =>
+      unsubs.push(
+        onSnapshot(
+          q,
+          (snap) => set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as object) }) as T)),
+          () => set([]),
+        ),
+      );
     const msgs = collection(db, "trips", tripId, "messages");
     listen<Channel>(setChannels, query(collection(db, "trips", tripId, "channels")));
     listen<Message>(setGroupMsgs, query(msgs, where("scope", "==", "group")));
@@ -153,7 +159,19 @@ export function toMemberInfo(m: Member): MemberInfo {
   return { id: m.id, name: m.name, periods: m.periods };
 }
 export function toExpenseInput(e: Expense): ExpenseInput {
-  return { id: e.id, title: e.title, amount: e.amount, currency: e.currency, fxRate: e.fxRate, paidBy: e.paidBy, spentAt: e.spentAt, splitType: e.splitType, participants: e.participants, category: e.category, stopId: e.stopId };
+  return {
+    id: e.id,
+    title: e.title,
+    amount: e.amount,
+    currency: e.currency,
+    fxRate: e.fxRate,
+    paidBy: e.paidBy,
+    spentAt: e.spentAt,
+    splitType: e.splitType,
+    participants: e.participants,
+    category: e.category,
+    stopId: e.stopId,
+  };
 }
 export function toSettlementInput(s: Settlement): SettlementInput {
   return { id: s.id, from: s.from, to: s.to, amount: s.amount, paidAt: s.paidAt };

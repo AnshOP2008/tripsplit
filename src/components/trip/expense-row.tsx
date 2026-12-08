@@ -17,7 +17,12 @@ function useMyShare(e: Expense) {
   const ctx = useTripCtx();
   if (!ctx.me) return 0;
   try {
-    return computeBaseShares(ctx.inputs.find((x) => x.id === e.id)!, ctx.infos).get(ctx.me.id) ?? 0;
+    return (
+      computeBaseShares(
+        ctx.inputs.find((x) => x.id === e.id)!,
+        ctx.infos,
+      ).get(ctx.me.id) ?? 0
+    );
   } catch {
     return 0;
   }
@@ -39,7 +44,11 @@ export function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
   const comments = ctx.messages.filter((m) => m.section === `exp:${e.id}` && !m.deleted).length;
   return (
     <li className="rounded-[10px] border-2 border-ink bg-card shadow-btn">
-      <button onClick={onOpen} disabled={ctx.closed} className="flex w-full items-center gap-3 rounded-[8px] p-3 text-left hover:bg-muted/40 disabled:cursor-default">
+      <button
+        onClick={onOpen}
+        disabled={ctx.closed}
+        className="flex w-full items-center gap-3 rounded-[8px] p-3 text-left hover:bg-muted/40 disabled:cursor-default"
+      >
         <span className="grid size-10 shrink-0 place-items-center rounded-[8px]" style={{ background: tint(M.color, 14), color: M.color }}>
           <M.icon className="size-5" />
         </span>
@@ -48,7 +57,10 @@ export function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
             {e.title}
             {hasExplicit && <Lock className="size-3 text-warning" aria-label="Includes someone added by an admin" />}
             {comments > 0 && (
-              <span className="flex items-center gap-0.5 text-[11px] font-normal text-muted-foreground" aria-label={`${comments} comment${comments === 1 ? "" : "s"}`}>
+              <span
+                className="flex items-center gap-0.5 text-[11px] font-normal text-muted-foreground"
+                aria-label={`${comments} comment${comments === 1 ? "" : "s"}`}
+              >
                 <MessageCircle className="size-3" /> {comments}
               </span>
             )}
@@ -58,7 +70,8 @@ export function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
             {payer?.name ?? "?"} paid{stop && ` · ${stop.name}`}
             {e.currency !== ctx.currency && (
               <>
-                {" "}· ≈ <Money minor={baseAmount(e)} currency={ctx.currency} />
+                {" "}
+                · ≈ <Money minor={baseAmount(e)} currency={ctx.currency} />
               </>
             )}
           </p>
@@ -76,7 +89,11 @@ export function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
               ))}
             </span>
           )}
-          {ctx.me && myShare > 0 && <span className="text-[11px] text-muted-foreground">you <Money minor={myShare} currency={ctx.currency} /></span>}
+          {ctx.me && myShare > 0 && (
+            <span className="text-[11px] text-muted-foreground">
+              you <Money minor={myShare} currency={ctx.currency} />
+            </span>
+          )}
         </div>
       </button>
       {excluded.length > 0 && (

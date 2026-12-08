@@ -43,7 +43,8 @@ export function ProfileCard() {
   }, [uid]);
 
   if (!me) return null;
-  const dirty = name !== me.name || upi !== (me.upiId ?? "") || phone !== (loaded?.phone ?? me.phone ?? "") || phonePublic !== (loaded?.phonePublic ?? !!me.phone);
+  const dirty =
+    name !== me.name || upi !== (me.upiId ?? "") || phone !== (loaded?.phone ?? me.phone ?? "") || phonePublic !== (loaded?.phonePublic ?? !!me.phone);
   return (
     <Card className="gap-3 px-(--card-spacing)">
       <div className="flex items-center justify-between gap-2">
@@ -56,7 +57,15 @@ export function ProfileCard() {
       <Field label="UPI ID (optional)" htmlFor="upi" hint="Friends who owe you get a one-tap UPI pay button.">
         <Input id="upi" value={upi} onChange={(e) => setUpi(e.target.value)} placeholder="name@okbank" />
       </Field>
-      <Field label="Phone number (optional)" htmlFor="phone" hint={phonePublic ? "Shown on your “Pay” screen so people can call, WhatsApp or pay to your number." : "Hidden: saved only for you. Nobody in the trip can see it."}>
+      <Field
+        label="Phone number (optional)"
+        htmlFor="phone"
+        hint={
+          phonePublic
+            ? "Shown on your “Pay” screen so people can call, WhatsApp or pay to your number."
+            : "Hidden: saved only for you. Nobody in the trip can see it."
+        }
+      >
         <Input id="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" />
       </Field>
       <label className="flex items-center justify-between gap-3 text-sm">
@@ -75,7 +84,13 @@ export function ProfileCard() {
           if (phone.trim() && !p) return toast.error("That doesn't look like a phone number");
           try {
             await savePrivateProfile(uid, { phone: p, phonePublic });
-            await updateMember(ctx.trip.id, ctx.actor, me, { name: name.trim(), upiId: upi.trim() || null, phone: phonePublic ? p : null }, "updated their profile");
+            await updateMember(
+              ctx.trip.id,
+              ctx.actor,
+              me,
+              { name: name.trim(), upiId: upi.trim() || null, phone: phonePublic ? p : null },
+              "updated their profile",
+            );
             setLoaded({ phone: p ?? "", phonePublic });
             setPhone(p ?? "");
             toast.success("Saved");
@@ -120,15 +135,27 @@ export function SettingsCard() {
                 key={p.v}
                 role="radio"
                 aria-checked={on}
-                onClick={() => !on && run(updateTrip(trip.id, ctx.actor, { joinPolicy: p.v }, `set joining to ${p.label.toLowerCase()}`), `Joining is now: ${p.label.toLowerCase()}`)}
-                className={cn("flex min-h-12 w-full items-center gap-3 rounded-[8px] border-2 px-3 py-2 text-left", on ? "border-ink bg-secondary" : "border-border hover:border-ink")}
+                onClick={() =>
+                  !on &&
+                  run(
+                    updateTrip(trip.id, ctx.actor, { joinPolicy: p.v }, `set joining to ${p.label.toLowerCase()}`),
+                    `Joining is now: ${p.label.toLowerCase()}`,
+                  )
+                }
+                className={cn(
+                  "flex min-h-12 w-full items-center gap-3 rounded-[8px] border-2 px-3 py-2 text-left",
+                  on ? "border-ink bg-secondary" : "border-border hover:border-ink",
+                )}
               >
                 <p.icon className={cn("size-5 shrink-0", on ? "text-secondary-foreground" : "text-muted-foreground")} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">{p.label}</span>
                   <span className={cn("block text-xs", on ? "text-secondary-foreground" : "text-muted-foreground")}>{p.desc}</span>
                 </span>
-                <span className={cn("relative h-6 w-10 shrink-0 rounded-full border-2 border-ink transition-colors", on ? "bg-primary" : "bg-muted")} aria-hidden>
+                <span
+                  className={cn("relative h-6 w-10 shrink-0 rounded-full border-2 border-ink transition-colors", on ? "bg-primary" : "bg-muted")}
+                  aria-hidden
+                >
                   <span className={cn("absolute top-0.5 size-4 rounded-full border-2 border-ink bg-card transition-all", on ? "left-[18px]" : "left-0.5")} />
                 </span>
               </button>
@@ -159,7 +186,9 @@ export function SettingsCard() {
       <Card className="gap-2 px-(--card-spacing)">
         <h2 className="font-heading text-base font-bold">{ctx.closed ? "Trip is closed" : "Close trip"}</h2>
         <p className="text-xs text-muted-foreground">
-          {ctx.closed ? "Expenses are locked and the final settlement is published. Reopen to make changes." : "Freezes expenses and publishes the final analysis and settlement."}
+          {ctx.closed
+            ? "Expenses are locked and the final settlement is published. Reopen to make changes."
+            : "Freezes expenses and publishes the final analysis and settlement."}
         </p>
         {ctx.closed ? (
           <Button variant="outline" onClick={() => run(closeTrip(trip, ctx.actor, true), "Trip reopened")}>

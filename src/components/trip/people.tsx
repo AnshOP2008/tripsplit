@@ -56,7 +56,9 @@ export function PeopleTab() {
             </div>
             {ctx.joinRequests.length === 0 ? (
               <p className="px-(--card-spacing) text-xs text-muted-foreground">
-                {trip.joinPolicy === "approval" ? "No one is waiting. New requests show up here live." : "Turn on “Require approval” to review each person before they join."}
+                {trip.joinPolicy === "approval"
+                  ? "No one is waiting. New requests show up here live."
+                  : "Turn on “Require approval” to review each person before they join."}
               </p>
             ) : (
               <ul className="divide-y px-(--card-spacing)">
@@ -70,14 +72,23 @@ export function PeopleTab() {
                     <Button size="sm" onClick={() => run(approveJoin(trip, ctx.actor, r, ctx.members.length), `${r.name} joined the trip`)}>
                       <Check /> Approve
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => run(rejectJoin(trip, ctx.actor, r), `Declined ${r.name}`)} aria-label={`Decline ${r.name}`}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => run(rejectJoin(trip, ctx.actor, r), `Declined ${r.name}`)}
+                      aria-label={`Decline ${r.name}`}
+                    >
                       Deny
                     </Button>
                   </li>
                 ))}
               </ul>
             )}
-            {ctx.joinRequests.length > 0 && <p className="px-(--card-spacing) text-xs text-muted-foreground">Their join time is recorded when you approve, so they aren’t charged for earlier expenses.</p>}
+            {ctx.joinRequests.length > 0 && (
+              <p className="px-(--card-spacing) text-xs text-muted-foreground">
+                Their join time is recorded when you approve, so they aren’t charged for earlier expenses.
+              </p>
+            )}
           </Card>
         )}
 
@@ -109,12 +120,17 @@ export function PeopleTab() {
                           <Crown /> Admin
                         </Badge>
                       )}
-                      {!active && <Badge variant="warning" className="h-5 text-[10px]">{last.leftAt && last.leftAt <= now ? "left" : "not joined yet"}</Badge>}
+                      {!active && (
+                        <Badge variant="warning" className="h-5 text-[10px]">
+                          {last.leftAt && last.leftAt <= now ? "left" : "not joined yet"}
+                        </Badge>
+                      )}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {m.periods.map((p, i) => (
                         <span key={i}>
-                          {i > 0 && " · "}Joined Day {Math.max(1, tripDayNumber(p.joinedAt, trip.startDate, trip.timeZone))} · {formatDateTime(p.joinedAt, trip.timeZone)}
+                          {i > 0 && " · "}Joined Day {Math.max(1, tripDayNumber(p.joinedAt, trip.startDate, trip.timeZone))} ·{" "}
+                          {formatDateTime(p.joinedAt, trip.timeZone)}
                           {p.leftAt && ` → left ${formatDateTime(p.leftAt, trip.timeZone)}`}
                         </span>
                       ))}
@@ -148,7 +164,9 @@ export function PeopleTab() {
               );
             })}
           </ul>
-          <p className="px-(--card-spacing) text-xs text-muted-foreground">People who leave aren’t charged for expenses after they leave. Their earlier share stays.</p>
+          <p className="px-(--card-spacing) text-xs text-muted-foreground">
+            People who leave aren’t charged for expenses after they leave. Their earlier share stays.
+          </p>
         </Card>
 
         {ctx.deletedExpenses.length > 0 && (

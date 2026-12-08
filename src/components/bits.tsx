@@ -52,14 +52,34 @@ export function Logo({ className, size = 30, href = "/" }: { className?: string;
 export function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
   return (
-    <Button variant="outline" size="icon" className={className} aria-label="Toggle dark mode" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+    <Button
+      variant="outline"
+      size="icon"
+      className={className}
+      aria-label="Toggle dark mode"
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+    >
       <Sun className="hidden dark:block" />
       <Moon className="dark:hidden" />
     </Button>
   );
 }
 
-export function Avatar({ name, color, size = 32, className, ring, online }: { name: string; color: string; size?: number; className?: string; ring?: boolean; online?: boolean }) {
+export function Avatar({
+  name,
+  color,
+  size = 32,
+  className,
+  ring,
+  online,
+}: {
+  name: string;
+  color: string;
+  size?: number;
+  className?: string;
+  ring?: boolean;
+  online?: boolean;
+}) {
   return (
     <span className={cn("relative inline-grid shrink-0", className)} style={{ width: size, height: size }} aria-hidden>
       <span
@@ -75,7 +95,12 @@ export function Avatar({ name, color, size = 32, className, ring, online }: { na
 
 /** +/− balance chip: 1.5px ink border, pill, tinted by sign. */
 export function BalanceChip({ minor, currency, className }: { minor: number; currency: string; className?: string }) {
-  const tone = minor > 0 ? "border-positive bg-positive/13 text-positive" : minor < 0 ? "border-negative bg-negative/13 text-negative" : "border-ink bg-muted text-muted-foreground";
+  const tone =
+    minor > 0
+      ? "border-positive bg-positive/13 text-positive"
+      : minor < 0
+        ? "border-negative bg-negative/13 text-negative"
+        : "border-ink bg-muted text-muted-foreground";
   return (
     <span className={cn("inline-flex h-7 items-center rounded-full border-[1.5px] px-2.5 text-[13px] font-bold tabular whitespace-nowrap", tone, className)}>
       {minor === 0 ? "settled" : formatMoney(minor, currency, { sign: true })}
@@ -87,9 +112,23 @@ export function Eyebrow({ children, className }: { children: React.ReactNode; cl
   return <p className={cn("eyebrow", className)}>{children}</p>;
 }
 
-export function Money({ minor, currency, sign, className, colored }: { minor: number; currency: string; sign?: boolean; className?: string; colored?: boolean }) {
+export function Money({
+  minor,
+  currency,
+  sign,
+  className,
+  colored,
+}: {
+  minor: number;
+  currency: string;
+  sign?: boolean;
+  className?: string;
+  colored?: boolean;
+}) {
   return (
-    <span className={cn("tabular whitespace-nowrap", colored && (minor > 0 ? "text-positive" : minor < 0 ? "text-negative" : "text-muted-foreground"), className)}>
+    <span
+      className={cn("tabular whitespace-nowrap", colored && (minor > 0 ? "text-positive" : minor < 0 ? "text-negative" : "text-muted-foreground"), className)}
+    >
       {formatMoney(minor, currency, { sign })}
     </span>
   );
@@ -97,13 +136,7 @@ export function Money({ minor, currency, sign, className, colored }: { minor: nu
 
 export function NativeSelect({ className, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select
-      className={cn(
-        "h-[42px] w-full rounded-[8px] border-2 border-input bg-card px-2.5 text-sm disabled:opacity-50",
-        className,
-      )}
-      {...props}
-    >
+    <select className={cn("h-[42px] w-full rounded-[8px] border-2 border-input bg-card px-2.5 text-sm disabled:opacity-50", className)} {...props}>
       {children}
     </select>
   );
@@ -113,12 +146,24 @@ export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cn("size-4 animate-spin", className)} aria-label="Loading" />;
 }
 
-export function EmptyState({ icon: Icon, title, children, action }: { icon: React.ComponentType<{ className?: string }>; title: string; children?: React.ReactNode; action?: React.ReactNode }) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  children,
+  action,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  children?: React.ReactNode;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-[10px] border-2 border-ink bg-card px-6 py-10 text-center shadow-card">
       <span className="relative grid size-16 place-items-center rounded-[12px] border-2 border-ink bg-muted text-muted-foreground">
         <Icon className="size-7" />
-        <span className="absolute -right-2 -bottom-2 grid size-7 place-items-center rounded-full border-2 border-ink bg-primary text-base leading-none font-bold text-primary-foreground">+</span>
+        <span className="absolute -right-2 -bottom-2 grid size-7 place-items-center rounded-full border-2 border-ink bg-primary text-base leading-none font-bold text-primary-foreground">
+          +
+        </span>
       </span>
       <div className="space-y-1">
         <p className="font-heading text-lg font-bold">{title}</p>
@@ -129,7 +174,19 @@ export function EmptyState({ icon: Icon, title, children, action }: { icon: Reac
   );
 }
 
-export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: string; error?: string | null; children: React.ReactNode; htmlFor?: string }) {
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+  htmlFor,
+}: {
+  label: string;
+  hint?: string;
+  error?: string | null;
+  children: React.ReactNode;
+  htmlFor?: string;
+}) {
   return (
     <div className="space-y-1.5">
       <label htmlFor={htmlFor} className="text-sm font-semibold">

@@ -35,7 +35,11 @@ describe("verifySettlement: every plan from simplifyDebts passes the independent
   });
 
   it("accepts a Map as well as a plain object", () => {
-    const nets = new Map([["a", 300], ["b", -100], ["c", -200]]);
+    const nets = new Map([
+      ["a", 300],
+      ["b", -100],
+      ["c", -200],
+    ]);
     expect(verifySettlement(nets, simplifyDebts(nets))).toEqual({ ok: true });
   });
 
@@ -55,28 +59,45 @@ describe("verifySettlement: hand-made bad plans are caught with the right messag
 
   it("a zero or negative amount", () => {
     expect(problemsOf(nets, [{ from: "b", to: "a", amount: 0 }]).join("\n")).toMatch(/positive whole number/);
-    expect(problemsOf(nets, [{ from: "a", to: "b", amount: -300 }, { from: "c", to: "a", amount: 200 }]).join("\n")).toMatch(/positive whole number/);
+    expect(
+      problemsOf(nets, [
+        { from: "a", to: "b", amount: -300 },
+        { from: "c", to: "a", amount: 200 },
+      ]).join("\n"),
+    ).toMatch(/positive whole number/);
   });
 
   it("someone paying themselves", () => {
-    const p = problemsOf(nets, [{ from: "b", to: "b", amount: 300 }, { from: "c", to: "a", amount: 200 }]);
+    const p = problemsOf(nets, [
+      { from: "b", to: "b", amount: 300 },
+      { from: "c", to: "a", amount: 200 },
+    ]);
     expect(p.some((x) => x.includes("pays themselves"))).toBe(true);
   });
 
   it("a member who is not in the trip", () => {
-    const p = problemsOf(nets, [{ from: "b", to: "a", amount: 300 }, { from: "zed", to: "a", amount: 200 }]);
+    const p = problemsOf(nets, [
+      { from: "b", to: "a", amount: 300 },
+      { from: "zed", to: "a", amount: 200 },
+    ]);
     expect(p.some((x) => x.includes("unknown member zed"))).toBe(true);
     // c was never paid off either
     expect(p).toContain("c is left with -200 after the plan");
   });
 
   it("a member who was already even being pulled in", () => {
-    const p = problemsOf({ ...nets, d: 0 }, [{ from: "b", to: "d", amount: 300 }, { from: "d", to: "a", amount: 300 }]);
+    const p = problemsOf({ ...nets, d: 0 }, [
+      { from: "b", to: "d", amount: 300 },
+      { from: "d", to: "a", amount: 300 },
+    ]);
     expect(p.some((x) => x.includes("d has nothing to settle"))).toBe(true);
   });
 
   it("amounts that leave someone still owing", () => {
-    const p = problemsOf(nets, [{ from: "b", to: "a", amount: 300 }, { from: "c", to: "a", amount: 150 }]);
+    const p = problemsOf(nets, [
+      { from: "b", to: "a", amount: 300 },
+      { from: "c", to: "a", amount: 150 },
+    ]);
     expect(p).toEqual(["a is left with 50 after the plan", "c is left with -50 after the plan"]);
   });
 
@@ -142,8 +163,28 @@ describe("settlementPlan: the checked plan used by the Balances screen and the r
     const r = buildReport(
       [],
       [
-        { id: "e1", title: "Hotel", amount: 9000, currency: "INR", fxRate: 1, paidBy: "a", spentAt: at, splitType: "equal", participants: [{ memberId: "a" }, { memberId: "b" }, { memberId: "c" }] },
-        { id: "e2", title: "Cab", amount: 1500, currency: "INR", fxRate: 1, paidBy: "b", spentAt: at, splitType: "equal", participants: [{ memberId: "b" }, { memberId: "c" }] },
+        {
+          id: "e1",
+          title: "Hotel",
+          amount: 9000,
+          currency: "INR",
+          fxRate: 1,
+          paidBy: "a",
+          spentAt: at,
+          splitType: "equal",
+          participants: [{ memberId: "a" }, { memberId: "b" }, { memberId: "c" }],
+        },
+        {
+          id: "e2",
+          title: "Cab",
+          amount: 1500,
+          currency: "INR",
+          fxRate: 1,
+          paidBy: "b",
+          spentAt: at,
+          splitType: "equal",
+          participants: [{ memberId: "b" }, { memberId: "c" }],
+        },
       ],
     );
     const nets = Object.fromEntries(r.perPerson.map((p) => [p.memberId, p.net]));

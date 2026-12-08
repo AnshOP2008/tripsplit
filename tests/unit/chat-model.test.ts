@@ -3,8 +3,19 @@ import { conversations, messagesIn, replyRef, snippet } from "@/components/trip/
 import type { TripCtx } from "@/components/trip/context";
 import type { Member, Message } from "@/lib/domain";
 
-const member = (id: string, uid: string | null): Member => ({ id, uid, name: id.toUpperCase(), role: "member", color: "#000", periods: [{ joinedAt: 0, leftAt: null }], createdAt: 0 }) as Member;
-const msg = (p: Partial<Message> & Pick<Message, "id">): Message => ({ scope: "group", section: "general", authorUid: "u1", authorId: "a", authorName: "A", at: 1, kind: "text", text: "hi", ...p });
+const member = (id: string, uid: string | null): Member =>
+  ({ id, uid, name: id.toUpperCase(), role: "member", color: "#000", periods: [{ joinedAt: 0, leftAt: null }], createdAt: 0 }) as Member;
+const msg = (p: Partial<Message> & Pick<Message, "id">): Message => ({
+  scope: "group",
+  section: "general",
+  authorUid: "u1",
+  authorId: "a",
+  authorName: "A",
+  at: 1,
+  kind: "text",
+  text: "hi",
+  ...p,
+});
 
 const a = member("a", "u1");
 const b = member("b", "u2");

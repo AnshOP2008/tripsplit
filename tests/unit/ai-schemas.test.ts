@@ -115,7 +115,12 @@ describe("InsightsSchema (personal spending insights)", () => {
   });
 
   it("defaults every field when the model returns junk types", () => {
-    expect(InsightsSchema.parse({ summary: 42, spending: "lots", lastTrip: null, nextTrips: {} })).toEqual({ summary: "", spending: [], lastTrip: "", nextTrips: [] });
+    expect(InsightsSchema.parse({ summary: 42, spending: "lots", lastTrip: null, nextTrips: {} })).toEqual({
+      summary: "",
+      spending: [],
+      lastTrip: "",
+      nextTrips: [],
+    });
   });
 
   it("caps the number of next-trip ideas at 3", () => {

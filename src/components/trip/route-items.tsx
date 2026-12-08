@@ -14,7 +14,21 @@ import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 import { useNow } from "@/lib/use-now";
 
-export function StopCard({ stop, index, count, onEdit, onDelete, onMove }: { stop: Stop; index: number; count: number; onEdit: () => void; onDelete: () => void; onMove: (d: number) => void }) {
+export function StopCard({
+  stop,
+  index,
+  count,
+  onEdit,
+  onDelete,
+  onMove,
+}: {
+  stop: Stop;
+  index: number;
+  count: number;
+  onEdit: () => void;
+  onDelete: () => void;
+  onMove: (d: number) => void;
+}) {
   const ctx = useTripCtx();
   const tz = ctx.trip.timeZone;
   const now = useNow(60_000);
@@ -27,9 +41,20 @@ export function StopCard({ stop, index, count, onEdit, onDelete, onMove }: { sto
   const addedBy = fresh ? ctx.members.find((m) => m.uid === stop.updatedBy)?.name : null;
   const time = (t: number) => formatDateTime(t, tz, { weekday: "short", hour: "numeric", minute: "2-digit" });
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("relative flex gap-3", isDragging && "z-10 opacity-90")}>
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn("relative flex gap-3", isDragging && "z-10 opacity-90")}
+    >
       <div className="flex w-8 shrink-0 justify-center pt-3">
-        <span className={cn("grid size-8 place-items-center rounded-full border-2 text-[13px] font-bold", end ? "border-ink bg-primary text-primary-foreground" : "border-primary-text bg-card")}>{index + 1}</span>
+        <span
+          className={cn(
+            "grid size-8 place-items-center rounded-full border-2 text-[13px] font-bold",
+            end ? "border-ink bg-primary text-primary-foreground" : "border-primary-text bg-card",
+          )}
+        >
+          {index + 1}
+        </span>
       </div>
       <div className={cn("min-w-0 flex-1 rounded-[10px] border-2 border-ink bg-card p-3 shadow-btn", fresh && "outline-2 outline-offset-2 outline-primary")}>
         <div className="flex items-start gap-2">
@@ -37,7 +62,11 @@ export function StopCard({ stop, index, count, onEdit, onDelete, onMove }: { sto
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-heading text-[15px] font-bold">
               {stop.name}
               {role && <span className="eyebrow">{role}</span>}
-              {addedBy && <Badge variant="default" className="h-5 text-[10px]">New · added by {addedBy}</Badge>}
+              {addedBy && (
+                <Badge variant="default" className="h-5 text-[10px]">
+                  New · added by {addedBy}
+                </Badge>
+              )}
             </p>
             {stop.place && stop.place !== stop.name && <p className="truncate text-xs text-muted-foreground">{stop.place}</p>}
             {stop.lat == null && (
@@ -63,7 +92,12 @@ export function StopCard({ stop, index, count, onEdit, onDelete, onMove }: { sto
             )}
           </div>
           {!ctx.closed && (
-            <button className="grid size-10 shrink-0 cursor-grab touch-none place-items-center rounded-[8px] text-muted-foreground hover:bg-muted active:cursor-grabbing" aria-label={`Drag ${stop.name}`} {...attributes} {...listeners}>
+            <button
+              className="grid size-10 shrink-0 cursor-grab touch-none place-items-center rounded-[8px] text-muted-foreground hover:bg-muted active:cursor-grabbing"
+              aria-label={`Drag ${stop.name}`}
+              {...attributes}
+              {...listeners}
+            >
               <GripVertical className="size-5" />
             </button>
           )}
@@ -102,7 +136,10 @@ export function LegRow({ from, to, leg, onMode, onInsert }: { from: Stop; to: St
         <span className="w-0 border-l-[3px] border-dashed" style={{ borderColor: M.color }} />
       </div>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-2.5">
-        <label className="relative inline-flex h-9 items-center rounded-[8px] border-2 border-ink bg-card pr-7 pl-2 text-[13px] font-semibold" style={{ color: M.color, background: tint(M.color, 12) }}>
+        <label
+          className="relative inline-flex h-9 items-center rounded-[8px] border-2 border-ink bg-card pr-7 pl-2 text-[13px] font-semibold"
+          style={{ color: M.color, background: tint(M.color, 12) }}
+        >
           <M.icon className="pointer-events-none size-4 shrink-0" aria-hidden />
           <select
             className="absolute inset-0 cursor-pointer appearance-none bg-transparent pr-7 pl-7 text-[13px] font-semibold text-foreground disabled:cursor-default"
@@ -117,17 +154,27 @@ export function LegRow({ from, to, leg, onMode, onInsert }: { from: Stop; to: St
               </option>
             ))}
           </select>
-          <span className="invisible pl-1.5 text-foreground" aria-hidden>{M.label}</span>
+          <span className="invisible pl-1.5 text-foreground" aria-hidden>
+            {M.label}
+          </span>
           <ChevronDown className="pointer-events-none absolute right-1.5 size-4 text-foreground" aria-hidden />
         </label>
         <span className="text-xs text-muted-foreground tabular">
-          {leg?.distanceM ? `${formatDuration(leg.durationS ?? 0)} · ${leg.estimated ? "≈ " : ""}${formatDistance(leg.distanceM)}` : from.lat != null && to.lat != null ? "calculating…" : ""}
+          {leg?.distanceM
+            ? `${formatDuration(leg.durationS ?? 0)} · ${leg.estimated ? "≈ " : ""}${formatDistance(leg.distanceM)}`
+            : from.lat != null && to.lat != null
+              ? "calculating…"
+              : ""}
         </span>
-        {from.lat != null && to.lat != null && (
-          <LegHelp from={from} to={to} mode={mode} onMode={onMode} />
-        )}
+        {from.lat != null && to.lat != null && <LegHelp from={from} to={to} mode={mode} onMode={onMode} />}
         {!ctx.closed && (
-          <Button size="xs" variant="ghost" className="ml-auto text-primary-text" onClick={onInsert} aria-label={`Stop here: add a stop between ${from.name} and ${to.name}`}>
+          <Button
+            size="xs"
+            variant="ghost"
+            className="ml-auto text-primary-text"
+            onClick={onInsert}
+            aria-label={`Stop here: add a stop between ${from.name} and ${to.name}`}
+          >
             <Plus /> Stop here
           </Button>
         )}
@@ -147,7 +194,12 @@ export function LegHelp({ from, to, mode, onMode }: { from: Stop; to: Stop; mode
   const href = mode === "flight" ? googleFlights(from.name, to.name) : googleMapsDirections([a, b], mode);
   return (
     <>
-      <Button size="xs" variant="ghost" nativeButton={false} render={<a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Directions from ${from.name} to ${to.name} in Google Maps`} />}>
+      <Button
+        size="xs"
+        variant="ghost"
+        nativeButton={false}
+        render={<a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Directions from ${from.name} to ${to.name} in Google Maps`} />}
+      >
         <ExternalLink /> Directions
       </Button>
       {faster && !ctx.closed && (

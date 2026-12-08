@@ -24,7 +24,12 @@ const DAY_MS = 86_400_000;
 const LATE_JOIN_AFTER_MS = DAY_MS * 1.5;
 const FALLBACK_MEMBER_COLOR = "#888";
 const FALLBACK_CATEGORY_COLOR = "#94a3b8";
-const REPORT_AI_PROMPTS = ["Who should pay whom, and why?", "What did we spend most on, and are we on budget?", "Where could we have saved money?", "Summarise this trip in a few lines"];
+const REPORT_AI_PROMPTS = [
+  "Who should pay whom, and why?",
+  "What did we spend most on, and are we on budget?",
+  "Where could we have saved money?",
+  "Summarise this trip in a few lines",
+];
 
 /** 1-based trip day number of an ISO date, counted from the trip's start date. */
 function dayNum(day: string, start: string) {
@@ -54,7 +59,9 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
       <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
         <AiIcon className="size-5" /> Ask AI about this trip
       </h2>
-      <p className="text-xs text-muted-foreground">Pick a question to open it in the AI chat, which knows this trip&apos;s route, people, expenses and balances.</p>
+      <p className="text-xs text-muted-foreground">
+        Pick a question to open it in the AI chat, which knows this trip&apos;s route, people, expenses and balances.
+      </p>
       <PromptChips prompts={REPORT_AI_PROMPTS} onPick={askAi} />
     </Card>
   );
@@ -62,13 +69,19 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
   if (!report || report.expenseCount === 0)
     return (
       <div className="mx-auto max-w-2xl space-y-4 pt-6">
-        <EmptyState icon={BarChart3} title="No spending to analyse yet">Charts and the final settlement appear once expenses are added.</EmptyState>
+        <EmptyState icon={BarChart3} title="No spending to analyse yet">
+          Charts and the final settlement appear once expenses are added.
+        </EmptyState>
         {aiCard}
       </div>
     );
 
   const people = report.perPerson.map((p) => ({ ...p, name: name(p.memberId), color: ctx.memberById.get(p.memberId)?.color ?? FALLBACK_MEMBER_COLOR }));
-  const catData = report.byCategory.map((c) => ({ ...c, label: CATEGORY_META[c.category as Category]?.label ?? c.category, color: CATEGORY_META[c.category as Category]?.color ?? FALLBACK_CATEGORY_COLOR }));
+  const catData = report.byCategory.map((c) => ({
+    ...c,
+    label: CATEGORY_META[c.category as Category]?.label ?? c.category,
+    color: CATEGORY_META[c.category as Category]?.color ?? FALLBACK_CATEGORY_COLOR,
+  }));
   const dayData = report.byDay.map((d, i) => ({ ...d, label: `Day ${dayNum(d.day, trip.startDate)}`, short: `D${dayNum(d.day, trip.startDate)}`, idx: i }));
   const topSpender = [...people].sort((a, b) => b.paid - a.paid)[0];
   const days = Math.max(1, dayNum(trip.endDate, trip.startDate));
@@ -91,11 +104,14 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
   const unsimplifiedCount = Math.max(report.unsimplifiedCount, paymentCount);
   // Recap sentence: every number comes from the money engine, not from a language model.
   const recap = [
-    report.priciestDay && `Day ${dayNum(report.priciestDay, trip.startDate)} was the priciest${report.biggestExpense ? ` (${report.biggestExpense.title}, ${formatMoney(report.biggestExpense.amount, cur)})` : ""}.`,
+    report.priciestDay &&
+      `Day ${dayNum(report.priciestDay, trip.startDate)} was the priciest${report.biggestExpense ? ` (${report.biggestExpense.title}, ${formatMoney(report.biggestExpense.amount, cur)})` : ""}.`,
     topSpender && `${topSpender.name} paid the most: ${formatMoney(topSpender.paid, cur)}.`,
     lateJoiners.length > 0 && `${lateJoiners.map((m) => m.name).join(" and ")} joined later and only paid for what they were there for.`,
     `Settling takes ${paymentCount} payment${plural(paymentCount)} instead of ${unsimplifiedCount}.`,
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   const closeAndSettle = async () => {
     try {
@@ -113,7 +129,10 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
         <div className="flex flex-wrap items-center gap-3 rounded-[10px] border-2 border-dashed border-ink bg-card p-3 print:hidden">
           <Flag className="size-5 text-primary-text" />
           <p className="min-w-52 flex-1 text-sm">
-            This is a live preview. {ctx.isAdmin ? "When the trip is over, close it to lock expenses and publish the final settlement." : "An admin closes the trip at the end to lock the final settlement."}
+            This is a live preview.{" "}
+            {ctx.isAdmin
+              ? "When the trip is over, close it to lock expenses and publish the final settlement."
+              : "An admin closes the trip at the end to lock the final settlement."}
           </p>
           {ctx.isAdmin && (
             <Button variant="destructive" onClick={() => setConfirm(true)}>
@@ -141,7 +160,11 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
               <Money minor={report.total} currency={cur} />
             </p>
             <p className="mt-2 text-[13px]">
-              Total trip cost · <b><Money minor={avgPerPerson} currency={cur} /></b> avg per person · <Money minor={Math.round(report.total / days)} currency={cur} /> per day
+              Total trip cost ·{" "}
+              <b>
+                <Money minor={avgPerPerson} currency={cur} />
+              </b>{" "}
+              avg per person · <Money minor={Math.round(report.total / days)} currency={cur} /> per day
             </p>
           </section>
           {ctx.closed && (
@@ -186,13 +209,29 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
         </h2>
         <ul className="grid gap-2 px-(--card-spacing) text-sm sm:grid-cols-2 lg:grid-cols-3">
           {report.biggestExpense && (
-            <li>Biggest expense: <b>{report.biggestExpense.title}</b> (<Money minor={report.biggestExpense.amount} currency={cur} />)</li>
+            <li>
+              Biggest expense: <b>{report.biggestExpense.title}</b> (<Money minor={report.biggestExpense.amount} currency={cur} />)
+            </li>
           )}
-          {report.topCategory && <li>Most spent on: <b>{CATEGORY_META[report.topCategory as Category]?.label}</b></li>}
-          {report.priciestDay && <li>Priciest day: <b>Day {dayNum(report.priciestDay, trip.startDate)}</b></li>}
-          {topSpender && <li>Paid the most: <b>{topSpender.name}</b> (<Money minor={topSpender.paid} currency={cur} />)</li>}
+          {report.topCategory && (
+            <li>
+              Most spent on: <b>{CATEGORY_META[report.topCategory as Category]?.label}</b>
+            </li>
+          )}
+          {report.priciestDay && (
+            <li>
+              Priciest day: <b>Day {dayNum(report.priciestDay, trip.startDate)}</b>
+            </li>
+          )}
+          {topSpender && (
+            <li>
+              Paid the most: <b>{topSpender.name}</b> (<Money minor={topSpender.paid} currency={cur} />)
+            </li>
+          )}
           <li>{report.expenseCount} expenses logged by the group</li>
-          <li>Settling takes {paymentCount} payment{plural(paymentCount)} instead of {unsimplifiedCount}</li>
+          <li>
+            Settling takes {paymentCount} payment{plural(paymentCount)} instead of {unsimplifiedCount}
+          </li>
         </ul>
       </Card>
 
@@ -212,18 +251,30 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
               {people.map((p) => (
                 <tr key={p.memberId}>
                   <td className="py-2">{p.name}</td>
-                  <td className="py-2 text-right tabular"><Money minor={p.paid} currency={cur} /></td>
-                  <td className="py-2 text-right tabular"><Money minor={p.consumed} currency={cur} /></td>
-                  <td className="py-2 text-right font-bold tabular"><Money minor={p.net} currency={cur} sign colored /></td>
+                  <td className="py-2 text-right tabular">
+                    <Money minor={p.paid} currency={cur} />
+                  </td>
+                  <td className="py-2 text-right tabular">
+                    <Money minor={p.consumed} currency={cur} />
+                  </td>
+                  <td className="py-2 text-right font-bold tabular">
+                    <Money minor={p.net} currency={cur} sign colored />
+                  </td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t font-bold">
               <tr>
                 <td className="py-2">Total</td>
-                <td className="py-2 text-right tabular"><Money minor={report.total} currency={cur} /></td>
-                <td className="py-2 text-right tabular"><Money minor={people.reduce((s, p) => s + p.consumed, 0)} currency={cur} /></td>
-                <td className="py-2 text-right text-muted-foreground tabular"><Money minor={people.reduce((s, p) => s + p.net, 0)} currency={cur} /></td>
+                <td className="py-2 text-right tabular">
+                  <Money minor={report.total} currency={cur} />
+                </td>
+                <td className="py-2 text-right tabular">
+                  <Money minor={people.reduce((s, p) => s + p.consumed, 0)} currency={cur} />
+                </td>
+                <td className="py-2 text-right text-muted-foreground tabular">
+                  <Money minor={people.reduce((s, p) => s + p.net, 0)} currency={cur} />
+                </td>
               </tr>
             </tfoot>
           </table>
@@ -237,7 +288,10 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
               </span>
             </div>
             <div className="h-2.5 overflow-hidden rounded-full border-[1.5px] border-ink bg-muted">
-              <div className={report.total > trip.budget ? "h-full bg-negative" : "h-full bg-primary"} style={{ width: `${Math.min(100, (report.total / trip.budget) * 100)}%` }} />
+              <div
+                className={report.total > trip.budget ? "h-full bg-negative" : "h-full bg-primary"}
+                style={{ width: `${Math.min(100, (report.total / trip.budget) * 100)}%` }}
+              />
             </div>
           </div>
         ) : null}
@@ -262,7 +316,9 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Close “{trip.name}”?</DialogTitle>
-            <DialogDescription>Expenses get locked and everyone sees the final settlement. You can reopen the trip later from People &amp; settings.</DialogDescription>
+            <DialogDescription>
+              Expenses get locked and everyone sees the final settlement. You can reopen the trip later from People &amp; settings.
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirm(false)}>

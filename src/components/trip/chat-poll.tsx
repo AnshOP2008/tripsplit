@@ -1,6 +1,5 @@
 "use client";
 
-
 import { useState } from "react";
 import { toast } from "sonner";
 import { BarChart3, CheckCircle2, Plus, X } from "lucide-react";
@@ -41,9 +40,16 @@ export function PollCard({ m }: { m: Message }) {
               <button
                 onClick={() => run(vote(ctx.trip.id, m, uid, o.id))}
                 aria-pressed={mine === o.id}
-                className={cn("relative w-full overflow-hidden rounded-[8px] border-2 px-2.5 py-1.5 text-left text-sm", mine === o.id ? "border-ink" : "border-border")}
+                className={cn(
+                  "relative w-full overflow-hidden rounded-[8px] border-2 px-2.5 py-1.5 text-left text-sm",
+                  mine === o.id ? "border-ink" : "border-border",
+                )}
               >
-                <span className={cn("absolute bottom-0 left-0 h-1", voters.length === top && top > 0 ? "bg-primary" : "bg-muted-foreground/40")} style={{ width: `${pct}%` }} aria-hidden />
+                <span
+                  className={cn("absolute bottom-0 left-0 h-1", voters.length === top && top > 0 ? "bg-primary" : "bg-muted-foreground/40")}
+                  style={{ width: `${pct}%` }}
+                  aria-hidden
+                />
                 <span className="relative flex items-center gap-2">
                   {mine === o.id && <CheckCircle2 className="size-3.5 shrink-0" />}
                   <span className="min-w-0 flex-1 truncate">{o.text}</span>
@@ -98,7 +104,13 @@ export function PollDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
         <div className="space-y-2">
           {opts.map((o, i) => (
             <div key={i} className="flex gap-2">
-              <Input value={o} onChange={(e) => setOpts(opts.map((x, j) => (j === i ? e.target.value : x)))} maxLength={60} placeholder={`Option ${i + 1}`} aria-label={`Option ${i + 1}`} />
+              <Input
+                value={o}
+                onChange={(e) => setOpts(opts.map((x, j) => (j === i ? e.target.value : x)))}
+                maxLength={60}
+                placeholder={`Option ${i + 1}`}
+                aria-label={`Option ${i + 1}`}
+              />
               {opts.length > 2 && (
                 <Button size="icon" variant="ghost" onClick={() => setOpts(opts.filter((_, j) => j !== i))} aria-label={`Remove option ${i + 1}`}>
                   <X />

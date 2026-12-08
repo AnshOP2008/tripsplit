@@ -67,23 +67,27 @@ export default function NewTripClient() {
     try {
       setName(form.you.trim());
       const user = await ensureSignedIn();
-      const id = await withTimeout(createTrip(
-        { uid: user.uid, name: form.you.trim() },
-        {
-          name: form.name,
-          origin: form.origin,
-          destination: form.destination,
-          startDate: form.startDate,
-          endDate: form.endDate,
-          baseCurrency: form.currency,
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata",
-          joinPolicy: form.policy,
-          budget,
-          coverEmoji: form.emoji,
-          originPlace: originPlace && { lat: originPlace.lat, lng: originPlace.lng, label: originPlace.label },
-          destinationPlace: destPlace && { lat: destPlace.lat, lng: destPlace.lng, label: destPlace.label },
-        },
-      ), 25_000, "The server is taking too long to answer. Check your connection and try again.");
+      const id = await withTimeout(
+        createTrip(
+          { uid: user.uid, name: form.you.trim() },
+          {
+            name: form.name,
+            origin: form.origin,
+            destination: form.destination,
+            startDate: form.startDate,
+            endDate: form.endDate,
+            baseCurrency: form.currency,
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata",
+            joinPolicy: form.policy,
+            budget,
+            coverEmoji: form.emoji,
+            originPlace: originPlace && { lat: originPlace.lat, lng: originPlace.lng, label: originPlace.label },
+            destinationPlace: destPlace && { lat: destPlace.lat, lng: destPlace.lng, label: destPlace.label },
+          },
+        ),
+        25_000,
+        "The server is taking too long to answer. Check your connection and try again.",
+      );
       rememberTrip({ id, name: form.name.trim(), emoji: form.emoji, at: Date.now() });
       router.push(`/trip/${id}?created=1`);
     } catch (err) {
@@ -124,10 +128,34 @@ export default function NewTripClient() {
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Starting from" htmlFor="origin" error={errors.origin}>
-                <PlaceInput id="origin" value={form.origin} onChange={(v) => { set("origin", v); setOriginPlace(null); }} onPick={(p) => { set("origin", p.name); setOriginPlace(p); }} placeholder="Delhi" />
+                <PlaceInput
+                  id="origin"
+                  value={form.origin}
+                  onChange={(v) => {
+                    set("origin", v);
+                    setOriginPlace(null);
+                  }}
+                  onPick={(p) => {
+                    set("origin", p.name);
+                    setOriginPlace(p);
+                  }}
+                  placeholder="Delhi"
+                />
               </Field>
               <Field label="Final destination" htmlFor="dest" error={errors.destination}>
-                <PlaceInput id="dest" value={form.destination} onChange={(v) => { set("destination", v); setDestPlace(null); }} onPick={(p) => { set("destination", p.name); setDestPlace(p); }} placeholder="Udaipur" />
+                <PlaceInput
+                  id="dest"
+                  value={form.destination}
+                  onChange={(v) => {
+                    set("destination", v);
+                    setDestPlace(null);
+                  }}
+                  onPick={(p) => {
+                    set("destination", p.name);
+                    setDestPlace(p);
+                  }}
+                  placeholder="Udaipur"
+                />
               </Field>
               <Field label="Start date" htmlFor="sd">
                 <Input id="sd" type="date" value={form.startDate} onChange={(e) => set("startDate", e.target.value)} />
@@ -158,7 +186,10 @@ export default function NewTripClient() {
                   aria-checked={form.policy === p.value}
                   key={p.value}
                   onClick={() => set("policy", p.value)}
-                  className={cn("rounded-[10px] border-2 p-3 text-left transition-colors", form.policy === p.value ? "border-ink bg-secondary shadow-btn" : "border-border hover:border-ink")}
+                  className={cn(
+                    "rounded-[10px] border-2 p-3 text-left transition-colors",
+                    form.policy === p.value ? "border-ink bg-secondary shadow-btn" : "border-border hover:border-ink",
+                  )}
                 >
                   <p.icon className="mb-1.5 size-5 text-primary-text" />
                   <p className="text-sm font-semibold">{p.title}</p>

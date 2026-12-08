@@ -14,7 +14,7 @@ TripSplit is a Next.js app on **Vercel**, a host the problem statement allows (Â
 npm run lint && npm run typecheck && npm run coverage   # static checks + unit tests with thresholds
 npm run test:rules:emu                                  # security rules in the emulators
 npm run emulators & npm run dev:emu                     # local app on the emulators (:3100)
-E2E_BASE_URL=http://localhost:3100 npx playwright test  # 18 e2e incl. axe
+E2E_BASE_URL=http://localhost:3100 npx playwright test  # 19 e2e incl. axe
 npm run build
 git push                                                # CI: check, security-rules and e2e jobs
 npx vercel --prod --yes                                 # deploy

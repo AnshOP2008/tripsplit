@@ -52,8 +52,16 @@ export function MembersCard({ others, now, onInvite }: { others: Member[]; now: 
                       <Crown /> Admin
                     </Badge>
                   )}
-                  {d > 1 && <Badge variant="warning" className="h-5 text-[10px]">Late joiner</Badge>}
-                  {left && left <= now && <Badge variant="outline" className="h-5 text-[10px]">Left</Badge>}
+                  {d > 1 && (
+                    <Badge variant="warning" className="h-5 text-[10px]">
+                      Late joiner
+                    </Badge>
+                  )}
+                  {left && left <= now && (
+                    <Badge variant="outline" className="h-5 text-[10px]">
+                      Left
+                    </Badge>
+                  )}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Joined Day {d} · {formatDateTime(m.periods[0]?.joinedAt ?? trip.createdAt, trip.timeZone, { day: "numeric", month: "short" })}
@@ -66,7 +74,8 @@ export function MembersCard({ others, now, onInvite }: { others: Member[]; now: 
       </ul>
       {next && (
         <p className="flex items-center gap-1.5 px-(--card-spacing) pt-1 text-xs text-muted-foreground">
-          <Sparkles className="size-3.5 text-primary-text" /> Fair pick for the next bill: <b className="text-foreground">{ctx.memberById.get(next)?.name}</b> (owes the most right now)
+          <Sparkles className="size-3.5 text-primary-text" /> Fair pick for the next bill: <b className="text-foreground">{ctx.memberById.get(next)?.name}</b>{" "}
+          (owes the most right now)
         </p>
       )}
     </Card>
@@ -76,7 +85,10 @@ export function MembersCard({ others, now, onInvite }: { others: Member[]; now: 
 /** Big-number tile that jumps to a section. */
 export function StatCard({ icon: Icon, value, label, onClick }: { icon: typeof Receipt; value: number; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex flex-col items-start gap-1.5 rounded-[10px] border-2 border-ink bg-card p-3 text-left shadow-btn transition-transform duration-150 hover:-translate-y-px">
+    <button
+      onClick={onClick}
+      className="flex flex-col items-start gap-1.5 rounded-[10px] border-2 border-ink bg-card p-3 text-left shadow-btn transition-transform duration-150 hover:-translate-y-px"
+    >
       <Icon className="size-[18px] text-muted-foreground" />
       <span className="text-2xl leading-none font-bold tabular">{value}</span>
       <span className="text-xs text-muted-foreground">{label}</span>
@@ -88,7 +100,10 @@ export function StatCard({ icon: Icon, value, label, onClick }: { icon: typeof R
 export function ModeChip({ mode }: { mode: keyof typeof MODE_META }) {
   const M = MODE_META[mode];
   return (
-    <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[8px] border-[1.5px] px-2 text-xs font-semibold" style={{ color: M.color, borderColor: M.color, background: tint(M.color, 13) }}>
+    <span
+      className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[8px] border-[1.5px] px-2 text-xs font-semibold"
+      style={{ color: M.color, borderColor: M.color, background: tint(M.color, 13) }}
+    >
       <M.icon className="size-3.5" /> {M.label.split(" /")[0]}
     </span>
   );

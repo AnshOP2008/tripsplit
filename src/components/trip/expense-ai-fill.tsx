@@ -37,7 +37,13 @@ export function ExpenseAiFill({ open, onToggleOpen, text, onText, busy, onSubmit
             onSubmitText();
           }}
         >
-          <Input autoFocus value={text} onChange={(e) => onText(e.target.value)} placeholder="“Riya paid 2400 for dinner, split all”" aria-label="Describe the expense in words" />
+          <Input
+            autoFocus
+            value={text}
+            onChange={(e) => onText(e.target.value)}
+            placeholder="“Riya paid 2400 for dinner, split all”"
+            aria-label="Describe the expense in words"
+          />
           <Button type="submit" variant="secondary" size="icon" className="size-[42px]" disabled={!text.trim() || !!busy} aria-label="Fill the form from text">
             {busy === "text" ? <Spinner /> : <Sparkles />}
           </Button>

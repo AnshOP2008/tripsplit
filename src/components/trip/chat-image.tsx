@@ -1,6 +1,5 @@
 "use client";
 
-
 import { useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -24,4 +23,3 @@ export function ChatImage({ src, small }: { src: string; small?: boolean }) {
     </>
   );
 }
-

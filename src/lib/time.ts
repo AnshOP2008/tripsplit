@@ -12,7 +12,11 @@ export function fromLocalInput(s: string, timeZone: string): number {
   return guess - tzOffsetMs(guess, timeZone);
 }
 
-export function formatDateTime(t: number, timeZone: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) {
+export function formatDateTime(
+  t: number,
+  timeZone: string,
+  opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" },
+) {
   return new Intl.DateTimeFormat("en-IN", { timeZone, ...opts }).format(new Date(t));
 }
 

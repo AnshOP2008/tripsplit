@@ -29,7 +29,9 @@ export async function searchPlaces(q: string): Promise<Place[]> {
   const query = q.trim();
   if (query.length < 2) return [];
   try {
-    type Photon = { features: { geometry: { coordinates: [number, number] }; properties: { name?: string; city?: string; state?: string; country?: string } }[] };
+    type Photon = {
+      features: { geometry: { coordinates: [number, number] }; properties: { name?: string; city?: string; state?: string; country?: string } }[];
+    };
     const d = await fetchJson<Photon>(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6&lang=en`);
     const out = d.features.map((f) => {
       const p = f.properties;
@@ -100,8 +102,14 @@ export async function routeBetween(a: { lat: number; lng: number }, b: { lat: nu
       if (r) {
         const p = MODE_PROFILE[mode];
         // Bus and two-wheeler use the road network but at their own pace.
-        const duration = mode === "bus" ? (r.distance / 1000 / p.kmh) * 3600 + p.overheadMin * 60 : mode === "bike" ? (r.distance / 1000 / p.kmh) * 3600 : r.duration;
-        return { distanceM: r.distance, durationS: duration, estimated: false, path: thin(r.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number])) };
+        const duration =
+          mode === "bus" ? (r.distance / 1000 / p.kmh) * 3600 + p.overheadMin * 60 : mode === "bike" ? (r.distance / 1000 / p.kmh) * 3600 : r.duration;
+        return {
+          distanceM: r.distance,
+          durationS: duration,
+          estimated: false,
+          path: thin(r.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number])),
+        };
       }
     } catch {
       /* fall back to estimate */
@@ -113,7 +121,18 @@ export async function routeBetween(a: { lat: number; lng: number }, b: { lat: nu
 export function estimateRoute(a: { lat: number; lng: number }, b: { lat: number; lng: number }, mode: TravelMode): RouteResult {
   const p = MODE_PROFILE[mode];
   const distanceM = haversine(a, b) * p.detour;
-  return { distanceM, durationS: (distanceM / 1000 / p.kmh) * 3600 + p.overheadMin * 60, estimated: true, path: mode === "flight" ? arc(a, b) : [[a.lat, a.lng], [b.lat, b.lng]] };
+  return {
+    distanceM,
+    durationS: (distanceM / 1000 / p.kmh) * 3600 + p.overheadMin * 60,
+    estimated: true,
+    path:
+      mode === "flight"
+        ? arc(a, b)
+        : [
+            [a.lat, a.lng],
+            [b.lat, b.lng],
+          ],
+  };
 }
 
 /** Curved line for flights so they look different from roads. */

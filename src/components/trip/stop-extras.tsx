@@ -40,7 +40,12 @@ const forecastUrl = (lat: number, lng: number) =>
 
 /** The forecast days that fall within the stay (YYYY-MM-DD in UTC), else the first few days. */
 function daysForStay(daily: OpenMeteoDaily, arriveAt: Stop["arriveAt"], departAt: Stop["departAt"]): DayForecast[] {
-  const all = daily.time.map((date, i) => ({ date, max: daily.temperature_2m_max[i], min: daily.temperature_2m_min[i], rain: daily.precipitation_probability_max[i] ?? 0 }));
+  const all = daily.time.map((date, i) => ({
+    date,
+    max: daily.temperature_2m_max[i],
+    min: daily.temperature_2m_min[i],
+    rain: daily.precipitation_probability_max[i] ?? 0,
+  }));
   const from = arriveAt ? new Date(arriveAt).toISOString().slice(0, 10) : all[0].date;
   const to = departAt ? new Date(departAt).toISOString().slice(0, 10) : from;
   const sel = all.filter((x) => x.date >= from && x.date <= to);
@@ -61,7 +66,7 @@ export function Weather({ stop }: { stop: Stop }) {
       })
       .catch(() => {});
     return () => ctrl.abort();
-  },[stop.lat, stop.lng, stop.arriveAt, stop.departAt]);
+  }, [stop.lat, stop.lng, stop.arriveAt, stop.departAt]);
   if (!days?.length) return null;
   return (
     <div className="rounded-xl border p-3">
@@ -143,7 +148,9 @@ export function Suggestions({ stop }: { stop: Stop }) {
           {data.alongTheWay && data.alongTheWay.length > 0 && <List icon={MapPinned} title={`On the way to ${next?.name}`} items={data.alongTheWay} />}
           {data.tips.length > 0 && (
             <div>
-              <p className="mb-1 flex items-center gap-1 text-xs font-medium"><Lightbulb className="size-3.5" /> Tips</p>
+              <p className="mb-1 flex items-center gap-1 text-xs font-medium">
+                <Lightbulb className="size-3.5" /> Tips
+              </p>
               <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
                 {data.tips.map((t) => (
                   <li key={t}>{t}</li>

@@ -9,7 +9,12 @@ import { cn } from "@/lib/utils";
 const components: Components = {
   p: ({ children }) => <p className="my-1.5 first:mt-0 last:mb-0">{children}</p>,
   a: ({ href, children }) => (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold break-words text-primary-text underline underline-offset-2 hover:no-underline">
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-semibold break-words text-primary-text underline underline-offset-2 hover:no-underline"
+    >
       {children}
     </a>
   ),

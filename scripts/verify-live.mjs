@@ -24,7 +24,9 @@ for (const path of ["/new", "/insights"]) {
 const missing = await fetch(`${base}/this-page-does-not-exist`);
 check(missing.status === 404, `unknown page → ${missing.status} (expects 404)`);
 
-const health = await fetch(`${base}/api/health`).then((r) => r.json()).catch(() => null);
+const health = await fetch(`${base}/api/health`)
+  .then((r) => r.json())
+  .catch(() => null);
 check(health?.ok === true, "GET /api/health → ok");
 
 const ai = await fetch(`${base}/api/ai/parse`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });

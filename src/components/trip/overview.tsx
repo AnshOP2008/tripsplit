@@ -36,7 +36,19 @@ function whenLabel(t: number, now: number, tz: string) {
 }
 
 /** Trip home: balance hero, stats, next leg, route strip, members, latest expenses and activity. */
-export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => void; go: (k: TabKey) => void; onInvite: () => void; others: Member[]; askAi: (prompt: string) => void }) {
+export function Overview({
+  onAdd,
+  go,
+  onInvite,
+  others,
+  askAi,
+}: {
+  onAdd: () => void;
+  go: (k: TabKey) => void;
+  onInvite: () => void;
+  others: Member[];
+  askAi: (prompt: string) => void;
+}) {
   const ctx = useTripCtx();
   const trip = ctx.trip;
   const now = useNow(NOW_TICK_MS);
@@ -48,30 +60,31 @@ export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => 
   const { stops, legs } = ctx;
   let nextIdx = stops.findIndex((s, i) => i < stops.length - 1 && (s.departAt ?? 0) > now);
   if (nextIdx < 0 && stops.length > 1 && !stops.some((s) => s.departAt)) nextIdx = 0;
-  const nextLeg = nextIdx >= 0 ? { a: stops[nextIdx], b: stops[nextIdx + 1], leg: legs.find((l) => l.fromId === stops[nextIdx].id && l.toId === stops[nextIdx + 1].id) } : null;
+  const nextLeg =
+    nextIdx >= 0
+      ? { a: stops[nextIdx], b: stops[nextIdx + 1], leg: legs.find((l) => l.fromId === stops[nextIdx].id && l.toId === stops[nextIdx + 1].id) }
+      : null;
 
   const heroTone = !mine ? "" : mine.net > 0 ? "are owed" : mine.net < 0 ? "owe" : "are all square";
   const heroLabel = mine ? `You (${myName}) ${heroTone}` : "Group spend so far";
 
-  const presence = (
-    others.length > 0 && (
-      <div className="flex items-center gap-2.5 rounded-[10px] border-2 border-ink bg-card/85 px-3 py-2 text-[13px]" role="status">
-        <div className="flex -space-x-2">
-          {others.slice(0, 3).map((m) => (
-            <Avatar key={m.id} name={m.name} color={m.color} size={24} ring online />
-          ))}
-        </div>
-        <p className="min-w-0 flex-1">
-          {others.slice(0, 2).map((m, i) => (
-            <span key={m.id}>
-              {i > 0 && " · "}
-              <b>{m.name}</b> is {presenceText(m)}
-            </span>
-          ))}
-          {others.length > 2 && ` · +${others.length - 2} more`}
-        </p>
+  const presence = others.length > 0 && (
+    <div className="flex items-center gap-2.5 rounded-[10px] border-2 border-ink bg-card/85 px-3 py-2 text-[13px]" role="status">
+      <div className="flex -space-x-2">
+        {others.slice(0, 3).map((m) => (
+          <Avatar key={m.id} name={m.name} color={m.color} size={24} ring online />
+        ))}
       </div>
-    )
+      <p className="min-w-0 flex-1">
+        {others.slice(0, 2).map((m, i) => (
+          <span key={m.id}>
+            {i > 0 && " · "}
+            <b>{m.name}</b> is {presenceText(m)}
+          </span>
+        ))}
+        {others.length > 2 && ` · +${others.length - 2} more`}
+      </p>
+    </div>
   );
 
   const hero = (
@@ -87,16 +100,34 @@ export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => 
       </p>
       <div className="mt-3 flex items-center justify-between gap-2 text-[13px]">
         <span>
-          Trip total <b className="tabular"><Money minor={total} currency={ctx.currency} /></b>
-          {trip.budget ? <span className="opacity-75"> of <Money minor={trip.budget} currency={ctx.currency} /> budget</span> : null}
+          Trip total{" "}
+          <b className="tabular">
+            <Money minor={total} currency={ctx.currency} />
+          </b>
+          {trip.budget ? (
+            <span className="opacity-75">
+              {" "}
+              of <Money minor={trip.budget} currency={ctx.currency} /> budget
+            </span>
+          ) : null}
         </span>
         <button onClick={() => go("balances")} className="inline-flex h-10 items-center gap-0.5 rounded-[8px] px-1 font-semibold hover:underline">
           Settle up <ChevronRight className="size-4" />
         </button>
       </div>
       {trip.budget ? (
-        <div className="mt-2 h-2 overflow-hidden rounded-full border-[1.5px] border-[#0B0B0B] bg-[#FFFFFF]/60" role="progressbar" aria-valuenow={Math.round((total / trip.budget) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Budget used">
-          <div className={total > trip.budget ? "h-full bg-[#DC2626]" : "h-full bg-[#0B0B0B]"} style={{ width: `${Math.min(100, (total / trip.budget) * 100)}%` }} />
+        <div
+          className="mt-2 h-2 overflow-hidden rounded-full border-[1.5px] border-[#0B0B0B] bg-[#FFFFFF]/60"
+          role="progressbar"
+          aria-valuenow={Math.round((total / trip.budget) * 100)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Budget used"
+        >
+          <div
+            className={total > trip.budget ? "h-full bg-[#DC2626]" : "h-full bg-[#0B0B0B]"}
+            style={{ width: `${Math.min(100, (total / trip.budget) * 100)}%` }}
+          />
         </div>
       ) : null}
     </section>
@@ -128,7 +159,9 @@ export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => 
       {nextLeg.leg?.distanceM ? (
         <p className="px-(--card-spacing) text-xs text-muted-foreground tabular">
           {formatDuration(nextLeg.leg.durationS ?? 0)} · {formatDistance(nextLeg.leg.distanceM)}
-          {nextLeg.a.departAt && nextLeg.leg.durationS ? ` · arrives ${whenLabel(nextLeg.a.departAt + nextLeg.leg.durationS * 1000, now, trip.timeZone).replace(/^(Today|Tomorrow) /, "")}` : ""}
+          {nextLeg.a.departAt && nextLeg.leg.durationS
+            ? ` · arrives ${whenLabel(nextLeg.a.departAt + nextLeg.leg.durationS * 1000, now, trip.timeZone).replace(/^(Today|Tomorrow) /, "")}`
+            : ""}
         </p>
       ) : null}
     </Card>
@@ -142,8 +175,12 @@ export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => 
           Plan route <ArrowRight />
         </Button>
       </div>
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the list scrolls sideways, so keyboard users must be able to focus it (axe: scrollable-region-focusable) */}
-      <ol tabIndex={0} aria-label="Route stops and travel modes" className="flex items-center gap-1.5 overflow-x-auto px-(--card-spacing) pb-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ol
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the list scrolls sideways, so keyboard users must be able to focus it (axe: scrollable-region-focusable)
+        tabIndex={0}
+        aria-label="Route stops and travel modes"
+        className="flex items-center gap-1.5 overflow-x-auto px-(--card-spacing) pb-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {stops.map((s, i) => {
           const leg = i < stops.length - 1 ? legs.find((l) => l.fromId === s.id && l.toId === stops[i + 1].id) : null;
           const M = leg ? MODE_META[leg.mode] : null;
@@ -176,7 +213,17 @@ export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => 
       </div>
       {ctx.expenses.length === 0 ? (
         <div className="px-(--card-spacing)">
-          <EmptyState icon={Receipt} title="No expenses yet" action={!ctx.closed && <Button onClick={onAdd}><Plus /> Add expense</Button>}>
+          <EmptyState
+            icon={Receipt}
+            title="No expenses yet"
+            action={
+              !ctx.closed && (
+                <Button onClick={onAdd}>
+                  <Plus /> Add expense
+                </Button>
+              )
+            }
+          >
             Add the first one, or pre-booked hotels and tickets as fixed costs.
           </EmptyState>
         </div>

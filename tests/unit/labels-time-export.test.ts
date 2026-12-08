@@ -62,7 +62,17 @@ describe("settlementText (WhatsApp summary)", () => {
     { id: "a", name: "Aman", periods: [{ joinedAt: 0, leftAt: null }] },
     { id: "b", name: "Riya", periods: [{ joinedAt: 0, leftAt: null }] },
   ];
-  const input: ExpenseInput = { id: "h", title: "Hotel", amount: 300000, currency: "INR", fxRate: 1, paidBy: "a", spentAt: 1000, splitType: "equal", participants: [{ memberId: "a" }, { memberId: "b" }] };
+  const input: ExpenseInput = {
+    id: "h",
+    title: "Hotel",
+    amount: 300000,
+    currency: "INR",
+    fxRate: 1,
+    paidBy: "a",
+    spentAt: 1000,
+    splitType: "equal",
+    participants: [{ memberId: "a" }, { memberId: "b" }],
+  };
   const ctx = (settleInputs: TripCtx["settleInputs"] = []) =>
     ({
       trip: { name: "Goa", baseCurrency: "INR", timeZone: "Asia/Kolkata" },
@@ -120,11 +130,17 @@ describe("exchange rates (fetch is stubbed, no network)", () => {
   });
 
   it("returns null on HTTP errors, missing rates and network failures", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 500 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 500 })),
+    );
     expect(await getRate("EUR", "THB", "2021-03-03")).toBeNull();
     vi.stubGlobal("fetch", ok({}));
     expect(await getRate("EUR", "THB", "2021-03-04")).toBeNull();
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("offline"))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new Error("offline"))),
+    );
     expect(await getRate("EUR", "THB", "2021-03-05")).toBeNull();
   });
 });

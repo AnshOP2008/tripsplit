@@ -24,7 +24,9 @@ export default function PublicReportClient() {
   if (error)
     return (
       <Centered>
-        <EmptyState icon={WifiOff} title="Couldn't load this summary">Check your connection and try again.</EmptyState>
+        <EmptyState icon={WifiOff} title="Couldn't load this summary">
+          Check your connection and try again.
+        </EmptyState>
       </Centered>
     );
   if (data === undefined)
@@ -38,7 +40,15 @@ export default function PublicReportClient() {
   if (data === null)
     return (
       <Centered>
-        <EmptyState icon={SearchX} title="This link doesn't work any more" action={<Button nativeButton={false} render={<Link href="/" />}>Open TripSplit</Button>}>
+        <EmptyState
+          icon={SearchX}
+          title="This link doesn't work any more"
+          action={
+            <Button nativeButton={false} render={<Link href="/" />}>
+              Open TripSplit
+            </Button>
+          }
+        >
           The trip admin removed it, or it was never published.
         </EmptyState>
       </Centered>
@@ -59,7 +69,8 @@ export default function PublicReportClient() {
         <ThemeToggle />
       </header>
       <p className="flex items-center gap-2 rounded-[10px] border-2 border-dashed border-ink bg-card px-3 py-2 text-xs">
-        <Eye className="size-4 shrink-0" /> Read-only summary shared by {data.publishedBy} · updated {new Date(data.publishedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+        <Eye className="size-4 shrink-0" /> Read-only summary shared by {data.publishedBy} · updated{" "}
+        {new Date(data.publishedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
         {data.closed ? " · final" : " · trip still going"}
       </p>
 
@@ -139,7 +150,11 @@ export default function PublicReportClient() {
           <div className="flex h-40 items-end gap-1.5" role="img" aria-label="Spending per day">
             {r.byDay.map((d) => (
               <div key={d.day} className="flex flex-1 flex-col items-center gap-1">
-                <div className="w-full rounded-t-[4px] border-2 border-b-0 border-ink bg-primary" style={{ height: `${Math.max(4, (d.amount / maxDay) * 120)}px` }} title={`${fmtDay(d.day)}: ${d.amount}`} />
+                <div
+                  className="w-full rounded-t-[4px] border-2 border-b-0 border-ink bg-primary"
+                  style={{ height: `${Math.max(4, (d.amount / maxDay) * 120)}px` }}
+                  title={`${fmtDay(d.day)}: ${d.amount}`}
+                />
                 <span className="text-[10px] text-muted-foreground">{fmtDay(d.day)}</span>
               </div>
             ))}

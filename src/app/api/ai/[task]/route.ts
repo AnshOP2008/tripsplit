@@ -26,7 +26,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ task: stri
   // Limit per signed-in user and per network address (Vercel sets x-forwarded-for; spoofed values
   // still hit the per-user limit, and a new anonymous account per request is itself rate-limited by Firebase).
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!allow(`u:${uid}`) || !allow(`ip:${ip}`, 20) || !allow(`day:${uid}`, 150, 86_400_000) || !allow("all", 120)) return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
+  if (!allow(`u:${uid}`) || !allow(`ip:${ip}`, 20) || !allow(`day:${uid}`, 150, 86_400_000) || !allow("all", 120))
+    return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
 
   let body: unknown;
   try {
@@ -55,7 +56,13 @@ class BadRequest extends Error {}
 
 /** A calendar day, YYYY-MM-DD. */
 const IsoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const ParseIn = z.object({ text: z.string().min(2).max(300), members: z.array(z.string().max(40)).max(30), currency: z.string().length(3), me: z.string().max(40), today: IsoDay });
+const ParseIn = z.object({
+  text: z.string().min(2).max(300),
+  members: z.array(z.string().max(40)).max(30),
+  currency: z.string().length(3),
+  me: z.string().max(40),
+  today: IsoDay,
+});
 
 async function parse(body: unknown) {
   const i = ParseIn.parse(body);
@@ -100,7 +107,12 @@ async function receipt(body: unknown) {
   return { data, source: provider };
 }
 
-const SuggestIn = z.object({ place: z.string().min(2).max(80), next: z.string().max(80).optional(), mode: z.string().max(20).optional(), days: z.number().min(0).max(30).optional() });
+const SuggestIn = z.object({
+  place: z.string().min(2).max(80),
+  next: z.string().max(80).optional(),
+  mode: z.string().max(20).optional(),
+  days: z.number().min(0).max(30).optional(),
+});
 
 async function suggest(body: unknown) {
   const i = SuggestIn.parse(body);
@@ -116,7 +128,10 @@ async function suggest(body: unknown) {
         content:
           'You are a concise travel guide for group trips. Reply ONLY JSON: {"summary":1 sentence,"bestTime":"when to visit / ideal stay","mustSee":[{"name","why"}] (4),"food":[{"name","why"}] (3 local dishes or famous eateries),"tips":[2 short practical tips],"alongTheWay":[{"name","why"}] (up to 2 worthwhile stops between this place and the next one, only if a next place is given)}. Keep each "why" under 15 words.',
       },
-      { role: "user", content: `Place: ${i.place}.${i.days ? ` Staying ~${i.days} day(s).` : ""}${i.next ? ` Next stop: ${i.next}${i.mode ? ` by ${i.mode}` : ""}.` : ""}` },
+      {
+        role: "user",
+        content: `Place: ${i.place}.${i.days ? ` Staying ~${i.days} day(s).` : ""}${i.next ? ` Next stop: ${i.next}${i.mode ? ` by ${i.mode}` : ""}.` : ""}`,
+      },
     ],
   });
   const out = { data, source: provider };
@@ -176,7 +191,10 @@ async function insights(body: unknown) {
 // and the recent messages. Capped in size so one question costs at most ~1.5k tokens.
 const ChatIn = z.object({
   context: z.string().max(9000),
-  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(800) })).min(1).max(12),
+  messages: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(800) }))
+    .min(1)
+    .max(12),
 });
 const ChatOut = z.object({ reply: z.string().min(1).max(6000) });
 
@@ -189,8 +207,7 @@ async function chat(body: unknown) {
     messages: [
       {
         role: "system",
-        content:
-          `You are TripSplit's friendly travel assistant inside a group-trip app. Answer the user's questions about their trip(s) using the TRIP DATA below, and general travel questions from your own knowledge. All amounts in the data are exact and calculated by the app: quote them, never recalculate balances or invent amounts; if asked to do maths on money, point to the numbers given. Be practical and specific; keep it under 250 words. Format the reply in Markdown: **bold** for place names and key facts, "- " bullet lists, "###" small headings when covering several stops, and links as [Place name](url). For a place, link Google Maps as https://www.google.com/maps/search/?api=1&query=Place+Name+City. Reply ONLY JSON: {"reply": string}.\n\nTRIP DATA:\n${i.context}`,
+        content: `You are TripSplit's friendly travel assistant inside a group-trip app. Answer the user's questions about their trip(s) using the TRIP DATA below, and general travel questions from your own knowledge. All amounts in the data are exact and calculated by the app: quote them, never recalculate balances or invent amounts; if asked to do maths on money, point to the numbers given. Be practical and specific; keep it under 250 words. Format the reply in Markdown: **bold** for place names and key facts, "- " bullet lists, "###" small headings when covering several stops, and links as [Place name](url). For a place, link Google Maps as https://www.google.com/maps/search/?api=1&query=Place+Name+City. Reply ONLY JSON: {"reply": string}.\n\nTRIP DATA:\n${i.context}`,
       },
       ...i.messages.map((m) => ({ role: m.role === "assistant" ? ("assistant" as const) : ("user" as const), content: m.content })),
     ],

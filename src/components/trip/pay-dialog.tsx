@@ -66,7 +66,8 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
   const canRecord = iAmPayer || iAmReceiver || ctx.isAdmin;
   const inr = trip.baseCurrency === "INR";
   const amountText = target ? formatMoney(target.amount, ctx.currency) : "";
-  const upiWithAmount = target && to?.upiId && inr ? upiLink({ upiId: to.upiId, name: to.name, amountMinor: target.amount, note: `TripSplit: ${trip.name}` }) : null;
+  const upiWithAmount =
+    target && to?.upiId && inr ? upiLink({ upiId: to.upiId, name: to.name, amountMinor: target.amount, note: `TripSplit: ${trip.name}` }) : null;
   const upiOpen = to?.upiId ? upiLink({ upiId: to.upiId, name: to.name }) : null;
 
   async function submit() {
@@ -108,7 +109,13 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
         <DialogHeader>
           <DialogTitle>{iAmReceiver ? `Record that ${from?.name} paid you` : `Pay ${to?.name ?? ""}`}</DialogTitle>
           <DialogDescription>
-            {iAmReceiver ? "Counts straight away, because you're the one receiving it." : iAmPayer ? `${to?.name} confirms when the money arrives. Until then it shows as waiting.` : canRecord ? "You're an admin, so this is recorded straight away." : `Only ${from?.name}, ${to?.name} or an admin can record this payment.`}
+            {iAmReceiver
+              ? "Counts straight away, because you're the one receiving it."
+              : iAmPayer
+                ? `${to?.name} confirms when the money arrives. Until then it shows as waiting.`
+                : canRecord
+                  ? "You're an admin, so this is recorded straight away."
+                  : `Only ${from?.name}, ${to?.name} or an admin can record this payment.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -133,9 +140,16 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
                 <label htmlFor="paynote" className="block text-sm font-semibold">
                   {iAmReceiver ? "Your note (why you got it)" : "Note (what it's for)"} <span className="font-normal text-muted-foreground">· optional</span>
                 </label>
-                <Input id="paynote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} placeholder={iAmReceiver ? "e.g. Hotel share, received in cash" : "e.g. My share of the hotel and dinner"} />
+                <Input
+                  id="paynote"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  maxLength={NOTE_MAX}
+                  placeholder={iAmReceiver ? "e.g. Hotel share, received in cash" : "e.g. My share of the hotel and dinner"}
+                />
                 <Button className="w-full" disabled={busy} onClick={submit}>
-                  <CheckCircle2 /> {iAmPayer ? `I paid ${amountText}` : iAmReceiver ? `${from.name} paid me ${amountText}` : `Record ${from.name} paid ${amountText}`}
+                  <CheckCircle2 />{" "}
+                  {iAmPayer ? `I paid ${amountText}` : iAmReceiver ? `${from.name} paid me ${amountText}` : `Record ${from.name} paid ${amountText}`}
                 </Button>
               </section>
             )}
@@ -166,7 +180,14 @@ export function AnswerPayment({ s, compact }: { s: Settlement; compact?: boolean
   };
   return (
     <div className={cn("space-y-2", !compact && "rounded-[8px] border-2 border-warning bg-warning/10 p-2.5")}>
-      <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} placeholder="Your note (optional), e.g. Got it, thanks!" aria-label="Your note about this payment" className="h-9" />
+      <Input
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        maxLength={NOTE_MAX}
+        placeholder="Your note (optional), e.g. Got it, thanks!"
+        aria-label="Your note about this payment"
+        className="h-9"
+      />
       <div className="flex gap-2">
         <Button size="sm" disabled={busy} onClick={() => go(true)}>
           <CheckCircle2 /> Received

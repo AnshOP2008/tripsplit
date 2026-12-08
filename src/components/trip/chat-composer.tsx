@@ -17,7 +17,17 @@ import { ComposerExtras } from "./chat-cards";
 
 /* ------------------------------------------------------------------ conversations */
 
-export function Composer({ conv, reply, onCancelReply, onSend }: { conv: Conversation; reply: Message["replyTo"]; onCancelReply: () => void; onSend: (m: NewMessage) => Promise<void> }) {
+export function Composer({
+  conv,
+  reply,
+  onCancelReply,
+  onSend,
+}: {
+  conv: Conversation;
+  reply: Message["replyTo"];
+  onCancelReply: () => void;
+  onSend: (m: NewMessage) => Promise<void>;
+}) {
   const [text, setText] = useState("");
   const [image, setImage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -133,10 +143,26 @@ export function NewSectionDialog({ open, onOpenChange, onCreated }: { open: bool
           </DialogTitle>
           <DialogDescription>A space for one topic, like food spots, tickets or photos. Everyone in the trip can see it.</DialogDescription>
         </DialogHeader>
-        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="e.g. food-spots" aria-label="Section name" onKeyDown={(e) => e.key === "Enter" && name.trim() && submit()} />
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={30}
+          placeholder="e.g. food-spots"
+          aria-label="Section name"
+          onKeyDown={(e) => e.key === "Enter" && name.trim() && submit()}
+        />
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Icon">
           {EMOJIS.map((e) => (
-            <button key={e} role="radio" aria-checked={emoji === e} onClick={() => setEmoji(e)} className={cn("grid size-9 place-items-center rounded-[8px] border-2 text-lg", emoji === e ? "border-ink bg-primary/30" : "border-transparent hover:bg-muted")}>
+            <button
+              key={e}
+              role="radio"
+              aria-checked={emoji === e}
+              onClick={() => setEmoji(e)}
+              className={cn(
+                "grid size-9 place-items-center rounded-[8px] border-2 text-lg",
+                emoji === e ? "border-ink bg-primary/30" : "border-transparent hover:bg-muted",
+              )}
+            >
               {e}
             </button>
           ))}

@@ -62,7 +62,11 @@ test("demo: seeded data, guided tour with skip / jump / end, restart from Guide"
   const before = await dark();
   await page.getByRole("button", { name: "Toggle dark mode" }).first().click();
   expect(await dark()).toBe(!before);
-  await page.getByRole("navigation", { name: "Trip sections" }).first().getByRole("button", { name: /Expenses/ }).click();
+  await page
+    .getByRole("navigation", { name: "Trip sections" })
+    .first()
+    .getByRole("button", { name: /Expenses/ })
+    .click();
   await expect(page).toHaveURL(/tab=expenses/);
   await expect(card).toContainText("Route and map"); // the tour stays where it was and doesn't pull you back
   await page.waitForTimeout(600);
@@ -130,7 +134,14 @@ test("route: suggested times fill every stop; Google Maps links; AI trip chat se
   const sent: { context: string; messages: { role: string; content: string }[] }[] = [];
   await page.route("**/api/ai/chat", async (route) => {
     sent.push(route.request().postDataJSON());
-    await route.fulfill({ json: { data: { reply: `Answer ${sent.length}: visit **Ajmer Sharif** ([map](https://www.google.com/maps/search/?api=1&query=Ajmer+Sharif))\n\n- Ana Sagar Lake` }, source: "mock" } });
+    await route.fulfill({
+      json: {
+        data: {
+          reply: `Answer ${sent.length}: visit **Ajmer Sharif** ([map](https://www.google.com/maps/search/?api=1&query=Ajmer+Sharif))\n\n- Ana Sagar Lake`,
+        },
+        source: "mock",
+      },
+    });
   });
   // A suggested prompt on the Analytics tab opens the AI chat with it typed in, nothing sent yet.
   await page.goto(`${url}?tab=report`);
@@ -169,14 +180,24 @@ test("route: suggested times fill every stop; Google Maps links; AI trip chat se
 test("examples: home lists 4 example trips; a copy is reused, not duplicated; Overview prompts open the AI", async ({ browser }) => {
   const page = await newUser(browser);
   await page.goto("/");
-  await expect(page.getByRole("region", { name: "Example trips" }).getByRole("listitem").filter({ has: page.getByRole("button") })).toHaveCount(4);
+  await expect(
+    page
+      .getByRole("region", { name: "Example trips" })
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("button") }),
+  ).toHaveCount(4);
   await page.getByRole("button", { name: /: Goa Beach Week$/ }).click();
   await page.waitForURL(/\/trip\//);
   const goa = page.url().split("?")[0];
   await expect(page.getByTestId("tour-card")).toHaveCount(0); // the tour only starts on the Rajasthan sample
   await expect(page.getByRole("main")).toContainText("Goa");
   await page.goto(`${goa}?tab=chat`);
-  await expect(page.getByRole("main").getByText(/Goa week is ON/).first()).toBeVisible();
+  await expect(
+    page
+      .getByRole("main")
+      .getByText(/Goa week is ON/)
+      .first(),
+  ).toBeVisible();
   await page.goto(`${goa}?tab=people`);
   await expect(page.getByRole("main")).toContainText("Kabir");
   await expect(page.getByRole("main")).not.toContainText("not on app");

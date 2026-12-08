@@ -77,16 +77,34 @@ describe("allocate: edge cases and invariants", () => {
 
   it("property: scaling all weights by the same factor does not change the result", () => {
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 1e8 }), fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 8 }), fc.integer({ min: 2, max: 9 }), (t, w, k) => {
-        expect(allocate(t, w.map((x) => x * k))).toEqual(allocate(t, w));
-      }),
+      fc.property(
+        fc.integer({ min: 0, max: 1e8 }),
+        fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 8 }),
+        fc.integer({ min: 2, max: 9 }),
+        (t, w, k) => {
+          expect(
+            allocate(
+              t,
+              w.map((x) => x * k),
+            ),
+          ).toEqual(allocate(t, w));
+        },
+      ),
     );
   });
 });
 
 describe("billShares / billParticipants: edge cases", () => {
   it("adds the unclaimed remainder to the payer's own claim", () => {
-    const s = billShares(1000, [{ memberId: "A", amount: 300 }, { memberId: "B", amount: 200 }], "A", "payer");
+    const s = billShares(
+      1000,
+      [
+        { memberId: "A", amount: 300 },
+        { memberId: "B", amount: 200 },
+      ],
+      "A",
+      "payer",
+    );
     expect(Object.fromEntries(s)).toEqual({ A: 800, B: 200 });
   });
 
@@ -95,12 +113,29 @@ describe("billShares / billParticipants: edge cases", () => {
   });
 
   it("merges repeated claims by one person and ignores zero claims", () => {
-    const s = billShares(1000, [{ memberId: "B", amount: 100 }, { memberId: "B", amount: 150 }, { memberId: "C", amount: 0 }], "A", "payer");
+    const s = billShares(
+      1000,
+      [
+        { memberId: "B", amount: 100 },
+        { memberId: "B", amount: 150 },
+        { memberId: "C", amount: 0 },
+      ],
+      "A",
+      "payer",
+    );
     expect(Object.fromEntries(s)).toEqual({ B: 250, A: 750 });
   });
 
   it("'equal' remainder goes to claimants in member-id order, independent of claim order", () => {
-    const s = billShares(1001, [{ memberId: "z", amount: 500 }, { memberId: "b", amount: 500 }], "x", "equal");
+    const s = billShares(
+      1001,
+      [
+        { memberId: "z", amount: 500 },
+        { memberId: "b", amount: 500 },
+      ],
+      "x",
+      "equal",
+    );
     expect(Object.fromEntries(s)).toEqual({ z: 500, b: 501 });
     expect(s.has("x")).toBe(false);
   });
@@ -129,15 +164,31 @@ describe("billShares / billParticipants: edge cases", () => {
   });
 
   it("billParticipants flags only people outside their trip time as explicit", () => {
-    const p = billParticipants(new Map([["A", 600], ["B", 400]]), new Set(["B"]));
-    expect(p).toEqual([{ memberId: "A", value: 600 }, { memberId: "B", value: 400, explicit: true }]);
+    const p = billParticipants(
+      new Map([
+        ["A", 600],
+        ["B", 400],
+      ]),
+      new Set(["B"]),
+    );
+    expect(p).toEqual([
+      { memberId: "A", value: 600 },
+      { memberId: "B", value: 400, explicit: true },
+    ]);
   });
 });
 
 describe("eligibility: boundaries and unknown members", () => {
   const members: MemberInfo[] = [
     { id: "a", name: "A", periods: [{ joinedAt: T0, leftAt: null }] },
-    { id: "r", name: "R", periods: [{ joinedAt: T0, leftAt: T0 + DAY }, { joinedAt: T0 + 3 * DAY, leftAt: null }] },
+    {
+      id: "r",
+      name: "R",
+      periods: [
+        { joinedAt: T0, leftAt: T0 + DAY },
+        { joinedAt: T0 + 3 * DAY, leftAt: null },
+      ],
+    },
   ];
 
   it("a member is active exactly at their join instant", () => {
@@ -216,7 +267,17 @@ describe("analytics: dayKey, buildReport and findDuplicate", () => {
 
   it("an empty trip gives an empty, null-safe report", () => {
     const r = buildReport([], []);
-    expect(r).toMatchObject({ total: 0, expenseCount: 0, byCategory: [], byDay: [], transfers: [], unsimplifiedCount: 0, biggestExpense: null, topCategory: null, priciestDay: null });
+    expect(r).toMatchObject({
+      total: 0,
+      expenseCount: 0,
+      byCategory: [],
+      byDay: [],
+      transfers: [],
+      unsimplifiedCount: 0,
+      biggestExpense: null,
+      topCategory: null,
+      priciestDay: null,
+    });
   });
 
   it("totals in base currency, buckets missing categories as 'other', and the cumulative line ends at the total", () => {
@@ -240,7 +301,10 @@ describe("analytics: dayKey, buildReport and findDuplicate", () => {
   });
 
   it("the first of two equally big expenses is reported as the biggest", () => {
-    const r = buildReport([], [exp({ id: "x", amount: 700, paidBy: "a", participants: eq("a") }), exp({ id: "y", amount: 700, paidBy: "a", participants: eq("a") })]);
+    const r = buildReport(
+      [],
+      [exp({ id: "x", amount: 700, paidBy: "a", participants: eq("a") }), exp({ id: "y", amount: 700, paidBy: "a", participants: eq("a") })],
+    );
     expect(r.biggestExpense?.id).toBe("x");
   });
 

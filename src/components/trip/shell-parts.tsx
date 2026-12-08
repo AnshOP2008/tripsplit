@@ -38,7 +38,9 @@ export function TripSwitcher({ trip }: { trip: Trip }) {
       <DropdownMenuTrigger
         render={
           <button className="flex w-full items-center gap-2 rounded-[10px] border-2 border-ink bg-card p-2.5 text-left shadow-btn">
-            <span className="text-xl" aria-hidden>{trip.coverEmoji ?? "🧳"}</span>
+            <span className="text-xl" aria-hidden>
+              {trip.coverEmoji ?? "🧳"}
+            </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-bold">{trip.name}</span>
               <span className="block truncate text-[11px] text-muted-foreground">
@@ -77,12 +79,38 @@ export function messageInboxItems(ctx: ReturnType<typeof useTripCtx>): InboxItem
   const out: InboxItem[] = [];
   const { sections, dms } = conversations(ctx);
   for (const c of dms)
-    for (const m of messagesIn(ctx, c).filter((x) => x.authorId !== me && !x.deleted).slice(-5))
-      out.push({ id: `m-${m.id}`, at: m.at, kind: "message", title: <><b>{m.authorName}</b> sent you a private message</>, plain: `${m.authorName}: ${snippet(m)}`, note: snippet(m), go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` } });
+    for (const m of messagesIn(ctx, c)
+      .filter((x) => x.authorId !== me && !x.deleted)
+      .slice(-5))
+      out.push({
+        id: `m-${m.id}`,
+        at: m.at,
+        kind: "message",
+        title: (
+          <>
+            <b>{m.authorName}</b> sent you a private message
+          </>
+        ),
+        plain: `${m.authorName}: ${snippet(m)}`,
+        note: snippet(m),
+        go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` },
+      });
   const byId = new Map(ctx.messages.map((m) => [m.id, m]));
   for (const c of sections)
     for (const m of messagesIn(ctx, c))
       if (m.authorId !== me && m.replyTo && byId.get(m.replyTo.id)?.authorId === me && !m.deleted)
-        out.push({ id: `m-${m.id}`, at: m.at, kind: "message", title: <><b>{m.authorName}</b> replied to you in #{c.label}</>, plain: `${m.authorName} replied to you in #${c.label}: ${snippet(m)}`, note: snippet(m), go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` } });
+        out.push({
+          id: `m-${m.id}`,
+          at: m.at,
+          kind: "message",
+          title: (
+            <>
+              <b>{m.authorName}</b> replied to you in #{c.label}
+            </>
+          ),
+          plain: `${m.authorName} replied to you in #${c.label}: ${snippet(m)}`,
+          note: snippet(m),
+          go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` },
+        });
   return out;
 }

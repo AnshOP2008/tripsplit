@@ -74,7 +74,14 @@ describe("late joiner / early leaver eligibility", () => {
     { id: "aman", name: "Aman", periods: [{ joinedAt: day(1), leftAt: null }] },
     { id: "neha", name: "Neha", periods: [{ joinedAt: day(4), leftAt: null }] },
     { id: "karan", name: "Karan", periods: [{ joinedAt: day(1), leftAt: day(5) }] },
-    { id: "riya", name: "Riya", periods: [{ joinedAt: day(1), leftAt: day(2) }, { joinedAt: day(4), leftAt: null }] },
+    {
+      id: "riya",
+      name: "Riya",
+      periods: [
+        { joinedAt: day(1), leftAt: day(2) },
+        { joinedAt: day(4), leftAt: null },
+      ],
+    },
   ];
   it("a Day-4 joiner is not active on Day 2", () => {
     expect(isActiveAt(members[1], day(2))).toBe(false);
@@ -117,13 +124,56 @@ describe("split types", () => {
     expect([...s.values()]).toEqual([33334, 33333, 33333]);
   });
   it("exact amounts must add up to the total", () => {
-    const ok = exp({ id: "x", amount: 1000, paidBy: "a", splitType: "exact", participants: [{ memberId: "a", value: 700 }, { memberId: "b", value: 300 }] });
+    const ok = exp({
+      id: "x",
+      amount: 1000,
+      paidBy: "a",
+      splitType: "exact",
+      participants: [
+        { memberId: "a", value: 700 },
+        { memberId: "b", value: 300 },
+      ],
+    });
     expect(computeShares(ok).get("b")).toBe(300);
-    expect(() => computeShares({ ...ok, participants: [{ memberId: "a", value: 700 }, { memberId: "b", value: 200 }] })).toThrow(/add up/);
+    expect(() =>
+      computeShares({
+        ...ok,
+        participants: [
+          { memberId: "a", value: 700 },
+          { memberId: "b", value: 200 },
+        ],
+      }),
+    ).toThrow(/add up/);
   });
   it("shares and percent splits", () => {
-    expect([...computeShares(exp({ id: "x", amount: 1200, paidBy: "a", splitType: "shares", participants: [{ memberId: "a", value: 2 }, { memberId: "b", value: 1 }] })).values()]).toEqual([800, 400]);
-    expect(() => computeShares(exp({ id: "x", amount: 1200, paidBy: "a", splitType: "percent", participants: [{ memberId: "a", value: 50 }, { memberId: "b", value: 40 }] }))).toThrow(/100%/);
+    expect([
+      ...computeShares(
+        exp({
+          id: "x",
+          amount: 1200,
+          paidBy: "a",
+          splitType: "shares",
+          participants: [
+            { memberId: "a", value: 2 },
+            { memberId: "b", value: 1 },
+          ],
+        }),
+      ).values(),
+    ]).toEqual([800, 400]);
+    expect(() =>
+      computeShares(
+        exp({
+          id: "x",
+          amount: 1200,
+          paidBy: "a",
+          splitType: "percent",
+          participants: [
+            { memberId: "a", value: 50 },
+            { memberId: "b", value: 40 },
+          ],
+        }),
+      ),
+    ).toThrow(/100%/);
   });
   it("result does not depend on the order people were listed in", () => {
     const a = computeShares(exp({ id: "x", amount: 100, paidBy: "a", participants: eq("c", "a", "b") }));
@@ -155,7 +205,10 @@ describe("balances", () => {
     expect(b.get("d")!.net).toBe(0);
   });
   it("as-of time travel only counts earlier expenses", () => {
-    const es = [exp({ id: "1", amount: 100, paidBy: "a", participants: eq("a", "b"), spentAt: day(1) }), exp({ id: "2", amount: 100, paidBy: "b", participants: eq("a", "b"), spentAt: day(3) })];
+    const es = [
+      exp({ id: "1", amount: 100, paidBy: "a", participants: eq("a", "b"), spentAt: day(1) }),
+      exp({ id: "2", amount: 100, paidBy: "b", participants: eq("a", "b"), spentAt: day(3) }),
+    ];
     expect(computeBalances([], es, [], day(2)).get("a")!.net).toBe(50);
     expect(computeBalances([], es).get("a")!.net).toBe(0);
   });
@@ -181,13 +234,22 @@ describe("balances", () => {
     );
   });
   it("explains a balance line by line and ends at the net", () => {
-    const es = [exp({ id: "1", title: "Hotel", amount: 900, paidBy: "a", participants: eq("a", "b", "c") }), exp({ id: "2", title: "Dinner", amount: 300, paidBy: "b", participants: eq("a", "b", "c"), spentAt: day(2) })];
+    const es = [
+      exp({ id: "1", title: "Hotel", amount: 900, paidBy: "a", participants: eq("a", "b", "c") }),
+      exp({ id: "2", title: "Dinner", amount: 300, paidBy: "b", participants: eq("a", "b", "c"), spentAt: day(2) }),
+    ];
     const lines = explainBalance("c", [], es);
     expect(lines.map((l) => l.delta)).toEqual([-300, -100]);
     expect(lines.at(-1)!.running).toBe(computeBalances([], es).get("c")!.net);
   });
   it("who pays next = the person who owes the most", () => {
-    const b = computeBalances([], [exp({ id: "1", amount: 900, paidBy: "a", participants: eq("a", "b", "c") }), exp({ id: "2", amount: 300, paidBy: "b", participants: eq("a", "b", "c") })]);
+    const b = computeBalances(
+      [],
+      [
+        exp({ id: "1", amount: 900, paidBy: "a", participants: eq("a", "b", "c") }),
+        exp({ id: "2", amount: 300, paidBy: "b", participants: eq("a", "b", "c") }),
+      ],
+    );
     expect(whoPaysNext(b)).toBe("c");
   });
 });
@@ -204,7 +266,13 @@ describe("debt simplification", () => {
     expect(simplifyDebts(nets)).toEqual([]);
   });
   it("beats the greedy approach when a zero-sum subgroup exists (3 payments instead of 4)", () => {
-    const nets = new Map([["A", 6], ["B", 4], ["C", -4], ["D", -3], ["E", -3]]);
+    const nets = new Map([
+      ["A", 6],
+      ["B", 4],
+      ["C", -4],
+      ["D", -3],
+      ["E", -3],
+    ]);
     expect(naiveTransferCount(nets)).toBe(4);
     const t = simplifyDebts(nets);
     expect(t).toHaveLength(3);
@@ -237,8 +305,20 @@ describe("debt simplification", () => {
     );
   });
   it("is deterministic regardless of input order", () => {
-    const a = simplifyDebts(new Map([["x", 5], ["y", -2], ["z", -3]]));
-    const b = simplifyDebts(new Map([["z", -3], ["x", 5], ["y", -2]]));
+    const a = simplifyDebts(
+      new Map([
+        ["x", 5],
+        ["y", -2],
+        ["z", -3],
+      ]),
+    );
+    const b = simplifyDebts(
+      new Map([
+        ["z", -3],
+        ["x", 5],
+        ["y", -2],
+      ]),
+    );
     expect(a).toEqual(b);
   });
   it("handles 30 people via the greedy fallback", () => {
@@ -259,7 +339,15 @@ describe("PDF §9 sample scenario: Rajasthan Trip", () => {
   const everyone = ["aman", "riya", "karan", "neha"];
   const expenses: ExpenseInput[] = [
     // The UI pre-fills participants with defaultParticipants(); we pass everyone to prove the rule holds anyway.
-    exp({ id: "hotel", title: "Jaipur hotel", category: "stay", amount: 9000_00, paidBy: "aman", spentAt: day(1, 2), participants: eq("aman", "riya", "karan") }),
+    exp({
+      id: "hotel",
+      title: "Jaipur hotel",
+      category: "stay",
+      amount: 9000_00,
+      paidBy: "aman",
+      spentAt: day(1, 2),
+      participants: eq("aman", "riya", "karan"),
+    }),
     exp({ id: "dinner", title: "Dinner in Jaipur", category: "food", amount: 2400_00, paidBy: "riya", spentAt: day(2, 10), participants: eq(...everyone) }),
     exp({ id: "scooter", title: "Scooter rental", category: "transport", amount: 1200_00, paidBy: "karan", spentAt: day(4, 4), participants: eq(...everyone) }),
   ];
