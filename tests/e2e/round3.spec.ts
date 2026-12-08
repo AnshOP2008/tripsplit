@@ -251,3 +251,31 @@ test("phone: the AI chat fills the screen; menu (top left), history, new chat an
   await group.getByRole("button", { name: "Trip menu" }).click();
   await expect(page.getByRole("navigation", { name: "Trip menu" })).toBeVisible();
 });
+
+test("route: a detour triggers the shortest-order hint; one tap puts the stops back in the shortest order", async ({ browser }) => {
+  const page = await newUser(browser);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo trip" }).click();
+  await page.waitForURL(/\/trip\//);
+  await page.getByTestId("tour-card").getByRole("button", { name: "Skip the tour" }).click();
+  await page.goto(`${page.url().split("?")[0]}?tab=route`);
+  const stops = page.locator('[data-tour="route-stops"]').getByRole("button", { name: /^Edit / });
+  for (const [i, n] of ["Delhi", "Jaipur", "Ajmer", "Pushkar", "Udaipur"].entries()) await expect(stops.nth(i)).toHaveAccessibleName(`Edit ${n}`);
+  // The sample route is already sensible, so no hint.
+  await expect(page.getByTestId("route-order-hint")).toHaveCount(0);
+
+  // Push Jaipur past Pushkar: a ~224 km detour.
+  await page.getByRole("button", { name: "Move Jaipur down" }).click();
+  await expect(stops.nth(2)).toHaveAccessibleName("Edit Jaipur");
+  await page.getByRole("button", { name: "Move Jaipur down" }).click();
+  await expect(stops.nth(3)).toHaveAccessibleName("Edit Jaipur");
+
+  const hint = page.getByTestId("route-order-hint");
+  await expect(hint).toContainText("Delhi → Jaipur → Ajmer → Pushkar → Udaipur saves about");
+  await hint.getByRole("button", { name: "Use this order" }).click();
+  await expect(page.getByText(/Route reordered\. About .* shorter\./)).toBeVisible();
+  await expect(stops.nth(1)).toHaveAccessibleName("Edit Jaipur");
+  await expect(stops.nth(3)).toHaveAccessibleName("Edit Pushkar");
+  await expect(hint).toHaveCount(0);
+  await page.close();
+});

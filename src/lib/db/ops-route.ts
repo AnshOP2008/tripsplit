@@ -1,7 +1,7 @@
 "use client";
 
 import { setDoc, writeBatch } from "firebase/firestore";
-import { generateKeyBetween } from "fractional-indexing";
+import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
 import { type Leg, type Stop, type TravelMode } from "@/lib/domain";
@@ -65,6 +65,24 @@ export async function moveStop(tripId: string, actor: Actor, stops: Stop[], from
   const s = stops[from];
   await versionedUpdate(subDoc(tripId, "stops", s.id), s.version, { position, updatedAt: Date.now(), updatedBy: actor.uid });
   await log(tripId, actor, "stop.move", `moved ${s.name} in the route`);
+}
+
+/**
+ * Puts the whole route in a new order (e.g. the suggested shortest order) in one atomic batch.
+ * Every stop gets a fresh position and version+1, so the rules reject it if anyone changed a stop meanwhile.
+ */
+export async function reorderStops(tripId: string, actor: Actor, stops: Stop[], orderedIds: string[]) {
+  const byId = new Map(stops.map((s) => [s.id, s]));
+  if (orderedIds.length !== stops.length || orderedIds.some((id) => !byId.has(id))) throw new Error("The route changed. Try again.");
+  const positions = generateNKeysBetween(null, null, orderedIds.length);
+  const batch = writeBatch(firestore());
+  const now = Date.now();
+  orderedIds.forEach((id, i) => {
+    const s = byId.get(id)!;
+    batch.update(subDoc(tripId, "stops", id), { position: positions[i], version: s.version + 1, updatedAt: now, updatedBy: actor.uid });
+  });
+  await batch.commit();
+  await log(tripId, actor, "stop.move", "put the route in the shortest order");
 }
 
 export async function deleteStop(tripId: string, actor: Actor, stops: Stop[], legs: Leg[], index: number) {

@@ -2,89 +2,29 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { toast } from "sonner";
-import { ArrowLeft, Lock, Menu, MessageCircle, MoreVertical, Pin, PinOff, Plus, Reply, Trash2, UserRound } from "lucide-react";
+import { ArrowLeft, Lock, Menu, MessageCircle, Pin, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, EmptyState } from "@/components/bits";
-import { BUILTIN_SECTIONS, type Member, type Message } from "@/lib/domain";
-import { deleteMessage, sendMessage, setPinned, type Author, type NewMessage, type Target } from "@/lib/db/chat-ops";
-import { formatDateTime } from "@/lib/time";
+import type { Message } from "@/lib/domain";
+import { sendMessage, type Author, type NewMessage } from "@/lib/db/chat-ops";
 import { cn } from "@/lib/utils";
-import { useTripCtx, type TripCtx } from "./context";
-import { MessageCard } from "./chat-cards";
+import { useTripCtx } from "./context";
 import { Composer, NewSectionDialog } from "./chat-composer";
+import { MessageRow } from "./chat-message";
+import { conversations, markRead, messagesIn, replyRef, scrollToMessage, snippet, useUnread, type Conversation } from "./chat-model";
 
-/* ------------------------------------------------------------------ conversations */
+export { conversations, messagesIn, readMap, snippet, useUnread, type Conversation } from "./chat-model";
 
-export interface Conversation {
-  key: string; // "general" | channel id | "dm:{memberId}"
-  label: string;
-  emoji?: string;
-  hint?: string;
-  dmWith?: Member;
-  target: Target;
-}
+type OpenConversation = (key: string, reply?: Message["replyTo"]) => void;
 
-export function conversations(ctx: TripCtx): { sections: Conversation[]; dms: Conversation[] } {
-  const sections: Conversation[] = [
-    ...BUILTIN_SECTIONS.map((s) => ({ key: s.id, label: s.name, emoji: s.emoji, hint: s.hint, target: { scope: "group", section: s.id } as Target })),
-    ...ctx.channels.map((c) => ({ key: c.id, label: c.name, emoji: c.emoji, target: { scope: "group", section: c.id } as Target })),
-  ];
-  const dms: Conversation[] = ctx.members
-    .filter((m) => m.uid && m.id !== ctx.me?.id)
-    .map((m) => ({ key: `dm:${m.id}`, label: m.name, dmWith: m, target: { scope: "dm", withUid: m.uid! } as Target }));
-  return { sections, dms };
-}
-
-export function messagesIn(ctx: TripCtx, c: Conversation): Message[] {
-  if (c.target.scope === "group") {
-    const section = c.target.section;
-    return ctx.messages.filter((m) => m.scope === "group" && m.section === section);
-  }
-  const other = c.target.withUid;
-  return ctx.messages.filter((m) => m.scope === "dm" && m.dmUids?.includes(other));
-}
-
-/* ------------------------------------------------------------------ read state (per device) */
-
-const readKey = (tripId: string, me: string) => `tripsplit:chatRead:${tripId}:${me}`;
-export function readMap(tripId: string, me: string): Record<string, number> {
-  try {
-    return JSON.parse(localStorage.getItem(readKey(tripId, me)) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-function markRead(tripId: string, me: string, conv: string) {
-  const m = readMap(tripId, me);
-  m[conv] = Date.now();
-  localStorage.setItem(readKey(tripId, me), JSON.stringify(m));
-  window.dispatchEvent(new Event("tripsplit:chatread"));
-}
-
-/** Unread count per conversation (messages from others after I last opened it). */
-export function useUnread(ctx: TripCtx) {
-  const tripId = ctx.trip!.id;
-  const me = ctx.me?.id ?? "";
-  const [read, setRead] = useState<Record<string, number>>({});
-  useEffect(() => {
-    const load = () => setRead(readMap(tripId, me));
-    load();
-    window.addEventListener("tripsplit:chatread", load);
-    return () => window.removeEventListener("tripsplit:chatread", load);
-  }, [tripId, me]);
-  const { sections, dms } = conversations(ctx);
-  const counts = new Map<string, number>();
-  for (const c of [...sections, ...dms]) {
-    const since = read[c.key] ?? 0;
-    counts.set(c.key, messagesIn(ctx, c).filter((m) => m.authorId !== me && m.at > since && !m.deleted).length);
-  }
-  return { counts, read };
-}
+/** Size of the avatar or emoji next to a conversation in the list. */
+const LIST_ICON_SIZE = 26;
+/** Size of the avatar in a conversation's header. */
+const HEADER_AVATAR_SIZE = 32;
 
 /* ------------------------------------------------------------------ the tab */
 
+/** The trip's group chat: the conversation list and the open conversation (full screen on phones). */
 export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
   const ctx = useTripCtx();
   const router = useRouter();
@@ -133,6 +73,8 @@ export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
   );
 }
 
+/* ------------------------------------------------------------------ conversation list */
+
 function ConversationList({
   sections,
   dms,
@@ -148,22 +90,7 @@ function ConversationList({
   onOpen: (k: string) => void;
   onNewSection: () => void;
 }) {
-  const Row = ({ c }: { c: Conversation }) => {
-    const n = counts.get(c.key) ?? 0;
-    return (
-      <li>
-        <button
-          onClick={() => onOpen(c.key)}
-          aria-current={activeKey === c.key ? "true" : undefined}
-          className={cn("flex h-11 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-sm", activeKey === c.key ? "md:bg-sidebar-accent md:font-semibold md:text-sidebar-accent-foreground" : "hover:bg-muted")}
-        >
-          {c.dmWith ? <Avatar name={c.dmWith.name} color={c.dmWith.color} size={26} /> : <span className="grid size-[26px] place-items-center text-base" aria-hidden>{c.emoji}</span>}
-          <span className={cn("min-w-0 flex-1 truncate", n > 0 && "font-bold")}>{c.dmWith ? c.label : `#${c.label}`}</span>
-          {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground tabular" aria-label={`${n} unread`}>{n}</span>}
-        </button>
-      </li>
-    );
-  };
+  const row = (c: Conversation) => <ConversationRow key={c.key} c={c} unread={counts.get(c.key) ?? 0} active={activeKey === c.key} onOpen={onOpen} />;
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
       <div className="flex items-center justify-between px-1 pb-1">
@@ -172,28 +99,35 @@ function ConversationList({
           <Plus />
         </Button>
       </div>
-      <ul className="space-y-0.5">
-        {sections.map((c) => (
-          <Row key={c.key} c={c} />
-        ))}
-      </ul>
+      <ul className="space-y-0.5">{sections.map(row)}</ul>
       <p className="eyebrow mt-4 flex items-center gap-1.5 px-1 pb-1">
         <Lock className="size-3" /> Private chats
       </p>
-      {dms.length === 0 ? (
-        <p className="px-1 text-xs text-muted-foreground">Private chats appear when others join with the app.</p>
-      ) : (
-        <ul className="space-y-0.5">
-          {dms.map((c) => (
-            <Row key={c.key} c={c} />
-          ))}
-        </ul>
-      )}
+      {dms.length === 0 ? <p className="px-1 text-xs text-muted-foreground">Private chats appear when others join with the app.</p> : <ul className="space-y-0.5">{dms.map(row)}</ul>}
     </div>
   );
 }
 
-function ConversationView({ conv, onBack, onOpen, initialReply }: { conv: Conversation; onBack: () => void; onOpen: (k: string, reply?: Message["replyTo"]) => void; initialReply: Message["replyTo"] }) {
+/** One conversation in the list, with its unread badge. */
+function ConversationRow({ c, unread: n, active, onOpen }: { c: Conversation; unread: number; active: boolean; onOpen: (k: string) => void }) {
+  return (
+    <li>
+      <button
+        onClick={() => onOpen(c.key)}
+        aria-current={active ? "true" : undefined}
+        className={cn("flex h-11 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-sm", active ? "md:bg-sidebar-accent md:font-semibold md:text-sidebar-accent-foreground" : "hover:bg-muted")}
+      >
+        {c.dmWith ? <Avatar name={c.dmWith.name} color={c.dmWith.color} size={LIST_ICON_SIZE} /> : <span className="grid size-[26px] place-items-center text-base" aria-hidden>{c.emoji}</span>}
+        <span className={cn("min-w-0 flex-1 truncate", n > 0 && "font-bold")}>{c.dmWith ? c.label : `#${c.label}`}</span>
+        {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground tabular" aria-label={`${n} unread`}>{n}</span>}
+      </button>
+    </li>
+  );
+}
+
+/* ------------------------------------------------------------------ open conversation */
+
+function ConversationView({ conv, onBack, onOpen, initialReply }: { conv: Conversation; onBack: () => void; onOpen: OpenConversation; initialReply: Message["replyTo"] }) {
   const ctx = useTripCtx();
   const trip = ctx.trip!;
   const me = ctx.me!;
@@ -217,21 +151,9 @@ function ConversationView({ conv, onBack, onOpen, initialReply }: { conv: Conver
 
   return (
     <>
-      <header className="flex items-center gap-2 border-b-2 border-ink px-3 py-2.5">
-        <Button size="icon-sm" variant="ghost" className="md:hidden" onClick={onBack} aria-label="Back to chats">
-          <ArrowLeft />
-        </Button>
-        {conv.dmWith ? <Avatar name={conv.dmWith.name} color={conv.dmWith.color} size={32} /> : <span className="text-xl" aria-hidden>{conv.emoji}</span>}
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-heading text-base font-bold">{conv.dmWith ? conv.label : `#${conv.label}`}</h2>
-          <p className="truncate text-[11px] text-muted-foreground">{conv.dmWith ? `Private · only you and ${conv.dmWith.name} can see this` : (conv.hint ?? "Group section · everyone in the trip")}</p>
-        </div>
-      </header>
+      <ConversationHeader conv={conv} onBack={onBack} />
       {pinned && (
-        <button
-          className="flex items-center gap-2 border-b-2 border-ink bg-primary/15 px-3 py-2 text-left text-xs"
-          onClick={() => document.getElementById(`msg-${pinned.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}
-        >
+        <button className="flex items-center gap-2 border-b-2 border-ink bg-primary/15 px-3 py-2 text-left text-xs" onClick={() => scrollToMessage(pinned.id)}>
           <Pin className="size-3.5 shrink-0 text-primary-text" />
           <span className="min-w-0 flex-1 truncate">
             <b>{pinned.authorName}:</b> {snippet(pinned)}
@@ -254,104 +176,18 @@ function ConversationView({ conv, onBack, onOpen, initialReply }: { conv: Conver
   );
 }
 
-export function snippet(m: Message): string {
-  if (m.deleted) return "Message deleted";
-  if (m.kind === "poll") return `📊 ${m.poll?.question ?? "Poll"}`;
-  if (m.kind === "bill") return `🧾 ${m.bill?.title ?? "Bill"}`;
-  if (m.kind === "image") return m.text ? `📷 ${m.text}` : "📷 Photo";
-  return (m.text ?? "").slice(0, 80);
-}
-
-const replyRef = (m: Message, conv: Conversation): Message["replyTo"] => ({ id: m.id, authorName: m.authorName, snippet: snippet(m), scope: conv.target.scope });
-
-function MessageRow({ m, prev, conv, onReply, onOpen }: { m: Message; prev?: Message; conv: Conversation; onReply: () => void; onOpen: (k: string, reply?: Message["replyTo"]) => void }) {
-  const ctx = useTripCtx();
-  const mine = m.authorId === ctx.me?.id;
-  const author = ctx.memberById.get(m.authorId);
-  const grouped = prev && prev.authorId === m.authorId && m.at - prev.at < 5 * 60_000 && !m.replyTo;
-  const canDm = !mine && conv.target.scope === "group" && !!author?.uid;
-  const tz = ctx.trip!.timeZone;
-
+/** Title bar of the open conversation, with Back on phones. */
+function ConversationHeader({ conv, onBack }: { conv: Conversation; onBack: () => void }) {
   return (
-    <li id={`msg-${m.id}`} className={cn("group flex gap-2", mine && "flex-row-reverse")}>
-      <div className="w-8 shrink-0">
-        {!grouped && !mine && (
-          <button onClick={() => canDm && onOpen(`dm:${m.authorId}`)} disabled={!canDm} aria-label={canDm ? `Message ${m.authorName} privately` : m.authorName}>
-            <Avatar name={m.authorName} color={author?.color ?? "var(--cat-other)"} size={32} />
-          </button>
-        )}
+    <header className="flex items-center gap-2 border-b-2 border-ink px-3 py-2.5">
+      <Button size="icon-sm" variant="ghost" className="md:hidden" onClick={onBack} aria-label="Back to chats">
+        <ArrowLeft />
+      </Button>
+      {conv.dmWith ? <Avatar name={conv.dmWith.name} color={conv.dmWith.color} size={HEADER_AVATAR_SIZE} /> : <span className="text-xl" aria-hidden>{conv.emoji}</span>}
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate font-heading text-base font-bold">{conv.dmWith ? conv.label : `#${conv.label}`}</h2>
+        <p className="truncate text-[11px] text-muted-foreground">{conv.dmWith ? `Private · only you and ${conv.dmWith.name} can see this` : (conv.hint ?? "Group section · everyone in the trip")}</p>
       </div>
-      <div className={cn("flex max-w-[85%] min-w-0 flex-col gap-1 sm:max-w-[75%]", mine && "items-end")}>
-        {!grouped && (
-          <p className={cn("flex items-baseline gap-1.5 px-1 text-[11px] text-muted-foreground", mine && "flex-row-reverse")}>
-            {canDm ? (
-              <button className="font-semibold text-foreground hover:underline" onClick={() => onOpen(`dm:${m.authorId}`)} title={`Message ${m.authorName} privately`}>
-                {m.authorName}
-              </button>
-            ) : (
-              <span className="font-semibold text-foreground">{mine ? "You" : m.authorName}</span>
-            )}
-            <time dateTime={new Date(m.at).toISOString()}>{formatDateTime(m.at, tz, { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })}</time>
-            {m.pinned && <Pin className="size-3 text-primary-text" aria-label="Pinned" />}
-          </p>
-        )}
-        <div className={cn("flex items-start gap-1", mine && "flex-row-reverse")}>
-          <div className={cn("min-w-0 rounded-[12px] border-2 border-ink px-3 py-2 text-sm", mine ? "rounded-tr-[4px] bg-primary/20" : "rounded-tl-[4px] bg-muted/50", m.deleted && "border-dashed bg-transparent text-muted-foreground italic")}>
-            {m.replyTo && !m.deleted && (
-              <button
-                className="mb-1.5 block w-full rounded-[6px] border-l-4 border-primary bg-background/60 px-2 py-1 text-left text-xs"
-                onClick={() => document.getElementById(`msg-${m.replyTo!.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}
-              >
-                <span className="font-semibold">{m.replyTo.authorName}</span>
-                {m.replyTo.scope === "group" && conv.target.scope === "dm" && <span className="text-muted-foreground"> · from the group</span>}
-                <span className="block truncate text-muted-foreground">{m.replyTo.snippet}</span>
-              </button>
-            )}
-            {m.deleted ? "This message was deleted" : <MessageCard m={m} />}
-          </div>
-          {!m.deleted && <MessageMenu m={m} mine={mine} canDm={canDm} onReply={onReply} onReplyPrivately={() => onOpen(`dm:${m.authorId}`, replyRef(m, conv))} group={conv.target.scope === "group"} />}
-        </div>
-      </div>
-    </li>
-  );
-}
-
-function MessageMenu({ m, mine, canDm, group, onReply, onReplyPrivately }: { m: Message; mine: boolean; canDm: boolean; group: boolean; onReply: () => void; onReplyPrivately: () => void }) {
-  const ctx = useTripCtx();
-  const tripId = ctx.trip!.id;
-  const run = (p: Promise<unknown>) => p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button size="icon-xs" variant="ghost" className="mt-1 opacity-60 group-hover:opacity-100 focus-visible:opacity-100" aria-label={`Actions for ${m.authorName}'s message`}>
-            <MoreVertical />
-          </Button>
-        }
-      />
-      <DropdownMenuContent align={mine ? "end" : "start"} className="min-w-44">
-        <DropdownMenuItem onClick={onReply}>
-          <Reply /> Reply
-        </DropdownMenuItem>
-        {canDm && (
-          <DropdownMenuItem onClick={onReplyPrivately}>
-            <UserRound /> Reply privately
-          </DropdownMenuItem>
-        )}
-        {group && (mine || ctx.isAdmin) && (
-          <DropdownMenuItem onClick={() => run(setPinned(tripId, m.id, !m.pinned))}>
-            {m.pinned ? <PinOff /> : <Pin />} {m.pinned ? "Unpin" : "Pin to top"}
-          </DropdownMenuItem>
-        )}
-        {(mine || (ctx.isAdmin && group)) && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => run(deleteMessage(tripId, m.id))}>
-              <Trash2 /> Delete
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    </header>
   );
 }

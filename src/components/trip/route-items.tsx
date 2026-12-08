@@ -78,10 +78,10 @@ export function StopCard({ stop, index, count, onEdit, onDelete, onMove }: { sto
                 <Trash2 />
               </Button>
               <span className="ml-auto" />
-              <Button size="icon-xs" variant="ghost" disabled={index === 0} onClick={() => onMove(-1)} aria-label="Move up">
+              <Button size="icon-xs" variant="ghost" disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${stop.name} up`}>
                 <ChevronUp />
               </Button>
-              <Button size="icon-xs" variant="ghost" disabled={index === count - 1} onClick={() => onMove(1)} aria-label="Move down">
+              <Button size="icon-xs" variant="ghost" disabled={index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${stop.name} down`}>
                 <ChevronDown />
               </Button>
             </>

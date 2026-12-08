@@ -19,6 +19,7 @@ import { useTripCtx } from "./context";
 import { StopSheet } from "./stop-sheet";
 import { SuggestTimesDialog } from "./suggest-times-dialog";
 import { LegRow, StopCard } from "./route-items";
+import { RouteOrderHint } from "./route-order-hint";
 
 const RouteMap = dynamic(() => import("./route-map"), { ssr: false, loading: () => <Skeleton className="h-full min-h-56 w-full rounded-none" /> });
 
@@ -115,6 +116,7 @@ export function RoutePlanner() {
           )}
         </div>
         <p className="text-xs text-muted-foreground">Drag the handle (or use the arrows) to reorder. Tap a travel chip to change how you get there. Everyone sees changes instantly.</p>
+        <RouteOrderHint stops={stops} />
 
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
