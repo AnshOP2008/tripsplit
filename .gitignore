@@ -57,3 +57,6 @@ FEATURES_SESSION_PROMPT.md
 /playwright-report/
 PLAN.md
 *-debug.log
+
+# Screenshot captures (PNG) are converted to WebP before committing, to keep the repo small
+docs/screenshots/*.png

@@ -16,8 +16,8 @@
 - **Built for:** GDG IIT Patna × Hack2Skill, PromptWars, problem statement *TripSplit*.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark-overview.png">
-  <img src="docs/screenshots/light-overview.png" alt="Trip overview: who is owed, stats, route, members and live activity">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark-overview.webp">
+  <img src="docs/screenshots/light-overview.webp" alt="Trip overview: who is owed, stats, route, members and live activity">
 </picture>
 
 ---
@@ -361,23 +361,23 @@ Every screen ships in light and dark mode and is built mobile-first (390 px phon
 
 | Light | Dark |
 |---|---|
-| ![Landing, light](docs/screenshots/light-landing.png) | ![Landing, dark](docs/screenshots/dark-landing.png) |
-| ![Guided tour on the demo trip, light](docs/screenshots/light-tour.png) | ![Guided tour on the demo trip, dark](docs/screenshots/dark-tour.png) |
-| ![Overview, light](docs/screenshots/light-overview.png) | ![Overview, dark](docs/screenshots/dark-overview.png) |
-| ![Route planner, light](docs/screenshots/light-route.png) | ![Route planner, dark](docs/screenshots/dark-route.png) |
-| ![Add expense, light](docs/screenshots/light-add-expense.png) | ![Add expense, dark](docs/screenshots/dark-add-expense.png) |
-| ![Expenses, light](docs/screenshots/light-expenses.png) | ![Expenses, dark](docs/screenshots/dark-expenses.png) |
-| ![Balances, light](docs/screenshots/light-balances.png) | ![Balances, dark](docs/screenshots/dark-balances.png) |
-| ![Analytics and settlement, light](docs/screenshots/light-report.png) | ![Analytics and settlement, dark](docs/screenshots/dark-report.png) |
-| ![Settings with invite QR, light](docs/screenshots/light-people.png) | ![Settings with invite QR, dark](docs/screenshots/dark-people.png) |
-| ![Group chat with a poll, light](docs/screenshots/light-chat.png) | ![Group chat with a poll, dark](docs/screenshots/dark-chat.png) |
-| ![Spending insights, light](docs/screenshots/light-insights.png) | ![Spending insights, dark](docs/screenshots/dark-insights.png) |
+| ![Landing, light](docs/screenshots/light-landing.webp) | ![Landing, dark](docs/screenshots/dark-landing.webp) |
+| ![Guided tour on the demo trip, light](docs/screenshots/light-tour.webp) | ![Guided tour on the demo trip, dark](docs/screenshots/dark-tour.webp) |
+| ![Overview, light](docs/screenshots/light-overview.webp) | ![Overview, dark](docs/screenshots/dark-overview.webp) |
+| ![Route planner, light](docs/screenshots/light-route.webp) | ![Route planner, dark](docs/screenshots/dark-route.webp) |
+| ![Add expense, light](docs/screenshots/light-add-expense.webp) | ![Add expense, dark](docs/screenshots/dark-add-expense.webp) |
+| ![Expenses, light](docs/screenshots/light-expenses.webp) | ![Expenses, dark](docs/screenshots/dark-expenses.webp) |
+| ![Balances, light](docs/screenshots/light-balances.webp) | ![Balances, dark](docs/screenshots/dark-balances.webp) |
+| ![Analytics and settlement, light](docs/screenshots/light-report.webp) | ![Analytics and settlement, dark](docs/screenshots/dark-report.webp) |
+| ![Settings with invite QR, light](docs/screenshots/light-people.webp) | ![Settings with invite QR, dark](docs/screenshots/dark-people.webp) |
+| ![Group chat with a poll, light](docs/screenshots/light-chat.webp) | ![Group chat with a poll, dark](docs/screenshots/dark-chat.webp) |
+| ![Spending insights, light](docs/screenshots/light-insights.webp) | ![Spending insights, dark](docs/screenshots/dark-insights.webp) |
 
 ### Mobile
 
 | Overview | Route | Add expense | Expenses | Balances | Chat |
 |---|---|---|---|---|---|
-| ![](docs/screenshots/light-mobile-overview.png) | ![](docs/screenshots/light-mobile-route.png) | ![](docs/screenshots/light-mobile-add-expense.png) | ![](docs/screenshots/light-mobile-expenses.png) | ![](docs/screenshots/light-mobile-balances.png) | ![](docs/screenshots/light-mobile-chat.png) |
-| ![](docs/screenshots/dark-mobile-overview.png) | ![](docs/screenshots/dark-mobile-route.png) | ![](docs/screenshots/dark-mobile-add-expense.png) | ![](docs/screenshots/dark-mobile-expenses.png) | ![](docs/screenshots/dark-mobile-balances.png) | ![](docs/screenshots/dark-mobile-chat.png) |
+| ![](docs/screenshots/light-mobile-overview.webp) | ![](docs/screenshots/light-mobile-route.webp) | ![](docs/screenshots/light-mobile-add-expense.webp) | ![](docs/screenshots/light-mobile-expenses.webp) | ![](docs/screenshots/light-mobile-balances.webp) | ![](docs/screenshots/light-mobile-chat.webp) |
+| ![](docs/screenshots/dark-mobile-overview.webp) | ![](docs/screenshots/dark-mobile-route.webp) | ![](docs/screenshots/dark-mobile-add-expense.webp) | ![](docs/screenshots/dark-mobile-expenses.webp) | ![](docs/screenshots/dark-mobile-balances.webp) | ![](docs/screenshots/dark-mobile-chat.webp) |
 
 Regenerate them with `node scripts/screenshots.mjs` (uses the live site by default, or pass a URL).
