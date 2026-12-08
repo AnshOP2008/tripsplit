@@ -125,7 +125,6 @@ export function PeopleTab() {
                           <Crown /> Admin
                         </Badge>
                       )}
-                      {!m.uid && <Badge variant="outline" className="h-5 text-[10px]">not on app</Badge>}
                       {!active && <Badge variant="warning" className="h-5 text-[10px]">{last.leftAt && last.leftAt <= now ? "left" : "not joined yet"}</Badge>}
                     </p>
                     <p className="text-xs text-muted-foreground">

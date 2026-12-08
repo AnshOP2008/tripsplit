@@ -148,6 +148,8 @@
   }
   html {
     @apply font-sans;
+    /* Keep the scrollbar's space reserved so short and long sections don't shift the page sideways. */
+    scrollbar-gutter: stable;
   }
   body {
     color: var(--foreground);

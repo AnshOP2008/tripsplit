@@ -66,6 +66,21 @@ export function dayLabel(trip: Trip, now: number) {
   return `Day ${d} of ${total}`;
 }
 
+/** True only once `flag` has stayed true for `ms` (hides blips such as sub-second Firestore writes). */
+function useDelayedFlag(flag: boolean, ms: number) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!flag) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset as soon as the flag drops
+      setOn(false);
+      return;
+    }
+    const t = setTimeout(() => setOn(true), ms);
+    return () => clearTimeout(t);
+  }, [flag, ms]);
+  return on;
+}
+
 export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; online: boolean; justCreated: boolean; query?: string }) {
   const ctx = useTripCtx();
   const router = useRouter();
@@ -101,6 +116,7 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
       document.removeEventListener("visibilitychange", beat);
     };
   }, [trip.id, myId, viewing]);
+  const slowSync = useDelayedFlag(ctx.pendingWrites, 1500);
   const now = useNow(30_000);
   const isOnline = (m: Member) => !!m.lastSeenAt && now - m.lastSeenAt < 100_000;
   const others = ctx.members.filter((m) => m.id !== myId && isOnline(m));
@@ -242,10 +258,18 @@ export function TripShell({ tab, online, justCreated, query }: { tab: TabKey; on
           </div>
         </header>
 
-        {(!online || ctx.pendingWrites) && (
+        {!online && (
           <div className="mx-4 mt-3 flex items-center gap-2 rounded-[10px] border-2 border-ink bg-foreground px-3 py-2 text-xs text-background md:mx-7" role="status">
             <CloudOff className="size-4 shrink-0" />
-            {online ? <span><b>Syncing your changes…</b></span> : <span><b>You&apos;re offline.</b> Changes are saved on this device and will sync when you&apos;re back online.</span>}
+            <span><b>You&apos;re offline.</b> Changes are saved on this device and will sync when you&apos;re back online.</span>
+          </div>
+        )}
+        {/* Quick saves (e.g. the presence ping on every section change) finish in well under a second, so the
+            notice only shows for slow syncs, and it floats instead of pushing the page down. */}
+        {online && slowSync && (
+          <div className="pointer-events-none fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-ink bg-foreground px-3 py-1.5 text-xs text-background shadow-card md:bottom-6" role="status">
+            <CloudOff className="size-4 shrink-0" />
+            <b>Syncing your changes…</b>
           </div>
         )}
         {ctx.calcError && <div className="mx-4 mt-3 rounded-[10px] border-2 border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive md:mx-7">Couldn’t calculate balances: {ctx.calcError}</div>}
