@@ -99,7 +99,7 @@ Provider keys stay on the server, calls use `temperature` 0.2 and a small `max_t
 ## 7. Dependency and code security
 
 - `npm audit --omit=dev --audit-level=high` runs in CI ("Dependency audit (production dependencies)") and currently reports 0 vulnerabilities. A patched `@grpc/grpc-js` is pinned through `overrides` in `package.json`.
-- **Dependabot** ([`.github/dependabot.yml`](.github/dependabot.yml)) proposes dependency updates.
+- **Dependabot** ([`.github/dependabot.yml`](.github/dependabot.yml)) watches npm packages and Actions weekly. Its update PRs are capped at 0 so the repository keeps one branch; `npm audit` in CI is the gate.
 - **CodeQL** ([`.github/workflows/codeql.yml`](.github/workflows/codeql.yml)) runs static analysis.
 - **gitleaks** scans for committed secrets (above).
 - CI also runs lint (including the `jsx-a11y` rules), strict type checking, unit tests with coverage thresholds, the rules tests and the end-to-end suite.

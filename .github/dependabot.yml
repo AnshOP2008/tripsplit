@@ -1,11 +1,13 @@
-# Weekly update pull requests for npm packages and GitHub Actions; minor and patch updates grouped.
+# Dependabot watches npm packages and GitHub Actions weekly. Version-update pull requests are
+# capped at 0 because the repository must keep a single branch (each PR adds one); update in
+# bulk instead with `npm outdated` and run the full suite. `npm audit` and CodeQL run in CI.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -13,3 +15,4 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
