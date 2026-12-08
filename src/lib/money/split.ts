@@ -74,7 +74,7 @@ export function computeBaseShares(expense: ExpenseInput, members?: MemberInfo[])
   const ids = [...shares.keys()];
   const converted = allocate(
     baseAmount(expense),
-    ids.map((id) => shares.get(id)!),
+    [...shares.values()], // same order as the keys
   );
   return new Map(ids.map((id, i) => [id, converted[i]]));
 }

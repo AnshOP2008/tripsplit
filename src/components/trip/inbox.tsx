@@ -191,13 +191,13 @@ export function useInboxNotifications(items: InboxItem[], tripName: string, onOp
   });
   useEffect(() => {
     if (!key || ctx.status !== "ready") return;
-    if (last.current === null) last.current = Number(localStorage.getItem(key) ?? 0) || Date.now();
-    const fresh = items.filter((i) => i.at > last.current! && NOTIFY.includes(i.kind) && i.plain).sort((a, b) => a.at - b.at);
+    const since = (last.current ??= Number(localStorage.getItem(key) ?? 0) || Date.now());
+    const fresh = items.flatMap((i) => (i.at > since && NOTIFY.includes(i.kind) && i.plain ? [{ ...i, plain: i.plain }] : [])).sort((a, b) => a.at - b.at);
     if (!fresh.length) return;
     last.current = Math.max(...fresh.map((i) => i.at));
     localStorage.setItem(key, String(last.current));
     for (const i of fresh.slice(-3)) {
-      if (document.visibilityState === "visible") toast(i.plain!, { icon: "🔔", action: { label: "Open", onClick: () => openRef.current() } });
+      if (document.visibilityState === "visible") toast(i.plain, { icon: "🔔", action: { label: "Open", onClick: () => openRef.current() } });
       else if ("Notification" in window && Notification.permission === "granted") {
         try {
           const n = new Notification(`TripSplit · ${tripName}`, { body: i.plain, tag: i.id, icon: "/icons/icon-192.png" });

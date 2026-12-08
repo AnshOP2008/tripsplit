@@ -54,7 +54,7 @@ export function ruleParse(text: string, members: string[], me: string): ParsedEx
   if (category) {
     out.category = category[0];
     // "450 dinner" has no "for …", so the category word becomes the title.
-    out.title ??= capitalise(t.match(category[1])![0]);
+    out.title ??= capitalise(t.match(category[1])?.[0] ?? category[0]);
   }
   if (/\byesterday\b/i.test(t)) out.date = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
   // Confident enough to skip AI only if we got an amount and a title.
@@ -142,7 +142,7 @@ async function toDataUrl(file: File, max = 1280): Promise<string> {
   const c = document.createElement("canvas");
   c.width = Math.round(img.width * scale);
   c.height = Math.round(img.height * scale);
-  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.8);
 }
 

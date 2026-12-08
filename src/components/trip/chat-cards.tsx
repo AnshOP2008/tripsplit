@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar } from "@/components/bits";
-import { type Message } from "@/lib/domain";
+import { isBillMessage, isPollMessage, type Message } from "@/lib/domain";
 import { sendMessage, type NewMessage } from "@/lib/db/chat-ops";
 import { timeAgo } from "@/lib/time";
 import { useTripCtx } from "./context";
@@ -18,8 +18,8 @@ import { BillCard, BillDialog } from "./chat-bill";
 
 /** The body of a chat message: text, photo, poll or bill. */
 export function MessageCard({ m }: { m: Message }) {
-  if (m.kind === "poll" && m.poll) return <PollCard m={m} />;
-  if (m.kind === "bill" && m.bill) return <BillCard m={m} />;
+  if (isPollMessage(m)) return <PollCard m={m} />;
+  if (isBillMessage(m)) return <BillCard m={m} />;
   return (
     <div className="space-y-1.5">
       {m.image && <ChatImage src={m.image} />}

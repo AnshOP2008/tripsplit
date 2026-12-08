@@ -42,7 +42,8 @@ export default function Home() {
 
   // Opens your copy of an example trip, making one the first time (or when you ask to start over).
   async function startDemo(key = DEMO_KEY, fresh = false) {
-    const ex = SHOWCASE.find((x) => x.key === key)!;
+    const ex = SHOWCASE.find((x) => x.key === key);
+    if (!ex) return;
     const mine = !fresh && copyOf(recent, key);
     if (mine) {
       router.push(`/trip/${mine.id}`);

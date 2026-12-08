@@ -16,7 +16,7 @@ export async function compressImage(file: File, maxBytes = 300_000): Promise<str
     const c = document.createElement("canvas");
     c.width = Math.round(img.width * scale);
     c.height = Math.round(img.height * scale);
-    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
     const url = c.toDataURL("image/jpeg", q);
     if (url.length <= maxBytes) return url;
   }

@@ -36,8 +36,8 @@ export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
     setSaving(true);
     try {
       for (const p of changed) {
-        const s = stops.find((x) => x.id === p.id)!;
-        await updateStop(trip.id, ctx.actor, s, { arriveAt: p.arriveAt, departAt: p.departAt });
+        const s = stops.find((x) => x.id === p.id);
+        if (s) await updateStop(trip.id, ctx.actor, s, { arriveAt: p.arriveAt, departAt: p.departAt });
       }
       toast.success(`Updated times for ${changed.length} stop${changed.length === 1 ? "" : "s"}`);
       onClose();
@@ -99,7 +99,7 @@ export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
                   </p>
                   {i < plan.length - 1 && legSecs[i] && (
                     <p className="text-[11px] text-muted-foreground">
-                      then {formatDuration(legSecs[i]!)} to {stops[i + 1].name}
+                      then {formatDuration(legSecs[i] ?? 0)} to {stops[i + 1].name}
                     </p>
                   )}
                 </li>

@@ -116,7 +116,7 @@ export function tzOffsetMs(t: number, timeZone: string): number {
     minute: "2-digit",
     second: "2-digit",
   }).formatToParts(new Date(t));
-  const g = (type: string) => Number(parts.find((p) => p.type === type)!.value);
+  const g = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
   const asUTC = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute"), g("second"));
   return asUTC - Math.floor(t / 1000) * 1000;
 }

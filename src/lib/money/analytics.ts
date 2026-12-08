@@ -6,7 +6,7 @@ import type { ExpenseInput, MemberId, MemberInfo, SettlementInput, Transfer } fr
 /** YYYY-MM-DD of an instant in a given IANA time zone (trip-local calendar day). */
 export function dayKey(t: number, timeZone = "Asia/Kolkata"): string {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(t));
-  const g = (type: string) => parts.find((p) => p.type === type)!.value;
+  const g = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${g("year")}-${g("month")}-${g("day")}`;
 }
 

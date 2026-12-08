@@ -32,7 +32,8 @@ export async function getRate(from: string, to: string, date?: string): Promise<
   if (from === to) return 1;
   const day = date && date < new Date().toISOString().slice(0, 10) ? date : "latest";
   const key = `${from}>${to}@${day}`;
-  if (cache.has(key)) return cache.get(key)!;
+  const cached = cache.get(key);
+  if (cached !== undefined) return cached;
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 5000);

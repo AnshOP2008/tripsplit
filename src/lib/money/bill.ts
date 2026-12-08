@@ -27,11 +27,14 @@ export function billShares(total: number, claims: BillClaim[], payer: MemberId, 
     if (remainder === "payer") shares.set(payer, (shares.get(payer) ?? 0) + left);
     else {
       // Order by member id so every device gets the same result.
-      const ids = [...shares.keys()].sort();
+      const sorted = [...shares].sort(([a], [b]) => (a < b ? -1 : 1));
       allocate(
         left,
-        ids.map(() => 1),
-      ).forEach((x, i) => shares.set(ids[i], shares.get(ids[i])! + x));
+        sorted.map(() => 1),
+      ).forEach((x, i) => {
+        const [id, before] = sorted[i];
+        shares.set(id, before + x);
+      });
     }
   }
   return shares;

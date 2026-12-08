@@ -5,7 +5,7 @@ import L from "leaflet";
 import { useEffect, useMemo, useState } from "react";
 import { MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { MapPinOff, RotateCw } from "lucide-react";
-import type { Leg, Stop, TravelMode } from "@/lib/domain";
+import { pinOf, type LatLng, type Leg, type Stop, type TravelMode } from "@/lib/domain";
 import { MODE_META } from "@/lib/labels";
 import { estimateRoute, formatDistance, formatDuration } from "@/lib/geo";
 import { formatDateTime } from "@/lib/time";
@@ -69,19 +69,21 @@ function mapLines(stops: Stop[], legs: Leg[], timeZone: string | undefined): Map
   for (let i = 0; i < stops.length - 1; i++) {
     const a = stops[i];
     const b = stops[i + 1];
-    if (a.lat == null || b.lat == null) continue;
+    const pa = pinOf(a);
+    const pb = pinOf(b);
+    if (!pa || !pb) continue;
     const leg = legs.find((l) => l.fromId === a.id && l.toId === b.id);
     const mode = leg?.mode ?? "car";
     const meta = MODE_META[mode];
     // Tap a leg to see its timing: travel time and distance, and when you leave and arrive.
     const detail = [
-      legSummary(a, b, leg, mode),
+      legSummary(pa, pb, leg, mode),
       a.departAt ? `Leave ${a.name}: ${when(a.departAt)}` : "",
       b.arriveAt ? `Arrive ${b.name}: ${when(b.arriveAt)}` : "",
     ].filter(Boolean);
     out.push({
       id: `${a.id}-${b.id}`,
-      path: legPath(a, b, leg, mode),
+      path: legPath(pa, pb, leg, mode),
       color: meta.color,
       dash: meta.dash,
       label: `${a.name} → ${b.name}: ${meta.label}`,
@@ -92,9 +94,9 @@ function mapLines(stops: Stop[], legs: Leg[], timeZone: string | undefined): Map
 }
 
 /** The saved road geometry when there is one; an arc for flights; otherwise a straight line. */
-function legPath(a: Stop, b: Stop, leg: Leg | undefined, mode: TravelMode): [number, number][] {
-  const from: [number, number] = [a.lat!, a.lng!];
-  const to: [number, number] = [b.lat!, b.lng!];
+function legPath(a: LatLng, b: LatLng, leg: Leg | undefined, mode: TravelMode): [number, number][] {
+  const from: [number, number] = [a.lat, a.lng];
+  const to: [number, number] = [b.lat, b.lng];
   if (mode === "flight") return arc(from, to);
   try {
     if (leg?.geometry) return JSON.parse(leg.geometry);
@@ -105,16 +107,16 @@ function legPath(a: Stop, b: Stop, leg: Leg | undefined, mode: TravelMode): [num
 }
 
 /** "≈ 2 h 10 min · 120 km": the leg's routed time, or an estimate for its mode when it has none. */
-function legSummary(a: Stop, b: Stop, leg: Leg | undefined, mode: TravelMode): string {
+function legSummary(a: LatLng, b: LatLng, leg: Leg | undefined, mode: TravelMode): string {
   if (leg?.durationS) return `${leg.estimated ? "≈ " : ""}${formatDuration(leg.durationS)} · ${formatDistance(leg.distanceM ?? 0)}`;
-  const e = estimateRoute({ lat: a.lat!, lng: a.lng! }, { lat: b.lat!, lng: b.lng! }, mode);
+  const e = estimateRoute(a, b, mode);
   return `≈ ${formatDuration(e.durationS)} · ${formatDistance(e.distanceM)} (estimate)`;
 }
 
 /** OpenStreetMap route map. Each leg is drawn in its travel mode's colour and dash style. */
 export default function RouteMap({ stops, legs, showLabels = true, timeZone }: { stops: Stop[]; legs: Leg[]; showLabels?: boolean; timeZone?: string }) {
   const located = stops.filter((s) => s.lat != null && s.lng != null);
-  const points = useMemo(() => located.map((s) => [s.lat!, s.lng!] as [number, number]), [located]);
+  const points = useMemo(() => located.flatMap((s) => pinOf(s) ?? []).map((p): [number, number] => [p.lat, p.lng]), [located]);
   const [failures, setFailures] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const lines = useMemo(() => mapLines(stops, legs, timeZone), [stops, legs, timeZone]);

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Lock, Menu, MessageCircle, Pin, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, EmptyState } from "@/components/bits";
-import type { Message } from "@/lib/domain";
+import type { Member, Message } from "@/lib/domain";
 import { sendMessage, type Author, type NewMessage } from "@/lib/db/chat-ops";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
@@ -78,7 +78,9 @@ export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
         />
       </aside>
       <section className={cn("min-h-0 flex-col", active ? "flex" : "hidden md:flex")} aria-label="Conversation">
-        <ConversationView key={desktopActive.key} conv={desktopActive} onBack={() => open(null)} onOpen={open} initialReply={pendingReply} />
+        {ctx.me && (
+          <ConversationView key={desktopActive.key} me={ctx.me} conv={desktopActive} onBack={() => open(null)} onOpen={open} initialReply={pendingReply} />
+        )}
       </section>
       <NewSectionDialog open={newSection} onOpenChange={setNewSection} onCreated={(id) => open(id)} />
     </div>
@@ -160,11 +162,14 @@ function ConversationRow({ c, unread: n, active, onOpen }: { c: Conversation; un
 /* ------------------------------------------------------------------ open conversation */
 
 function ConversationView({
+  me,
   conv,
   onBack,
   onOpen,
   initialReply,
 }: {
+  /** The signed-in member; only members see the chat. */
+  me: Member;
   conv: Conversation;
   onBack: () => void;
   onOpen: OpenConversation;
@@ -172,7 +177,6 @@ function ConversationView({
 }) {
   const ctx = useTripCtx();
   const trip = ctx.trip;
-  const me = ctx.me!;
   const list = messagesIn(ctx, conv);
   const pinned = list.filter((m) => m.pinned && !m.deleted).at(-1);
   const [reply, setReply] = useState<Message["replyTo"]>(initialReply);

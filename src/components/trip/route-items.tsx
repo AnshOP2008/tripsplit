@@ -5,7 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, ChevronUp, Clock, ExternalLink, GripVertical, MapPin, Pencil, Plus, Sparkles, Trash2, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { isTravelMode, TRAVEL_MODES, type Leg, type Stop, type TravelMode } from "@/lib/domain";
+import { isTravelMode, pinOf, TRAVEL_MODES, type Leg, type Stop, type TravelMode } from "@/lib/domain";
 import { MODE_META, tint } from "@/lib/labels";
 import { estimateRoute, formatDistance, formatDuration } from "@/lib/geo";
 import { googleFlights, googleMapsDirections, suggestMode } from "@/lib/route-suggest";
@@ -186,8 +186,9 @@ export function LegRow({ from, to, leg, onMode, onInsert }: { from: Stop; to: St
 /** Directions in Google Maps (free link, no API key) and a hint when another way of travelling is clearly faster. */
 export function LegHelp({ from, to, mode, onMode }: { from: Stop; to: Stop; mode: TravelMode; onMode: (m: TravelMode) => void }) {
   const ctx = useTripCtx();
-  const a = { lat: from.lat!, lng: from.lng! };
-  const b = { lat: to.lat!, lng: to.lng! };
+  const a = pinOf(from);
+  const b = pinOf(to);
+  if (!a || !b) return null;
   const best = suggestMode(a, b);
   const current = estimateRoute(a, b, mode).durationS;
   const faster = best.mode !== mode && best.durationS < current * 0.8;

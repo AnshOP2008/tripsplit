@@ -23,9 +23,9 @@ export function conversations(ctx: TripCtx): { sections: Conversation[]; dms: Co
     ...BUILTIN_SECTIONS.map((s) => ({ key: s.id, label: s.name, emoji: s.emoji, hint: s.hint, target: { scope: "group", section: s.id } as Target })),
     ...ctx.channels.map((c) => ({ key: c.id, label: c.name, emoji: c.emoji, target: { scope: "group", section: c.id } as Target })),
   ];
-  const dms: Conversation[] = ctx.members
-    .filter((m) => m.uid && m.id !== ctx.me?.id)
-    .map((m) => ({ key: `dm:${m.id}`, label: m.name, dmWith: m, target: { scope: "dm", withUid: m.uid! } as Target }));
+  const dms: Conversation[] = ctx.members.flatMap((m): Conversation[] =>
+    m.uid && m.id !== ctx.me?.id ? [{ key: `dm:${m.id}`, label: m.name, dmWith: m, target: { scope: "dm", withUid: m.uid } }] : [],
+  );
   return { sections, dms };
 }
 

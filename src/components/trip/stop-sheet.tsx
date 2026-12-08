@@ -9,15 +9,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, Field, Spinner } from "@/components/bits";
 import { PlaceInput } from "@/components/place-input";
 import { addStop, ConflictError, updateStop } from "@/lib/db/ops";
-import type { Member, Stop } from "@/lib/domain";
+import { pinOf, type Member, type Stop } from "@/lib/domain";
 import type { Place } from "@/lib/geo";
 import { fromLocalInput, toLocalInput } from "@/lib/time";
 import { useTripCtx } from "./context";
 import { Suggestions, Weather } from "./stop-extras";
 
 /** The stop's saved map pin, if it has coordinates. */
-const placeOf = (stop: Stop | null): Place | null =>
-  stop?.lat != null ? { name: stop.name, label: stop.place ?? stop.name, lat: stop.lat, lng: stop.lng! } : null;
+function placeOf(stop: Stop | null): Place | null {
+  const pin = stop && pinOf(stop);
+  return stop && pin ? { name: stop.name, label: stop.place ?? stop.name, ...pin } : null;
+}
 
 interface StopSheetState {
   stop: Stop | null;

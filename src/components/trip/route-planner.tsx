@@ -9,7 +9,7 @@ import { CalendarPlus, ExternalLink, Navigation, Plus, Route as RouteIcon, Wand2
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { type Leg, type Stop, type TravelMode } from "@/lib/domain";
+import { pinOf, type Leg, type Stop, type TravelMode } from "@/lib/domain";
 import { MODE_META } from "@/lib/labels";
 import { ConflictError, deleteStop, moveStop, setLeg } from "@/lib/db/ops";
 import { formatDistance, formatDuration, routeBetween } from "@/lib/geo";
@@ -45,10 +45,11 @@ export function RoutePlanner() {
     }
   }
   function onDragEnd(e: DragEndEvent) {
-    if (!e.over || e.active.id === e.over.id) return;
+    const { active, over } = e;
+    if (!over || active.id === over.id) return;
     move(
-      stops.findIndex((s) => s.id === e.active.id),
-      stops.findIndex((s) => s.id === e.over!.id),
+      stops.findIndex((s) => s.id === active.id),
+      stops.findIndex((s) => s.id === over.id),
     );
   }
   async function remove(i: number) {
@@ -85,7 +86,7 @@ export function RoutePlanner() {
 
   const totalDist = stops.slice(0, -1).reduce((s, a, i) => s + (legFor(a, stops[i + 1])?.distanceM ?? 0), 0);
   const totalTime = stops.slice(0, -1).reduce((s, a, i) => s + (legFor(a, stops[i + 1])?.durationS ?? 0), 0);
-  const located = stops.filter((s) => s.lat != null && s.lng != null).map((s) => ({ lat: s.lat!, lng: s.lng! }));
+  const located = stops.flatMap((s) => pinOf(s) ?? []);
   const usedModes = [...new Set(stops.slice(0, -1).map((a, i) => legFor(a, stops[i + 1])?.mode ?? "car"))];
 
   return (

@@ -1,3 +1,4 @@
+import { pinOf } from "@/lib/domain";
 import { haversine } from "./geo";
 
 /**
@@ -122,8 +123,11 @@ export function shortestOrder(points: OrderPoint[], dist: DistanceFn = haversine
  */
 export function suggestShorterOrder(stops: { id: string; lat?: number | null; lng?: number | null }[], dist: DistanceFn = haversine): OrderSuggestion | null {
   if (stops.length < 4) return null;
-  if (stops.some((s) => s.lat == null || s.lng == null)) return null;
-  const points = stops.map((s) => ({ id: s.id, lat: s.lat!, lng: s.lng! }));
+  const points = stops.flatMap((s) => {
+    const pin = pinOf(s);
+    return pin ? [{ id: s.id, ...pin }] : [];
+  });
+  if (points.length < stops.length) return null;
   const currentM = pathLength(points, dist);
   const best = shortestOrder(points, dist);
   const bestM = pathLength(best, dist);

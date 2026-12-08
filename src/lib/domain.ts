@@ -99,6 +99,17 @@ export interface Leg {
   updatedBy: string;
 }
 
+/** A point on the map. */
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+/** A stop's map pin, or null while it has no coordinates (typed by hand, not picked from search). */
+export function pinOf(s: { lat?: number | null; lng?: number | null }): LatLng | null {
+  return s.lat != null && s.lng != null ? { lat: s.lat, lng: s.lng } : null;
+}
+
 export const CATEGORIES = ["stay", "food", "transport", "activities", "shopping", "other"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
@@ -257,4 +268,16 @@ export interface ChecklistItem {
   assignee?: string | null; // member id
   createdBy: string; // uid
   createdAt: number;
+}
+
+/** A chat message that carries a bill. */
+export type BillMessage = Message & { bill: NonNullable<Message["bill"]> };
+/** A chat message that carries a poll. */
+export type PollMessage = Message & { poll: NonNullable<Message["poll"]> };
+
+export function isBillMessage(m: Message): m is BillMessage {
+  return m.kind === "bill" && m.bill != null;
+}
+export function isPollMessage(m: Message): m is PollMessage {
+  return m.kind === "poll" && m.poll != null;
 }

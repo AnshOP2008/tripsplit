@@ -149,6 +149,7 @@ export function cached<T>(key: string): T | undefined {
   return undefined;
 }
 export function remember(key: string, value: unknown) {
-  if (cache.size > 500) cache.delete(cache.keys().next().value!);
+  const oldest = cache.keys().next().value;
+  if (cache.size > 500 && oldest !== undefined) cache.delete(oldest);
   cache.set(key, { at: Date.now(), value });
 }

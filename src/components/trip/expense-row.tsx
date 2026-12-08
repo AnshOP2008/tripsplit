@@ -16,13 +16,10 @@ const MAX_SHARER_AVATARS = 5;
 function useMyShare(e: Expense) {
   const ctx = useTripCtx();
   if (!ctx.me) return 0;
+  const input = ctx.inputs.find((x) => x.id === e.id);
+  if (!input) return 0;
   try {
-    return (
-      computeBaseShares(
-        ctx.inputs.find((x) => x.id === e.id)!,
-        ctx.infos,
-      ).get(ctx.me.id) ?? 0
-    );
+    return computeBaseShares(input, ctx.infos).get(ctx.me.id) ?? 0;
   } catch {
     return 0;
   }

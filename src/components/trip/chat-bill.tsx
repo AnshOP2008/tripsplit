@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, Field, Money, NativeSelect, Spinner } from "@/components/bits";
-import { CATEGORIES, isCategory, type Category, type Message } from "@/lib/domain";
+import { CATEGORIES, isCategory, type BillMessage, type Category } from "@/lib/domain";
 import { CATEGORY_META, categoryMeta } from "@/lib/labels";
 import type { NewMessage } from "@/lib/db/chat-ops";
 import { compressImage } from "@/lib/image";
@@ -26,9 +26,9 @@ const BILL_NOTE_MAX = 200;
 /* ------------------------------------------------------------------ bills */
 
 /** A bill posted in the chat: who claimed what, progress, and pay-back status once it is an expense. */
-export function BillCard({ m }: { m: Message }) {
+export function BillCard({ m }: { m: BillMessage }) {
   const ctx = useTripCtx();
-  const bill = m.bill!;
+  const bill = m.bill;
   const uid = ctx.actor.uid;
   const meId = ctx.me?.id;
   const payer = ctx.memberById.get(bill.paidBy);

@@ -78,7 +78,7 @@ export const HERO_FRIENDS: [name: string, color: string][] = [
   ["Karan", "#F59E0B"],
   ["Neha", "#10B981"],
 ];
-const friendColor = (name: string) => HERO_FRIENDS.find(([n]) => n === name)![1];
+const friendColor = (name: string) => HERO_FRIENDS.find(([n]) => n === name)?.[1] ?? "var(--primary)";
 
 const HERO_STOPS: [string, TravelMode | null][] = [
   ["Delhi", "train"],

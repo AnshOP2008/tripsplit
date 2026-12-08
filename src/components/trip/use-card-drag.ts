@@ -34,7 +34,9 @@ export function useCardDrag(cardRef: RefObject<HTMLDivElement | null>) {
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    const r = cardRef.current!.getBoundingClientRect();
+    const card = cardRef.current;
+    if (!card) return;
+    const r = card.getBoundingClientRect();
     dragFrom.current = { x: e.clientX, y: e.clientY, left: r.left, top: r.top };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     e.preventDefault();
@@ -52,7 +54,9 @@ export function useCardDrag(cardRef: RefObject<HTMLDivElement | null>) {
     if (!d) return;
     e.preventDefault();
     e.stopPropagation();
-    const r = cardRef.current!.getBoundingClientRect();
+    const card = cardRef.current;
+    if (!card) return;
+    const r = card.getBoundingClientRect();
     setDrag(clamp(r.left + d[0], r.top + d[1]));
   };
 

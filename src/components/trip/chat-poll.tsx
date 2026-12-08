@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, Field } from "@/components/bits";
-import { type Message } from "@/lib/domain";
+import { type PollMessage } from "@/lib/domain";
 import { newOptionId, vote, type NewMessage } from "@/lib/db/chat-ops";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
@@ -16,24 +16,23 @@ const run = (p: Promise<unknown>) => p.catch((e) => toast.error(e instanceof Err
 
 /* ------------------------------------------------------------------ polls */
 
-export function PollCard({ m }: { m: Message }) {
+export function PollCard({ m }: { m: PollMessage }) {
   const ctx = useTripCtx();
   const uid = ctx.actor.uid;
   const votes = m.votes ?? {};
   const total = Object.keys(votes).length;
   const mine = votes[uid];
-  const top = Math.max(0, ...m.poll!.options.map((o) => Object.values(votes).filter((v) => v === o.id).length));
+  const top = Math.max(0, ...m.poll.options.map((o) => Object.values(votes).filter((v) => v === o.id).length));
   return (
     <div className="w-[min(320px,calc(100vw-180px))] space-y-2">
       <p className="flex items-start gap-1.5 font-semibold">
-        <BarChart3 className="mt-0.5 size-4 shrink-0 text-primary-text" /> {m.poll!.question}
+        <BarChart3 className="mt-0.5 size-4 shrink-0 text-primary-text" /> {m.poll.question}
       </p>
-      <ul className="space-y-1.5" aria-label={`Poll: ${m.poll!.question}`}>
-        {m.poll!.options.map((o) => {
+      <ul className="space-y-1.5" aria-label={`Poll: ${m.poll.question}`}>
+        {m.poll.options.map((o) => {
           const voters = Object.entries(votes)
             .filter(([, v]) => v === o.id)
-            .map(([u]) => ctx.memberById.get(u))
-            .filter(Boolean);
+            .flatMap(([u]) => ctx.memberById.get(u) ?? []);
           const pct = total ? Math.round((voters.length / total) * 100) : 0;
           return (
             <li key={o.id}>
@@ -55,7 +54,7 @@ export function PollCard({ m }: { m: Message }) {
                   <span className="min-w-0 flex-1 truncate">{o.text}</span>
                   <span className="flex -space-x-1.5">
                     {voters.slice(0, 3).map((v) => (
-                      <Avatar key={v!.id} name={v!.name} color={v!.color} size={18} />
+                      <Avatar key={v.id} name={v.name} color={v.color} size={18} />
                     ))}
                   </span>
                   <span className="text-xs font-semibold tabular">{voters.length}</span>

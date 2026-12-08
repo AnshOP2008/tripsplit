@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, Money, Spinner } from "@/components/bits";
-import type { Message } from "@/lib/domain";
+import type { BillMessage } from "@/lib/domain";
 import { markBillAdded, setClaim } from "@/lib/db/chat-ops";
 import { addExpense } from "@/lib/db/ops";
 import { billParticipants, billShares, formatMoney, fromMinor, isActiveAt, isPositive, toMinor } from "@/lib/money";
@@ -17,7 +17,7 @@ import { useTripCtx } from "./context";
 /** Longest "what was it?" note a claim can carry. */
 const CLAIM_ITEMS_MAX = 120;
 
-type BillDialogProps = { m: Message; open: boolean; onOpenChange: (o: boolean) => void };
+type BillDialogProps = { m: BillMessage; open: boolean; onOpenChange: (o: boolean) => void };
 
 /** Lets the current user claim (or change / remove) what they had from a bill posted in the chat. */
 export function ClaimDialog({ m, open, onOpenChange }: BillDialogProps) {
@@ -30,7 +30,7 @@ export function ClaimDialog({ m, open, onOpenChange }: BillDialogProps) {
   const claimedByOthers = Object.entries(m.claims ?? {})
     .filter(([id]) => id !== uid)
     .reduce((s, [, c]) => s + c.amount, 0);
-  const tooMuch = minor + claimedByOthers > m.bill!.total;
+  const tooMuch = minor + claimedByOthers > m.bill.total;
   const save = async (remove = false) => {
     try {
       await setClaim(ctx.trip.id, m.id, uid, remove ? null : { amount: minor, items: items.trim().slice(0, CLAIM_ITEMS_MAX), at: Date.now() });
@@ -45,7 +45,7 @@ export function ClaimDialog({ m, open, onOpenChange }: BillDialogProps) {
         <DialogHeader>
           <DialogTitle>What did you have?</DialogTitle>
           <DialogDescription>
-            From “{m.bill!.title}” (<Money minor={m.bill!.total} currency={ctx.currency} />
+            From “{m.bill.title}” (<Money minor={m.bill.total} currency={ctx.currency} />
             ). Others claimed <Money minor={claimedByOthers} currency={ctx.currency} /> so far.
           </DialogDescription>
         </DialogHeader>
@@ -73,7 +73,7 @@ export function ClaimDialog({ m, open, onOpenChange }: BillDialogProps) {
 /** Turns the claims into an exact-split expense. All maths is the tested money engine (billShares). */
 export function AddBillDialog({ m, open, onOpenChange }: BillDialogProps) {
   const ctx = useTripCtx();
-  const bill = m.bill!;
+  const bill = m.bill;
   const [remainder, setRemainder] = useState<"payer" | "equal">("payer");
   const [busy, setBusy] = useState(false);
   const claims = Object.entries(m.claims ?? {}).map(([memberId, c]) => ({ memberId, amount: c.amount }));

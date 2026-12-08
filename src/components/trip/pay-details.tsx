@@ -48,20 +48,21 @@ export function PayeeDetails({
   upiOpen: string | null;
 }) {
   const [showQr, setShowQr] = useState(false);
+  const { upiId, phone } = to;
   return (
     <section className="space-y-2" aria-label={`${to.name}'s payment details`}>
       <p className="eyebrow">Pay to {to.name}</p>
-      {to.upiId ? (
-        <DetailRow icon={Smartphone} label="UPI ID" value={to.upiId} onCopy={() => copy(to.upiId!, "UPI ID")} />
+      {upiId ? (
+        <DetailRow icon={Smartphone} label="UPI ID" value={upiId} onCopy={() => copy(upiId, "UPI ID")} />
       ) : (
         <p className="text-xs text-muted-foreground">{to.name} hasn&apos;t added a UPI ID yet.</p>
       )}
-      {to.phone && (
+      {phone && (
         <DetailRow
           icon={Phone}
           label="Phone"
-          value={to.phone}
-          onCopy={() => copy(to.phone!, "Phone number")}
+          value={phone}
+          onCopy={() => copy(phone, "Phone number")}
           extra={
             <>
               <Button size="icon-sm" variant="ghost" nativeButton={false} render={<a href={`tel:${to.phone}`} />} aria-label={`Call ${to.name}`}>
@@ -71,7 +72,7 @@ export function PayeeDetails({
                 size="icon-sm"
                 variant="ghost"
                 nativeButton={false}
-                render={<a href={whatsappLink(to.phone, `Hi ${to.name}, paying you ${amountText} for ${tripName}.`)} target="_blank" rel="noreferrer" />}
+                render={<a href={whatsappLink(phone, `Hi ${to.name}, paying you ${amountText} for ${tripName}.`)} target="_blank" rel="noreferrer" />}
                 aria-label={`WhatsApp ${to.name}`}
               >
                 <MessageCircle />

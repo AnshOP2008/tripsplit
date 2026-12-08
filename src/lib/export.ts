@@ -42,10 +42,8 @@ export function downloadCsv(ctx: TripCtx) {
     .slice()
     .sort((a, b) => a.spentAt - b.spentAt)
     .map((e) => {
-      const shares = computeBaseShares(
-        ctx.inputs.find((x) => x.id === e.id)!,
-        ctx.infos,
-      );
+      const input = ctx.inputs.find((x) => x.id === e.id);
+      const shares = input ? computeBaseShares(input, ctx.infos) : new Map<string, number>();
       return [
         formatDateTime(e.spentAt, t.timeZone, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
         e.title,

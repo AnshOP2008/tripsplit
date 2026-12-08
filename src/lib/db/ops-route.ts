@@ -80,7 +80,8 @@ export async function reorderStops(tripId: string, actor: Actor, stops: Stop[], 
   const batch = writeBatch(firestore());
   const now = Date.now();
   orderedIds.forEach((id, i) => {
-    const s = byId.get(id)!;
+    const s = byId.get(id);
+    if (!s) return;
     batch.update(subDoc(tripId, "stops", id), { position: positions[i], version: s.version + 1, updatedAt: now, updatedBy: actor.uid });
   });
   await batch.commit();

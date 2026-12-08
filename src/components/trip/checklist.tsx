@@ -27,7 +27,7 @@ export function Checklist() {
   const items = ctx.checklist.filter((i) => i.kind === kind);
   const done = items.filter((i) => i.done).length;
   const run = (p: Promise<unknown>) => p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
-  const K = KINDS.find((k) => k.v === kind)!;
+  const K = KINDS.find((k) => k.v === kind) ?? KINDS[0];
 
   const add = async () => {
     if (!text.trim()) return;
