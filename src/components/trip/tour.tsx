@@ -205,6 +205,7 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
       ) : (
         <div className="pointer-events-none fixed inset-0 z-40 bg-black/30" aria-hidden />
       )}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the tour dialog handles Escape and arrow keys */}
       <div
         ref={cardRef}
         tabIndex={-1}

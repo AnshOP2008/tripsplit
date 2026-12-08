@@ -67,7 +67,7 @@ export function Composer({ conv, reply, onCancelReply, onSend }: { conv: Convers
       {image && (
         <div className="relative w-fit">
           {/* eslint-disable-next-line @next/next/no-img-element -- data URL preview */}
-          <img src={image} alt="Photo to send" className="max-h-32 rounded-[8px] border-2 border-ink" />
+          <img src={image} alt="Attachment preview, not sent yet" className="max-h-32 rounded-[8px] border-2 border-ink" />
           <Button size="icon-xs" variant="outline" className="absolute -top-2 -right-2" onClick={() => setImage(null)} aria-label="Remove photo">
             <X />
           </Button>

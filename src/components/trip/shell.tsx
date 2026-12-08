@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, CircleHelp, CloudOff, Home, LayoutGrid, Menu, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Settings, Share2, TrendingUp } from "lucide-react";
+import { BarChart3, CircleHelp, CloudOff, Home, LayoutGrid, Menu, MessageCircle, Plus, Receipt, Route as RouteIcon, Scale, Search, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, Logo, ThemeToggle } from "@/components/bits";
 import { cn } from "@/lib/utils";
-import type { Member, Trip } from "@/lib/domain";
-import { tripDayNumber } from "@/lib/time";
+import type { Member } from "@/lib/domain";
 import { useTripCtx } from "./context";
 import { Overview } from "./overview";
 import { RoutePlanner } from "./route-planner";
@@ -28,69 +27,27 @@ import { useSession } from "@/lib/session";
 import { TRAVEL_PROMPTS, TravelInsights } from "@/components/travel-insights";
 import { AiTab } from "./ai-tab";
 import { AiIcon } from "@/components/ai-icon";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AvatarStack, TripSwitcher, messageInboxItems } from "./shell-parts";
+import { MobileMenu, NAV, NAV_BY_KEY, NavCountBadge, TabBtn, presenceText, useDelayedFlag, type TabKey } from "./shell-nav";
 
-type IconType = React.ComponentType<{ className?: string }>;
+export type { TabKey } from "./shell-nav";
 
-export type TabKey = "overview" | "route" | "expenses" | "balances" | "chat" | "ai" | "report" | "travels" | "people";
+/** A member counts as online if they were seen within this long. */
+const ONLINE_WINDOW_MS = 100_000;
+/** Presence heartbeat interval while the tab is visible. */
+const PRESENCE_BEAT_MS = 45_000;
+/** The "Syncing your changes…" notice only shows after writes stay pending this long. */
+const SLOW_SYNC_MS = 1500;
+/** How often presence ("online now") is re-evaluated. */
+const PRESENCE_TICK_MS = 30_000;
+/** Most people listed under "Online now" in the sidebar. */
+const ONLINE_LIST_LIMIT = 5;
+/** The sample trip the guided tour is written for. */
+const TOUR_DEMO_TRIP_NAME = "Rajasthan Trip";
+/** Elements where typing "n" must not open the expense sheet. */
+const TYPING_TAGS = ["INPUT", "TEXTAREA", "SELECT"];
 
-/** Desktop sidebar order (design 10.1 shell). */
-const NAV: { key: TabKey; label: string; title: string; icon: IconType }[] = [
-  { key: "overview", label: "Overview", title: "Overview", icon: Home },
-  { key: "route", label: "Route & map", title: "Route planner", icon: RouteIcon },
-  { key: "expenses", label: "Expenses", title: "Expenses", icon: Receipt },
-  { key: "balances", label: "Balances", title: "Balances", icon: Scale },
-  { key: "chat", label: "Chat", title: "Group chat", icon: MessageCircle },
-  { key: "ai", label: "AI chat", title: "AI chat", icon: AiIcon },
-  { key: "report", label: "Analytics", title: "Trip summary", icon: BarChart3 },
-  { key: "travels", label: "My travels", title: "Your travel insights", icon: TrendingUp },
-  { key: "people", label: "People & settings", title: "Trip settings", icon: Settings },
-];
-const NAV_BY_KEY = Object.fromEntries(NAV.map((n) => [n.key, n])) as Record<TabKey, (typeof NAV)[number]>;
-
-/** What a member is doing, for presence ("Riya is viewing Expenses"). */
-const DOING: Record<string, string> = {
-  overview: "viewing the overview",
-  route: "editing the route",
-  expenses: "viewing Expenses",
-  balances: "viewing Balances",
-  report: "viewing Analytics",
-  people: "viewing Settings",
-  chat: "in the chat",
-  ai: "asking the AI",
-  travels: "viewing their travel insights",
-  adding: "adding an expense",
-};
-
-export function presenceText(m: Member) {
-  return DOING[m.viewing ?? ""] ?? "online";
-}
-
-/** "Day 4 of 6", or a before/after hint. */
-export function dayLabel(trip: Trip, now: number) {
-  const total = Math.max(1, Math.round((Date.parse(trip.endDate) - Date.parse(trip.startDate)) / 86_400_000) + 1);
-  const d = tripDayNumber(now, trip.startDate, trip.timeZone);
-  if (d < 1) return `Starts in ${1 - d} day${1 - d === 1 ? "" : "s"}`;
-  if (d > total) return `${total} days · ended`;
-  return `Day ${d} of ${total}`;
-}
-
-/** True only once `flag` has stayed true for `ms` (hides blips such as sub-second Firestore writes). */
-function useDelayedFlag(flag: boolean, ms: number) {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    if (!flag) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset as soon as the flag drops
-      setOn(false);
-      return;
-    }
-    const t = setTimeout(() => setOn(true), ms);
-    return () => clearTimeout(t);
-  }, [flag, ms]);
-  return on;
-}
-
+/** The trip page frame: sidebar, top bars, mobile tab bar and menu, presence, shortcuts, and the active tab. */
 export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: TabKey; online: boolean; justCreated: boolean; query?: string; ask?: string; run?: boolean }) {
   const ctx = useTripCtx();
   const router = useRouter();
@@ -112,7 +69,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
   useEffect(() => {
     // The tour describes the Rajasthan sample; the other examples can still open it from "Guide".
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only available after mount
-    if (trip.isDemo && trip.name === "Rajasthan Trip" && !justCreated && !tourDone(trip.id)) setTouring(true);
+    if (trip.isDemo && trip.name === TOUR_DEMO_TRIP_NAME && !justCreated && !tourDone(trip.id)) setTouring(true);
   }, [trip.id, trip.isDemo, trip.name, justCreated]);
   const unread = useUnread(ctx);
   const chatUnread = [...unread.counts.values()].reduce((a, b) => a + b, 0);
@@ -126,29 +83,30 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
     if (!myId) return;
     const beat = () => document.visibilityState === "visible" && touchPresence(trip.id, myId, viewing);
     beat();
-    const t = setInterval(beat, 45_000);
+    const t = setInterval(beat, PRESENCE_BEAT_MS);
     document.addEventListener("visibilitychange", beat);
     return () => {
       clearInterval(t);
       document.removeEventListener("visibilitychange", beat);
     };
   }, [trip.id, myId, viewing]);
-  const slowSync = useDelayedFlag(ctx.pendingWrites, 1500);
-  const now = useNow(30_000);
-  const isOnline = (m: Member) => !!m.lastSeenAt && now - m.lastSeenAt < 100_000;
+  const slowSync = useDelayedFlag(ctx.pendingWrites, SLOW_SYNC_MS);
+  const now = useNow(PRESENCE_TICK_MS);
+  const isOnline = (m: Member) => !!m.lastSeenAt && now - m.lastSeenAt < ONLINE_WINDOW_MS;
   const others = ctx.members.filter((m) => m.id !== myId && isOnline(m));
 
   // Keyboard shortcut: "n" adds an expense.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (e.key === "n" && !e.metaKey && !e.ctrlKey && !["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) && !t.isContentEditable && !ctx.closed) setAdding(true);
+      if (e.key === "n" && !e.metaKey && !e.ctrlKey && !TYPING_TAGS.includes(t.tagName) && !t.isContentEditable && !ctx.closed) setAdding(true);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [ctx.closed]);
 
   const pending = ctx.isAdmin ? ctx.joinRequests.length : 0;
+  const badgeFor = (k: TabKey) => (k === "people" ? pending : k === "chat" ? chatUnread : 0);
   const title = tab === "overview" ? trip.name : NAV_BY_KEY[tab]?.title ?? trip.name;
   const runSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,8 +131,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
               )}
             >
               <t.icon className="size-[18px]" /> {t.label}
-              {t.key === "people" && pending > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{pending}</Badge>}
-              {t.key === "chat" && chatUnread > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{chatUnread}</Badge>}
+              <NavCountBadge count={badgeFor(t.key)} />
             </button>
           ))}
         </nav>
@@ -184,7 +141,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
             <p className="text-xs text-muted-foreground">Only you right now.</p>
           ) : (
             <ul className="space-y-2">
-              {others.slice(0, 5).map((m) => (
+              {others.slice(0, ONLINE_LIST_LIMIT).map((m) => (
                 <li key={m.id} className="flex items-center gap-2 text-xs">
                   <Avatar name={m.name} color={m.color} size={24} online />
                   <span className="min-w-0 truncate">
@@ -316,53 +273,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
 
       <ExpenseSheet open={adding} onOpenChange={setAdding} />
       <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="w-72 gap-0 p-0 duration-300 ease-[cubic-bezier(.2,.9,.25,1)] data-[side=left]:data-starting-style:-translate-x-full data-[side=left]:data-ending-style:-translate-x-full data-starting-style:opacity-100 data-ending-style:opacity-100 motion-reduce:duration-0">
-          <SheetHeader className="border-b-2 border-ink">
-            <SheetTitle className="flex items-center gap-2 font-heading text-lg font-bold">
-              <span aria-hidden>{trip.coverEmoji ?? "🧳"}</span> <span className="truncate">{trip.name}</span>
-            </SheetTitle>
-            <SheetDescription>Go to another part of the trip.</SheetDescription>
-          </SheetHeader>
-          <nav className="flex flex-col gap-1 overflow-y-auto p-3" aria-label="Trip menu">
-            {NAV.map((t, i) => (
-              <button
-                key={t.key}
-                onClick={() => {
-                  setMenuOpen(false);
-                  go(t.key);
-                }}
-                aria-current={tab === t.key ? "page" : undefined}
-                // Items glide in one after another as the panel opens.
-                style={{ animationDelay: `${60 + i * 30}ms` }}
-                className={cn(
-                  "flex h-11 items-center gap-2.5 rounded-[8px] border-2 px-2.5 text-sm transition-colors animate-in fill-mode-both fade-in-0 slide-in-from-left-6 duration-300 motion-reduce:animate-none",
-                  tab === t.key ? "border-ink bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                <t.icon className="size-[18px]" /> {t.label}
-                {t.key === "chat" && chatUnread > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{chatUnread}</Badge>}
-                {t.key === "people" && pending > 0 && <Badge variant="accent" className="ml-auto h-5 px-1.5 text-[10px]">{pending}</Badge>}
-              </button>
-            ))}
-            <button
-              onClick={() => {
-                setMenuOpen(false);
-                setTouring(true);
-              }}
-              className="flex h-11 items-center gap-2.5 rounded-[8px] border-2 border-transparent px-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <CircleHelp className="size-[18px]" /> Guided tour
-            </button>
-            <div className="mt-2 flex items-center gap-2 border-t-2 border-border pt-3">
-              <ThemeToggle />
-              <Button variant="outline" className="flex-1" nativeButton={false} render={<Link href="/" />}>
-                <LayoutGrid /> All trips
-              </Button>
-            </div>
-          </nav>
-        </SheetContent>
-      </Sheet>
+      <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} trip={trip} tab={tab} go={go} badgeFor={badgeFor} onTour={() => setTouring(true)} />
       <InboxSheet
         open={inboxOpen}
         onOpenChange={(o) => {
@@ -373,19 +284,5 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
         inbox={inbox}
       />
     </div>
-  );
-}
-
-function TabBtn({ k, label, icon: Icon, tab, go, badge }: { k: TabKey; label: string; icon: IconType; tab: TabKey; go: (k: TabKey) => void; badge?: number }) {
-  const active = tab === k;
-  return (
-    <button onClick={() => go(k)} aria-current={active ? "page" : undefined} className="flex h-full min-w-0 flex-col items-center justify-center gap-1 text-[10px] font-semibold">
-      <span className={cn("relative grid h-7 w-10 place-items-center rounded-full transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
-        <Icon className="size-[18px]" />
-        {!!badge && <span className="absolute -top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[9px] font-bold text-accent-foreground tabular" aria-hidden="true">{badge > 9 ? "9+" : badge}</span>}
-      </span>
-      <span className={active ? "text-foreground" : "text-muted-foreground"}>{label}</span>
-      {!!badge && <span className="sr-only">, {badge} unread</span>}
-    </button>
   );
 }

@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Bar, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarChart3, Copy, Download, Flag, Link2, Lock, Printer, Sparkles, Trophy } from "lucide-react";
+import { BarChart3, Copy, Download, Flag, Lock, Printer, Sparkles, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,12 +12,29 @@ import { CATEGORY_META } from "@/lib/labels";
 import type { Category } from "@/lib/domain";
 import { closeTrip } from "@/lib/db/ops";
 import { downloadCsv, settlementText } from "@/lib/export";
-import { publishReport, unpublishReport } from "@/lib/db/public-report";
 import { useTripCtx } from "./context";
 import { PromptChips } from "@/components/travel-insights";
 import { AiIcon } from "@/components/ai-icon";
 import { SettlePlan } from "./settle-plan";
+import { CategoryCard, DayChartCard, PaidVsConsumedCard } from "./report-charts";
+import { PublicLink } from "./report-public-link";
 
+const DAY_MS = 86_400_000;
+/** Someone who joined this long after the trip started counts as a late joiner in the recap. */
+const LATE_JOIN_AFTER_MS = DAY_MS * 1.5;
+const FALLBACK_MEMBER_COLOR = "#888";
+const FALLBACK_CATEGORY_COLOR = "#94a3b8";
+const REPORT_AI_PROMPTS = ["Who should pay whom, and why?", "What did we spend most on, and are we on budget?", "Where could we have saved money?", "Summarise this trip in a few lines"];
+
+/** 1-based trip day number of an ISO date, counted from the trip's start date. */
+function dayNum(day: string, start: string) {
+  return Math.round((Date.parse(day) - Date.parse(start)) / DAY_MS) + 1;
+}
+
+/** "s" unless there is exactly one. */
+const plural = (n: number) => (n === 1 ? "" : "s");
+
+/** Analytics tab: totals, charts, recap and the final settlement, with close / share / export actions. */
 export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
   const ctx = useTripCtx();
   const trip = ctx.trip!;
@@ -32,7 +48,6 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
   }, [ctx.infos, ctx.inputs, ctx.settleInputs, trip.timeZone]);
   const name = (id: string) => ctx.memberById.get(id)?.name ?? "?";
   const cur = ctx.currency;
-  const fmt = (v: number) => formatMoney(Math.round(v), cur, { compact: v >= 100000 * 100 });
 
   const aiCard = (
     <Card className="gap-3 p-4 print:hidden" data-tour="trip-ai-chat">
@@ -40,7 +55,7 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
         <AiIcon className="size-5" /> Ask AI about this trip
       </h2>
       <p className="text-xs text-muted-foreground">Pick a question to open it in the AI chat, which knows this trip&apos;s route, people, expenses and balances.</p>
-      <PromptChips prompts={["Who should pay whom, and why?", "What did we spend most on, and are we on budget?", "Where could we have saved money?", "Summarise this trip in a few lines"]} onPick={askAi} />
+      <PromptChips prompts={REPORT_AI_PROMPTS} onPick={askAi} />
     </Card>
   );
 
@@ -52,8 +67,8 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
       </div>
     );
 
-  const people = report.perPerson.map((p) => ({ ...p, name: name(p.memberId), color: ctx.memberById.get(p.memberId)?.color ?? "#888" }));
-  const catData = report.byCategory.map((c) => ({ ...c, label: CATEGORY_META[c.category as Category]?.label ?? c.category, color: CATEGORY_META[c.category as Category]?.color ?? "#94a3b8" }));
+  const people = report.perPerson.map((p) => ({ ...p, name: name(p.memberId), color: ctx.memberById.get(p.memberId)?.color ?? FALLBACK_MEMBER_COLOR }));
+  const catData = report.byCategory.map((c) => ({ ...c, label: CATEGORY_META[c.category as Category]?.label ?? c.category, color: CATEGORY_META[c.category as Category]?.color ?? FALLBACK_CATEGORY_COLOR }));
   const dayData = report.byDay.map((d, i) => ({ ...d, label: `Day ${dayNum(d.day, trip.startDate)}`, short: `D${dayNum(d.day, trip.startDate)}`, idx: i }));
   const topSpender = [...people].sort((a, b) => b.paid - a.paid)[0];
   const days = Math.max(1, dayNum(trip.endDate, trip.startDate));
@@ -70,17 +85,27 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
     }
   };
 
-  const avg = Math.round(report.total / Math.max(1, people.length));
-  const maxPC = Math.max(1, ...people.map((p) => Math.max(p.paid, p.consumed)));
-  const late = ctx.members.filter((m) => (m.periods[0]?.joinedAt ?? 0) >= Date.parse(trip.startDate) + 86_400_000 * 1.5);
+  const avgPerPerson = Math.round(report.total / Math.max(1, people.length));
+  const lateJoiners = ctx.members.filter((m) => (m.periods[0]?.joinedAt ?? 0) >= Date.parse(trip.startDate) + LATE_JOIN_AFTER_MS);
+  const paymentCount = report.transfers.length;
+  const unsimplifiedCount = Math.max(report.unsimplifiedCount, paymentCount);
   // Recap sentence: every number comes from the money engine, not from a language model.
   const recap = [
     report.priciestDay && `Day ${dayNum(report.priciestDay, trip.startDate)} was the priciest${report.biggestExpense ? ` (${report.biggestExpense.title}, ${formatMoney(report.biggestExpense.amount, cur)})` : ""}.`,
     topSpender && `${topSpender.name} paid the most: ${formatMoney(topSpender.paid, cur)}.`,
-    late.length > 0 && `${late.map((m) => m.name).join(" and ")} joined later and only paid for what they were there for.`,
-    `Settling takes ${report.transfers.length} payment${report.transfers.length === 1 ? "" : "s"} instead of ${Math.max(report.unsimplifiedCount, report.transfers.length)}.`,
+    lateJoiners.length > 0 && `${lateJoiners.map((m) => m.name).join(" and ")} joined later and only paid for what they were there for.`,
+    `Settling takes ${paymentCount} payment${plural(paymentCount)} instead of ${unsimplifiedCount}.`,
   ].filter(Boolean).join(" ");
-  const tooltip = { contentStyle: { borderRadius: 8, fontSize: 12, border: "2px solid var(--ink)", background: "var(--card)", color: "var(--card-foreground)" }, cursor: { fill: "var(--muted)" } };
+
+  const closeAndSettle = async () => {
+    try {
+      await closeTrip(trip, ctx.actor);
+      toast.success("Trip closed. Here's the final settlement.");
+      setConfirm(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   return (
     <div className="space-y-4 print:space-y-2">
@@ -104,7 +129,7 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
           <section className="rounded-[10px] border-2 border-ink bg-primary p-4 text-primary-foreground shadow-card md:p-5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[12px] font-semibold tracking-[0.04em] uppercase">
-                {ctx.closed ? "Trip closed" : "So far"} · {days} day{days === 1 ? "" : "s"}
+                {ctx.closed ? "Trip closed" : "So far"} · {days} day{plural(days)}
               </p>
               {ctx.closed && (
                 <span className="inline-flex h-6 items-center gap-1 rounded-full border-[1.5px] border-[#0B0B0B] bg-[#FFFFFF]/50 px-2 text-[11px] font-semibold">
@@ -116,7 +141,7 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
               <Money minor={report.total} currency={cur} />
             </p>
             <p className="mt-2 text-[13px]">
-              Total trip cost · <b><Money minor={avg} currency={cur} /></b> avg per person · <Money minor={Math.round(report.total / days)} currency={cur} /> per day
+              Total trip cost · <b><Money minor={avgPerPerson} currency={cur} /></b> avg per person · <Money minor={Math.round(report.total / days)} currency={cur} /> per day
             </p>
           </section>
           {ctx.closed && (
@@ -144,95 +169,13 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
 
         {/* column 2: categories + days */}
         <div className="space-y-4">
-          <Card className="gap-2">
-            <h2 className="px-(--card-spacing) font-heading text-base font-bold">By category</h2>
-            <div className="flex items-center gap-4 px-(--card-spacing)">
-              <div className="relative size-36 shrink-0">
-                <ResponsiveContainer>
-                  <PieChart>
-                    <Pie data={catData} dataKey="amount" nameKey="label" innerRadius="60%" outerRadius="100%" stroke="var(--card)" strokeWidth={2}>
-                      {catData.map((c) => (
-                        <Cell key={c.category} fill={c.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v) => formatMoney(Number(v), cur)} {...tooltip} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-                  <div>
-                    <p className="text-[9px] font-semibold text-muted-foreground uppercase">Total</p>
-                    <p className="text-sm font-bold tabular"><Money minor={report.total} currency={cur} /></p>
-                  </div>
-                </div>
-              </div>
-              <ul className="min-w-0 flex-1 space-y-2">
-                {catData.map((c) => {
-                  const M = CATEGORY_META[c.category as Category] ?? CATEGORY_META.other;
-                  return (
-                    <li key={c.category} className="flex items-center gap-2 text-sm">
-                      <M.icon className="size-4 shrink-0" style={{ color: M.color }} />
-                      <span className="min-w-0 flex-1 truncate">{c.label}</span>
-                      <span className="text-right">
-                        <Money minor={c.amount} currency={cur} className="block font-bold" />
-                        <span className="text-[11px] text-muted-foreground">{Math.round((c.amount / report.total) * 100)}%</span>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </Card>
-
-          <Card className="gap-2">
-            <h2 className="px-(--card-spacing) font-heading text-base font-bold">Day-wise spending</h2>
-            <div className="h-56 px-2">
-              <ResponsiveContainer>
-                <ComposedChart data={dayData} margin={{ left: 0, right: 0, top: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                  <XAxis dataKey="short" tickLine={false} axisLine={false} fontSize={11} tick={{ fill: "var(--muted-foreground)" }} />
-                  <YAxis yAxisId="l" tickFormatter={fmt} tickLine={false} axisLine={false} fontSize={10} width={56} tick={{ fill: "var(--muted-foreground)" }} />
-                  <YAxis yAxisId="r" orientation="right" hide />
-                  <Tooltip formatter={(v) => formatMoney(Number(v), cur)} labelFormatter={(l, p) => `${p?.[0]?.payload?.label ?? l} · ${p?.[0]?.payload?.day ?? ""}`} {...tooltip} />
-                  <Bar yAxisId="l" dataKey="amount" name="Spent that day" fill="var(--chart-1)" stroke="var(--ink)" strokeWidth={1.5} radius={[4, 4, 0, 0]} />
-                  <Line yAxisId="r" dataKey="cumulative" name="Running total" stroke="var(--chart-3)" strokeWidth={2} dot={{ r: 3 }} />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-            <p className="flex gap-4 px-(--card-spacing) text-[11px] text-muted-foreground">
-              <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm border border-ink bg-chart-1" /> Spent that day</span>
-              <span className="flex items-center gap-1"><span className="h-0.5 w-3 bg-chart-3" /> Running total</span>
-            </p>
-          </Card>
+          <CategoryCard catData={catData} total={report.total} cur={cur} />
+          <DayChartCard dayData={dayData} cur={cur} />
         </div>
 
         {/* column 3: paid vs consumed + settle */}
         <div className="space-y-4">
-          <Card className="gap-2">
-            <h2 className="px-(--card-spacing) font-heading text-base font-bold">Paid vs consumed</h2>
-            <ul className="space-y-2.5 px-(--card-spacing)">
-              {people.map((p) => (
-                <li key={p.memberId} className="flex items-center gap-2.5">
-                  <Avatar name={p.name} color={p.color} size={26} />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <div className="h-2.5 rounded-full bg-chart-1" style={{ width: `${(p.paid / maxPC) * 100}%`, minWidth: p.paid ? 4 : 0 }} />
-                      <Money minor={p.paid} currency={cur} className="text-[11px] text-muted-foreground" />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="h-2.5 rounded-full bg-chart-2" style={{ width: `${(p.consumed / maxPC) * 100}%`, minWidth: p.consumed ? 4 : 0 }} />
-                      <Money minor={p.consumed} currency={cur} className="text-[11px] text-muted-foreground" />
-                    </div>
-                  </div>
-                  <Money minor={p.net} currency={cur} sign colored className="w-20 text-right text-xs font-bold" />
-                </li>
-              ))}
-            </ul>
-            <p className="flex gap-4 px-(--card-spacing) text-[11px] text-muted-foreground">
-              <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-chart-1" /> Paid</span>
-              <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-chart-2" /> Consumed (share)</span>
-            </p>
-          </Card>
-
+          <PaidVsConsumedCard people={people} cur={cur} />
           <SettlePlan transfers={report.transfers} />
         </div>
       </div>
@@ -249,7 +192,7 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
           {report.priciestDay && <li>Priciest day: <b>Day {dayNum(report.priciestDay, trip.startDate)}</b></li>}
           {topSpender && <li>Paid the most: <b>{topSpender.name}</b> (<Money minor={topSpender.paid} currency={cur} />)</li>}
           <li>{report.expenseCount} expenses logged by the group</li>
-          <li>Settling takes {report.transfers.length} payment{report.transfers.length === 1 ? "" : "s"} instead of {Math.max(report.unsimplifiedCount, report.transfers.length)}</li>
+          <li>Settling takes {paymentCount} payment{plural(paymentCount)} instead of {unsimplifiedCount}</li>
         </ul>
       </Card>
 
@@ -325,75 +268,10 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
             <Button variant="outline" onClick={() => setConfirm(false)}>
               Cancel
             </Button>
-            <Button
-              onClick={async () => {
-                try {
-                  await closeTrip(trip, ctx.actor);
-                  toast.success("Trip closed. Here's the final settlement.");
-                  setConfirm(false);
-                } catch (e) {
-                  toast.error(e instanceof Error ? e.message : String(e));
-                }
-              }}
-            >
-              Close trip
-            </Button>
+            <Button onClick={closeAndSettle}>Close trip</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function dayNum(day: string, start: string) {
-  return Math.round((Date.parse(day) - Date.parse(start)) / 86_400_000) + 1;
-}
-
-/** Admin publishes a read-only snapshot of this summary at /r/{id} for people without the app. */
-function PublicLink({ report }: { report: TripReport }) {
-  const ctx = useTripCtx();
-  const trip = ctx.trip!;
-  const [busy, setBusy] = useState(false);
-  const url = trip.publicReportId && typeof window !== "undefined" ? `${window.location.origin}/r/${trip.publicReportId}` : null;
-  const publish = async () => {
-    setBusy(true);
-    try {
-      const id = await publishReport(trip, {
-        tripName: trip.name,
-        emoji: trip.coverEmoji ?? "🧳",
-        startDate: trip.startDate,
-        endDate: trip.endDate,
-        route: ctx.stops.map((s) => s.name),
-        currency: ctx.currency,
-        closed: ctx.closed,
-        members: ctx.members.map((m) => ({ id: m.id, name: m.name, color: m.color })),
-        report: JSON.parse(JSON.stringify(report)),
-        publishedBy: ctx.actor.name,
-      });
-      const link = `${window.location.origin}/r/${id}`;
-      await navigator.clipboard.writeText(link).catch(() => {});
-      toast.success(trip.publicReportId ? "Read-only link updated with the latest numbers (copied)" : "Read-only link created and copied");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <>
-      <Button variant="outline" onClick={publish} disabled={busy}>
-        <Link2 /> {url ? "Update read-only link" : "Read-only link"}
-      </Button>
-      {url && (
-        <>
-          <Button variant="ghost" nativeButton={false} render={<a href={url} target="_blank" rel="noreferrer" />}>
-            Open link
-          </Button>
-          <Button variant="ghost" onClick={() => unpublishReport(trip).then(() => toast.success("Link removed. It no longer opens."), (e) => toast.error(String(e?.message ?? e)))}>
-            Remove link
-          </Button>
-        </>
-      )}
-    </>
   );
 }

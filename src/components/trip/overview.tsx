@@ -1,23 +1,28 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ArrowRight, ChevronRight, Clock, Crown, History, MapPin, Plus, Radio, Receipt, Sparkles, UserPlus, Users } from "lucide-react";
+import { ArrowRight, ChevronRight, Clock, MapPin, Plus, Radio, Receipt, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Avatar, BalanceChip, EmptyState, Money } from "@/components/bits";
-import { CATEGORY_META, MODE_META, tint } from "@/lib/labels";
-import { baseAmount, whoPaysNext } from "@/lib/money";
-import type { Member, Trip } from "@/lib/domain";
-import { formatDateTime, timeAgo, tripDayNumber } from "@/lib/time";
+import { Avatar, EmptyState, Money } from "@/components/bits";
+import { CATEGORY_META, MODE_META } from "@/lib/labels";
+import { baseAmount } from "@/lib/money";
+import type { Member } from "@/lib/domain";
+import { formatDateTime } from "@/lib/time";
 import { formatDistance, formatDuration } from "@/lib/geo";
 import { useTripCtx } from "./context";
 import { Checklist } from "./checklist";
 import { useNow } from "@/lib/use-now";
-import { presenceText, type TabKey } from "./shell";
-import { PromptChips, TRAVEL_PROMPTS } from "@/components/travel-insights";
-import { AiIcon } from "@/components/ai-icon";
+import { presenceText, type TabKey } from "./shell-nav";
+import { ActivityFeed, AiCard, MembersCard, ModeChip, StatCard } from "./overview-parts";
+
+const DAY_MS = 86_400_000;
+/** How often the overview re-checks "now" (next leg, left badges). */
+const NOW_TICK_MS = 60_000;
+/** Latest expenses shown on the overview. */
+const LATEST_EXPENSES_LIMIT = 4;
 
 const RouteMap = dynamic(() => import("./route-map"), { ssr: false, loading: () => <Skeleton className="h-full w-full rounded-none" /> });
 
@@ -26,22 +31,17 @@ function whenLabel(t: number, now: number, tz: string) {
   const day = (x: number) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(x));
   const hm = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(t));
   if (day(t) === day(now)) return `Today ${hm}`;
-  if (day(t) === day(now + 86_400_000)) return `Tomorrow ${hm}`;
+  if (day(t) === day(now + DAY_MS)) return `Tomorrow ${hm}`;
   return formatDateTime(t, tz, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
-function joinedDay(m: Member, trip: Trip) {
-  const first = m.periods[0]?.joinedAt;
-  return first ? Math.max(1, tripDayNumber(first, trip.startDate, trip.timeZone)) : 1;
-}
-
+/** Trip home: balance hero, stats, next leg, route strip, members, latest expenses and activity. */
 export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => void; go: (k: TabKey) => void; onInvite: () => void; others: Member[]; askAi: (prompt: string) => void }) {
   const ctx = useTripCtx();
   const trip = ctx.trip!;
-  const now = useNow(60_000);
+  const now = useNow(NOW_TICK_MS);
   const total = ctx.expenses.reduce((s, e) => s + baseAmount(e), 0);
   const mine = ctx.me ? ctx.balances.get(ctx.me.id) : undefined;
-  const next = whoPaysNext(ctx.balances);
   const myName = ctx.me?.name ?? "you";
 
   // Next leg: the first stop we haven't left yet.
@@ -142,6 +142,7 @@ export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => 
           Plan route <ArrowRight />
         </Button>
       </div>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the list scrolls sideways, so keyboard users must be able to focus it (axe: scrollable-region-focusable) */}
       <ol tabIndex={0} aria-label="Route stops and travel modes" className="flex items-center gap-1.5 overflow-x-auto px-(--card-spacing) pb-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {stops.map((s, i) => {
           const leg = i < stops.length - 1 ? legs.find((l) => l.fromId === s.id && l.toId === stops[i + 1].id) : null;
@@ -163,50 +164,7 @@ export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => 
     </Card>
   );
 
-  const members = (
-    <Card className="gap-2">
-      <div className="flex items-center justify-between px-(--card-spacing)">
-        <h2 className="font-heading text-base font-bold">Members</h2>
-        <Button variant="secondary" size="sm" onClick={onInvite}>
-          <UserPlus /> Invite
-        </Button>
-      </div>
-      <ul className="divide-y px-(--card-spacing)">
-        {ctx.members.map((m) => {
-          const b = ctx.balances.get(m.id);
-          const d = joinedDay(m, trip);
-          const left = m.periods.at(-1)?.leftAt;
-          return (
-            <li key={m.id} className="flex items-center gap-3 py-2.5">
-              <Avatar name={m.name} color={m.color} size={36} online={others.some((o) => o.id === m.id)} />
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-                  {m.name}
-                  {m.id === ctx.me?.id && <span className="text-xs font-normal text-muted-foreground">(you)</span>}
-                  {m.role === "admin" && (
-                    <Badge variant="secondary" className="h-5 text-[10px]">
-                      <Crown /> Admin
-                    </Badge>
-                  )}
-                  {d > 1 && <Badge variant="warning" className="h-5 text-[10px]">Late joiner</Badge>}
-                  {left && left <= now && <Badge variant="outline" className="h-5 text-[10px]">Left</Badge>}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Joined Day {d} · {formatDateTime(m.periods[0]?.joinedAt ?? trip.createdAt, trip.timeZone, { day: "numeric", month: "short" })}
-                </p>
-              </div>
-              {b && <BalanceChip minor={b.net} currency={ctx.currency} />}
-            </li>
-          );
-        })}
-      </ul>
-      {next && (
-        <p className="flex items-center gap-1.5 px-(--card-spacing) pt-1 text-xs text-muted-foreground">
-          <Sparkles className="size-3.5 text-primary-text" /> Fair pick for the next bill: <b className="text-foreground">{ctx.memberById.get(next)?.name}</b> (owes the most right now)
-        </p>
-      )}
-    </Card>
-  );
+  const members = <MembersCard others={others} now={now} onInvite={onInvite} />;
 
   const latest = (
     <Card className="gap-2">
@@ -224,7 +182,7 @@ export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => 
         </div>
       ) : (
         <ul className="divide-y px-(--card-spacing)">
-          {ctx.expenses.slice(0, 4).map((e) => {
+          {ctx.expenses.slice(0, LATEST_EXPENSES_LIMIT).map((e) => {
             const M = CATEGORY_META[e.category] ?? CATEGORY_META.other;
             return (
               <li key={e.id} className="flex items-center gap-3 py-2">
@@ -273,72 +231,3 @@ export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => 
     </div>
   );
 }
-
-function StatCard({ icon: Icon, value, label, onClick }: { icon: typeof Receipt; value: number; label: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="flex flex-col items-start gap-1.5 rounded-[10px] border-2 border-ink bg-card p-3 text-left shadow-btn transition-transform duration-150 hover:-translate-y-px">
-      <Icon className="size-[18px] text-muted-foreground" />
-      <span className="text-2xl leading-none font-bold tabular">{value}</span>
-      <span className="text-xs text-muted-foreground">{label}</span>
-    </button>
-  );
-}
-
-export function ModeChip({ mode }: { mode: keyof typeof MODE_META }) {
-  const M = MODE_META[mode];
-  return (
-    <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[8px] border-[1.5px] px-2 text-xs font-semibold" style={{ color: M.color, borderColor: M.color, background: tint(M.color, 13) }}>
-      <M.icon className="size-3.5" /> {M.label.split(" /")[0]}
-    </span>
-  );
-}
-
-export function ActivityFeed() {
-  const ctx = useTripCtx();
-  return (
-    <Card className="gap-2">
-      <h2 className="flex items-center gap-2 px-(--card-spacing) font-heading text-base font-bold">
-        <History className="size-4" /> Activity
-      </h2>
-      {ctx.activity.length === 0 ? (
-        <p className="px-(--card-spacing) text-sm text-muted-foreground">Changes by anyone in the group show up here live.</p>
-      ) : (
-        <ul className="max-h-80 space-y-2.5 overflow-auto px-(--card-spacing)">
-          {ctx.activity.slice(0, 30).map((a) => {
-            const m = ctx.members.find((x) => x.uid === a.actorUid);
-            return (
-              <li key={a.id} className="flex gap-2.5 text-sm">
-                <Avatar name={a.actorName} color={m?.color ?? "var(--cat-other)"} size={22} />
-                <p className="min-w-0 flex-1">
-                  <span className="font-semibold">{a.actorName}</span> {a.summary}
-                  <span className="ml-1.5 text-xs text-muted-foreground">{timeAgo(a.at)}</span>
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
-
-/** AI help as ready-made questions: each opens the AI chat (or My travels) with it. AI only runs when you send. */
-function AiCard({ askAi }: { askAi: (prompt: string) => void }) {
-  return (
-    <Card className="gap-2.5 p-4" data-tour="ai">
-      <p className="flex items-center gap-2 font-heading text-[15px] font-bold">
-        <AiIcon className="size-5" /> AI help
-      </p>
-      <PromptChips prompts={OVERVIEW_PROMPTS} onPick={askAi} />
-    </Card>
-  );
-}
-
-const OVERVIEW_PROMPTS = [
-  "Give me ideas for each stop on our route",
-  "Places we can visit at each stop, with Google Maps links",
-  "What should we do at our next stop?",
-  TRAVEL_PROMPTS[0],
-  "What did we spend most on, and are we on budget?",
-];

@@ -33,14 +33,23 @@ const nextDay = (ymd: string) => {
 };
 /** Escape text values and fold long lines (75 octets) as the spec requires. */
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const utf8 = new TextEncoder();
+/** Fold at 75 UTF-8 bytes per line (RFC 5545), never splitting a character or emoji. */
 const fold = (line: string) => {
   const out: string[] = [];
-  let rest = line;
-  while (rest.length > 74) {
-    out.push(rest.slice(0, 74));
-    rest = " " + rest.slice(74);
+  let current = "";
+  let bytes = 0;
+  for (const ch of line) {
+    const size = utf8.encode(ch).length;
+    if (bytes + size > 75) {
+      out.push(current);
+      current = " ";
+      bytes = 1;
+    }
+    current += ch;
+    bytes += size;
   }
-  out.push(rest);
+  out.push(current);
   return out.join("\r\n");
 };
 

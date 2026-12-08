@@ -55,6 +55,8 @@ export function normalisePhone(raw: string): string | null {
   if (!t) return null;
   if (!/^\+?\d{7,15}$/.test(t)) return null;
   if (t.startsWith("+")) return t;
+  if (t.length === 11 && t.startsWith("0")) return `+91${t.slice(1)}`; // trunk 0 + 10-digit number
+  if (t.startsWith("0")) return null; // other trunk-0 numbers can't be placed internationally
   if (t.length === 10) return `+91${t}`;
   if (t.length === 12 && t.startsWith("91")) return `+${t}`;
   return `+${t}`;
