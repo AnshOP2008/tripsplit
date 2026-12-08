@@ -2,12 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, ChevronLeft, History, Info, Menu, MessageSquarePlus, Trash2 } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { History, Menu, MessageSquarePlus } from "lucide-react";
 import { AiIcon } from "@/components/ai-icon";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/bits";
-import { Markdown } from "@/components/markdown";
 import { askTripAI } from "@/lib/ai-client";
 import { emptyStore, HISTORY_SENT, loadStore, saveStore, withNewChat, withoutChat, withTurn, type AiStore } from "@/lib/ai-chats";
 import { buildReport, fromMinor } from "@/lib/money";
@@ -17,6 +14,13 @@ import { useTravelInsights } from "@/lib/use-travel-insights";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/lib/session";
 import { useTripCtx } from "./context";
+import { AiComposer, ChatBubble, ChatList, EmptyChat, MAX_QUESTION_CHARS, ThinkingBubble } from "./ai-chat-parts";
+
+/** How much of the cross-trip insights JSON goes into the AI context. */
+const OTHER_TRIPS_CONTEXT_CHARS = 2800;
+/** Delay before focusing the composer, so it happens after the view has switched. */
+const FOCUS_AFTER_ASK_MS = 60;
+const FOCUS_AFTER_NEW_CHAT_MS = 30;
 
 /** Suggested questions shown in an empty chat (and as shortcuts elsewhere in the trip). */
 export const TRIP_PROMPTS = [
@@ -64,7 +68,7 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- prompt handed over in the URL
       setText(ask);
       router.replace(`/trip/${trip.id}?tab=ai`, { scroll: false });
-      setTimeout(() => inputRef.current?.focus(), 60);
+      setTimeout(() => inputRef.current?.focus(), FOCUS_AFTER_ASK_MS);
     } else if (!s.current || !s.chats.some((c) => c.id === s.current)) s = withNewChat(s);
     saveStore(trip.id, s);
     setStore(s);
@@ -88,12 +92,12 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
   }, [ctx.infos, ctx.inputs, ctx.settleInputs, trip.timeZone]);
   const context = useMemo(() => {
     const here = tripContextText({ trip, members: ctx.members, stops: ctx.stops, legs: ctx.legs, expenses: ctx.expenses, report, meId: ctx.me?.id ?? null });
-    const all = ins && ins.trips.length > 0 ? `\n\nMY TRIPS ON THIS DEVICE (my own share, exact totals):\n${JSON.stringify(aiPayload(ins, fromMinor)).slice(0, 2800)}` : "";
+    const all = ins && ins.trips.length > 0 ? `\n\nMY TRIPS ON THIS DEVICE (my own share, exact totals):\n${JSON.stringify(aiPayload(ins, fromMinor)).slice(0, OTHER_TRIPS_CONTEXT_CHARS)}` : "";
     return here + all;
   }, [trip, ctx.members, ctx.stops, ctx.legs, ctx.expenses, ctx.me, report, ins]);
 
   async function send(q: string) {
-    const question = q.trim().slice(0, 800);
+    const question = q.trim().slice(0, MAX_QUESTION_CHARS);
     if (!question || busy || !chat) return;
     const id = chat.id;
     const history = [...chat.turns, { role: "user" as const, content: question }];
@@ -115,7 +119,7 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
     update((s) => withNewChat(s));
     setListOpen(false);
     setError(null);
-    setTimeout(() => inputRef.current?.focus(), 30);
+    setTimeout(() => inputRef.current?.focus(), FOCUS_AFTER_NEW_CHAT_MS);
   };
   const open = (id: string) => {
     update((s) => ({ ...s, current: id }));
@@ -123,40 +127,6 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
     setError(null);
   };
   const past = store.chats.filter((c) => c.turns.length > 0);
-
-  const list = (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b-2 border-ink p-3">
-        <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={() => setListOpen(false)} aria-label="Back to the chat">
-          <ChevronLeft />
-        </Button>
-        <p className="flex-1 font-heading text-sm font-bold">Chats about this trip</p>
-        <Button size="sm" onClick={newChat}>
-          <MessageSquarePlus /> New chat
-        </Button>
-      </div>
-      <ul className="min-h-0 flex-1 overflow-y-auto p-2" aria-label="Chat history">
-        {past.length === 0 && <li className="p-2 text-xs text-muted-foreground">Your chats appear here. Each one is saved on this device.</li>}
-        {past.map((c) => (
-          <li key={c.id} className="group flex items-center gap-1">
-            <button
-              onClick={() => open(c.id)}
-              aria-current={c.id === store.current ? "true" : undefined}
-              className={cn("min-w-0 flex-1 rounded-[8px] border-2 px-2.5 py-2 text-left", c.id === store.current ? "border-ink bg-sidebar-accent" : "border-transparent hover:bg-muted")}
-            >
-              <span className="block truncate text-sm font-semibold">{c.title}</span>
-              <span className="block text-[11px] text-muted-foreground">
-                {c.turns.length} message{c.turns.length === 1 ? "" : "s"} · {new Date(c.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
-              </span>
-            </button>
-            <Button variant="ghost" size="icon-sm" onClick={() => update((s) => withoutChat(s, c.id))} aria-label={`Delete chat: ${c.title}`}>
-              <Trash2 />
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
 
   return (
     <div
@@ -167,7 +137,14 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
       data-tour="ai-chat"
     >
       <aside className={cn("min-h-0 flex-col border-r-2 border-ink bg-sidebar/60", listOpen ? "flex" : "hidden md:flex")} aria-label="AI chats">
-        {list}
+        <ChatList
+          chats={past}
+          currentId={store.current}
+          onBack={() => setListOpen(false)}
+          onNew={newChat}
+          onOpen={open}
+          onDelete={(id) => update((s) => withoutChat(s, id))}
+        />
       </aside>
 
       <section className={cn("min-h-0 flex-col", listOpen ? "hidden md:flex" : "flex")} aria-label="AI chat">
@@ -193,96 +170,16 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
 
         {/* messages */}
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/50 px-3 py-4" aria-live="polite" aria-label="AI chat messages">
-          {turns.length === 0 && !busy && (
-            <div className="mx-auto flex max-w-lg flex-col items-center gap-3 pt-4 text-center">
-              <span className="grid size-14 place-items-center rounded-full border-2 border-ink bg-card shadow-btn">
-                <AiIcon className="size-8" />
-              </span>
-              <div>
-                <p className="font-heading text-lg font-bold">Ask anything about {trip.name}</p>
-                <p className="text-xs text-muted-foreground">Places and food at each stop, who owes what, budget, packing… Tap a suggestion or type below.</p>
-              </div>
-              <ul className="grid w-full gap-2 sm:grid-cols-2" aria-label="Suggested questions">
-                {TRIP_PROMPTS.map((s) => (
-                  <li key={s}>
-                    <button onClick={() => send(s)} className="h-full w-full rounded-[10px] border-2 border-ink bg-card px-3 py-2 text-left text-xs font-semibold shadow-btn transition-transform duration-100 hover:-translate-y-px hover:bg-muted">
-                      {s}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {turns.length === 0 && !busy && <EmptyChat tripName={trip.name} prompts={TRIP_PROMPTS} onPick={send} />}
           {turns.map((t, k) => (
-            <div key={k} className={cn("flex items-end gap-2", t.role === "user" ? "justify-end" : "justify-start")}>
-              {t.role === "assistant" && (
-                <span className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-card" aria-label="AI">
-                  <AiIcon className="size-[18px]" />
-                </span>
-              )}
-              <div
-                className={cn(
-                  "max-w-[85%] border-2 border-ink px-3 py-2 text-sm break-words",
-                  t.role === "user" ? "rounded-[16px] rounded-br-[4px] bg-primary whitespace-pre-wrap text-primary-foreground" : "rounded-[16px] rounded-bl-[4px] bg-card",
-                )}
-              >
-                {t.role === "assistant" ? <Markdown text={t.content} /> : t.content}
-              </div>
-            </div>
+            <ChatBubble key={k} turn={t} />
           ))}
-          {busy && (
-            <div className="flex items-end gap-2">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-card">
-                <AiIcon className="size-[18px]" />
-              </span>
-              <p className="flex items-center gap-2 rounded-[16px] rounded-bl-[4px] border-2 border-ink bg-card px-3 py-2 text-xs text-muted-foreground">
-                <Spinner /> Thinking…
-              </p>
-            </div>
-          )}
+          {busy && <ThinkingBubble />}
           {error && <p className="text-center text-sm text-destructive">{error}. Try again in a minute.</p>}
           <div ref={endRef} />
         </div>
 
-        {/* composer */}
-        <form
-          className="border-t-2 border-ink p-2.5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send(text);
-          }}
-        >
-          <div className="flex items-end gap-2">
-            <Popover>
-              <PopoverTrigger render={<Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 rounded-full" aria-label="What the AI sees" />}>
-                <Info />
-              </PopoverTrigger>
-              <PopoverContent side="top" align="start" className="text-xs leading-relaxed">
-                Each question sends this trip&apos;s route, names, expenses and balances, your totals from other trips and the last {HISTORY_SENT} messages of this chat. No phone numbers, UPI IDs or group chat. Amounts come from the app, not the AI.
-              </PopoverContent>
-            </Popover>
-            <label htmlFor="ai-q" className="sr-only">Ask the AI</label>
-            <textarea
-              id="ai-q"
-              ref={inputRef}
-              value={text}
-              rows={1}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  send(text);
-                }
-              }}
-              maxLength={800}
-              placeholder="Ask about your trip…"
-              className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border-2 border-ink bg-card px-4 py-2.5 text-sm [field-sizing:content] placeholder:text-muted-foreground"
-            />
-            <Button type="submit" size="icon" className="size-11 shrink-0 rounded-full" disabled={!text.trim() || busy} aria-label="Send question">
-              <ArrowUp />
-            </Button>
-          </div>
-        </form>
+        <AiComposer text={text} onText={setText} busy={busy} inputRef={inputRef} onSend={send} />
       </section>
     </div>
   );

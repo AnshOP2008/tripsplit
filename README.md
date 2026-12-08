@@ -60,7 +60,7 @@
 | **Testing** | **272 unit, property-based and component tests** (fast-check: random splits up to 10¹² paise and 40 people, settlement never worse than greedy). Coverage of the pure logic: **99.4% statements, 99.8% lines** (money engine 100% lines, 100% functions; CI fails below 90%). **14 security-rules tests.** **18 Playwright end-to-end tests**: 14 multi-user tests written as `test(...)` in [`scenario`](tests/e2e/scenario.spec.ts) (3), [`features`](tests/e2e/features.spec.ts) (5) and [`round3`](tests/e2e/round3.spec.ts) (6): 4 browsers playing the §9 story, concurrent edits, chat privacy, payments. Plus 4 accessibility tests that [`a11y.spec.ts`](tests/e2e/a11y.spec.ts) generates in a loop (light/dark × desktop/phone). **CI runs all of it on every push**: lint, types, unit tests with coverage, `npm audit`, the build, the rules tests, and the full Playwright suite (e2e and axe) against a production build on the Firebase emulators. The same e2e suite also runs against the live site after every deploy. | [Testing](#testing) · [`tests/`](tests) · [`vitest.config.mts`](vitest.config.mts) |
 | **Accessibility** | **Lighthouse accessibility 100** (desktop and mobile, live site, 8 Dec 2026). The full `eslint-plugin-jsx-a11y` recommended rule set runs in lint and CI (each exception has a stated reason in [`eslint.config.mjs`](eslint.config.mjs)). axe-core (WCAG 2.0, 2.1 and 2.2 A/AA) scans of the home page and all 9 trip screens in **light and dark mode, on desktop and phone**, with **0 violations**. Skip link, landmarks, labelled icon buttons, visible focus rings, keyboard-operable tour and dialogs, ≥ 40 px touch targets, `prefers-reduced-motion`, and no meaning carried by colour alone. | [`a11y.spec.ts`](tests/e2e/a11y.spec.ts) · [Accessibility](#accessibility) |
 
-**More:** [submission summary](docs/SUBMISSION.md) · [user guide](docs/USER_GUIDE.md) · [architecture](docs/ARCHITECTURE.md) · [deployment](docs/DEPLOYMENT.md) · [prompt log](docs/PROMPT_LOG.md) · [test report and spec → test traceability](docs/TEST_REPORT.md) · [design decisions](docs/DECISIONS.md) · [security model](SECURITY.md) · live smoke test: `node scripts/verify-live.mjs` (pages, security headers, 404s, health and AI-route sign-in check).
+**More:** [submission summary](docs/SUBMISSION.md) · [user guide](docs/USER_GUIDE.md) · [architecture](docs/ARCHITECTURE.md) · [design system](docs/DESIGN_SYSTEM.md) · [deployment](docs/DEPLOYMENT.md) · [prompt log](docs/PROMPT_LOG.md) · [test report and spec → test traceability](docs/TEST_REPORT.md) · [design decisions](docs/DECISIONS.md) · [security model](SECURITY.md) · live smoke test: `node scripts/verify-live.mjs` (pages, security headers, 404s, health and AI-route sign-in check).
 
 ### Approach and logic (short)
 1. **Money is deterministic code.** Integer minor units, the largest-remainder method so splits always add up, per-member join/leave *periods* for the late-joiner rule, then an exact minimum-payments settlement. AI never touches a number ([details](#how-the-money-logic-works)).
@@ -78,7 +78,8 @@
 ### Known limitations
 - Identity is per device (anonymous Firebase auth). Clearing browser data means re-joining with the code; an admin can re-add or mark the old entry as left.
 - The AI rate limit is kept in memory per server instance. It slows abuse but is not a global quota; the providers enforce their own limits behind it.
-- The rules don't inspect each participant's `explicit` flag (the rules language can't loop over lists). The money engine drops any unflagged off-trip person instead, and that is unit-tested.
+- The rules don't inspect each participant's `explicit` flag (the rules language can't loop over lists). The money engine drops any unflagged off-trip person, and that is unit-tested, but a member who bypassed the app and wrote to Firestore directly could set the flag; the app offers it only to admins, and every edit is logged with its previous version.
+- Any member can edit any expense: the trip is a shared ledger. Edits are version-checked (no silent overwrites) and the activity log keeps the previous version so it can be restored; deleting is admin-only.
 - Routing, exchange rates and weather use free public services. When they're down, the app falls back to estimates or manual entry.
 - Automated accessibility checks (axe, Lighthouse) pass; no manual screen-reader audit is claimed.
 
@@ -122,7 +123,7 @@ Each member has one or more **periods** `{ joinedAt, leftAt }`. A person can lea
 
 - A member is *on the trip* at time `t` if `joinedAt ≤ t < leftAt` for one of their periods.
 - **Default split = only people on the trip when the expense happened.** Someone who joins on Day 4 is never pre-selected for a Day 1 or Day 2 expense. Someone who left is never pre-selected after they left.
-- **The admin can include them anyway.** Ticking an off-trip person marks that share `explicit: true`. Only admins can do this, and the UI marks it with a 🔒 icon.
+- **The admin can include them anyway.** Ticking an off-trip person marks that share `explicit: true`. The app offers this only to admins and marks it with a 🔒 icon (the security rules can't check per-participant flags; see Known limitations).
 - **Safety net:** even if a stale or buggy client sends an off-trip person without the explicit flag, the calculator drops them (`chargeableParticipants`). A late joiner can't be charged by accident.
 - The join time is recorded **when they actually join**, or when the admin approves their request.
 - **Skipping part of the trip:** members can be marked as skipping a stop. Expenses tagged to that stop leave them out by default.
@@ -188,7 +189,7 @@ The usual greedy approach is **not** always optimal, and a test proves the diffe
 | 4.2.5 | Route shared by the whole group | Same real-time listeners; changes show for everyone |
 | 4.3.1 | Expense: title, amount, category, date, payer, participants | [`expense-sheet.tsx`](src/components/trip/expense-sheet.tsx) |
 | 4.3.2 | Equal and exact splits | Plus shares and percent ([`split.ts`](src/lib/money/split.ts)) |
-| 4.3.3 | Late-joiner / early-leaver rule; admin may include explicitly | [`eligibility.ts`](src/lib/money/eligibility.ts); off-trip people are greyed out and only an admin can tick them |
+| 4.3.3 | Late-joiner / early-leaver rule; admin may include explicitly | [`eligibility.ts`](src/lib/money/eligibility.ts); off-trip people are greyed out and only the admin is offered the tick (UI-enforced; see Known limitations) |
 | 4.3.4 | Fixed costs entered up front with who pays | *Pre-booked / fixed cost* toggle; any date and any participants |
 | 4.3.5 | Rounding always sums to the total | Largest remainder method ([`allocate.ts`](src/lib/money/allocate.ts)), property-tested |
 | 4.4 | Running net balance at any point in the trip | Balances tab plus the time slider (`computeBalances(…, asOf)`). A payment changes balances once the receiver confirms it |
@@ -318,7 +319,7 @@ As the rules ask, these are the open-source packages the app is built on (instal
 | date-fns, react-day-picker, cmdk, motion, next-themes, server-only | MIT | Dates, pickers, command menu, animation, dark mode |
 | vitest, @vitest/coverage-v8, fast-check, @playwright/test, @axe-core/playwright, eslint, typescript | MIT / Apache-2.0 / MPL-2.0 | Tests, coverage, accessibility scans and tooling |
 
-Free external services: OpenStreetMap tiles, Photon / Nominatim (search), OSRM (routing), Frankfurter (exchange rates), Open-Meteo (weather), and optional AI providers (Groq, Gemini, Mistral, OpenRouter, Cerebras).
+Free external services: OpenStreetMap tiles, Photon / Nominatim (search), OSRM (routing), Frankfurter (exchange rates), Open-Meteo (weather), and optional AI providers (Gemini first, then Groq, Mistral, OpenRouter, Cerebras).
 
 ```mermaid
 flowchart LR
@@ -328,7 +329,7 @@ flowchart LR
   end
   FS <-->|real-time sync| DB[(Cloud Firestore<br/>+ security rules)]
   UI -->|suggestions only| API["/api/ai/[task]<br/>(Vercel server)"]
-  API --> P1[Groq] & P2[Gemini] & P3[Mistral] & P4[OpenRouter]
+  API --> P1[Gemini] --> P2[Groq] --> P3[Mistral] --> P4[OpenRouter] --> P5[Cerebras]
   UI --> OSM["OSM tiles · Photon · OSRM"] & FX[Frankfurter] & WX[Open-Meteo]
 ```
 
@@ -426,7 +427,7 @@ Full threat model and rules in [`SECURITY.md`](SECURITY.md). In short:
 
 - **Server-enforced permissions.** [`firestore.rules`](firestore.rules): only members read a trip; admin-only settings, roles and member changes; a joiner's `joinedAt` must be "now" (checked against the server clock) so nobody can backdate a join; edits must raise `version` by exactly 1; amounts are positive integers; `createdBy` can't be rewritten; only the receiver confirms a payment; DMs readable only by their two people; join codes and shared reports can be fetched by exact ID but never listed. **14 emulator tests** prove these.
 - **AI endpoint.** Requires a Firebase ID token verified against Google's public keys ([`verify-user.ts`](src/lib/ai/verify-user.ts)); zod schemas on every input and every AI reply; 400 for bad input, 401 without sign-in, 429 above 8 requests/min per user, 20 per IP, 150 per user per day or 120/min per instance (limiter memory is bounded, [`rate-limit.test.ts`](tests/unit/rate-limit.test.ts)); provider errors are never echoed to the client. AI keys exist only on the server.
-- **Prompt injection.** Trip text goes to the model as data inside a fixed system prompt, and the model can only return JSON that is validated and then shown to the user to confirm. It can't write to the database or change any amount.
+- **Prompt injection.** AI replies are never trusted: the model can only return JSON that is validated and then shown to the user to confirm. It can't write to the database or change any amount.
 - **Browser.** CSP (`default-src 'self'`, allow-listed `connect-src`, `object-src 'none'`, `frame-ancestors 'none'`, `base-uri`/`form-action 'self'`), HSTS, `X-Frame-Options: DENY`, nosniff, strict referrer policy and a Permissions-Policy, set in [`next.config.ts`](next.config.ts) and checked by a unit test. AI replies render as Markdown with **raw HTML disabled**, and links open with `rel="noopener noreferrer"`.
 - **Privacy.** Hidden phone numbers live in `users/{uid}`, readable only by their owner. The AI never gets phone numbers, UPI IDs or the group chat. The read-only summary link contains no personal contact data.
 - **Supply chain.** `npm audit --omit=dev`: 0 vulnerabilities (checked in CI). No secrets in the repo or its history; `.env.example` lists every variable.

@@ -5,54 +5,27 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { TabKey } from "./shell";
+import { SECTIONS, STEPS, type Step } from "./tour-steps";
+import { useCardDrag } from "./use-card-drag";
 
-/**
- * Guided tour: a highlight box over the real UI plus a card that explains it.
- * Steps are grouped in sections; you can go back, skip a section, jump to any section or end it.
- * Targets are CSS selectors; the first *visible* match is used (desktop and mobile have different
- * copies of some buttons). If nothing matches, the card is shown in the middle of the screen.
- */
-interface Step {
-  section: string;
-  tab?: TabKey;
-  target?: string;
-  title: string;
-  body: string;
-}
-
-const STEPS: Step[] = [
-  { section: "Welcome", title: "Welcome to the demo trip 👋", body: "This is your own copy of the sample Rajasthan trip: 4 friends, Delhi → Jaipur → Ajmer → Pushkar → Udaipur. You are Aman, the admin. Change anything you like; nobody else sees it. Use Next, skip a section, or jump straight to the part you care about." },
-
-  { section: "Overview", tab: "overview", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "Your trip at a glance", body: "Today’s stop, what the group spent against the budget, your own balance, and the shared checklist (packing list and to-dos you can tick and assign)." },
-  { section: "Overview", tab: "overview", target: "[aria-label='Add expense (shortcut: N)']", title: "Add an expense", body: "Anyone can add what they paid: amount, who paid, who shared it, and how to split it (equally, exact amounts, percentages or shares). On a computer, press N." },
-  { section: "Overview", tab: "overview", target: "[aria-label^='Inbox']", title: "Inbox", body: "Things that need you: payments waiting for your OK, join requests and replies. Neha says she sent you ₹300. Open the inbox to confirm it; it only counts once you do." },
-  { section: "Overview", tab: "overview", target: "[aria-label='Invite people']", title: "Invite friends", body: "Share a link, a 6-letter code or a QR. No sign-up: friends just type their name. You choose whether anyone can join or you approve each one." },
-
-  { section: "Route", tab: "route", target: "[data-tour='route-map']", title: "Route and map", body: "Every stop on a free OpenStreetMap map, with road distance and driving time for each leg." },
-  { section: "Route", tab: "route", target: "[data-tour='route-stops']", title: "Plan the stops", body: "Add a stop between two others, drag to reorder, skip a stop for yourself, and set arrive/leave times. Pick train, car, bus or flight for each leg." },
-  { section: "Route", tab: "route", target: "[data-tour='route-suggest']", title: "Suggested times and directions", body: "TripSplit suggests arrival times from the leave time plus the travel time for each leg, and the quickest way to travel. Open any leg in Google Maps for turn-by-turn directions." },
-
-  { section: "Expenses", tab: "expenses", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "Every rupee, searchable", body: "Filter by person, category or stop. Each expense has comments. Fixed costs (like the pre-booked hotel) and late joiners are handled: Neha joined on Day 4, so she isn’t charged for the Jaipur hotel." },
-
-  { section: "Balances", tab: "balances", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "Who owes whom", body: "Balances are exact to the paisa and settled in the fewest payments. Tap a name to see why they owe that amount." },
-  { section: "Balances", tab: "balances", target: "[data-tour='settle-plan']", title: "Pay and confirm", body: "Pay opens your UPI app with the amount filled in, or shows a QR. The payer taps “I paid” with a note, the receiver confirms “Received”, and only then it counts. Receivers can send a reminder that lands in the payer’s inbox (and WhatsApp)." },
-
-  { section: "Chat", tab: "chat", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "Group chat", body: "#general, #payments and #travel, plus any section you add with ＋. Reply to a message, reply privately, pin it, send photos and polls, or message one person privately." },
-  { section: "Chat", tab: "chat", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "Bills in the chat", body: "Post a bill (a photo works, AI can read it). Everyone taps “I had this” and types their part. One tap turns it into an exact-split expense, and each person gets a Pay button and a ✓ when paid back. Try claiming the lassi bill!" },
-
-  { section: "Analytics", tab: "report", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "Trip report", body: "Spending by category, person, day and stop. Export to CSV or a calendar file, share a read-only link, and close the trip when everyone is settled. At the bottom, tap a question to ask the AI about this trip." },
-
-  { section: "People", tab: "people", target: "nav[aria-label='Trip sections'] [aria-current='page']", title: "People and settings", body: "Who is on the trip and when they joined or left (that decides what they share). Add your UPI ID and phone number, and choose whether the group sees your number." },
-
-  { section: "AI", tab: "overview", target: "[data-tour='ai']", title: "AI help", body: "Tap a question, like ideas for each stop, and it opens in the AI chat ready to send. “Insights on my travels” opens My travels with spending insights across all your trips. AI only runs when you send, and it never does the maths: every amount is calculated by the app." },
-  { section: "AI", tab: "ai", target: "[data-tour='ai-chat']", title: "AI chat", body: "A chat that knows this trip: route, people, expenses and balances. Replies come with bold text, lists and Google Maps links. Start a new chat any time; older chats stay in the list. Each question sends only the last 10 messages of the chat." },
-
-  { section: "Done", title: "You’re all set 🎉", body: "Restart this guide any time with the Guide button at the top. Create your own trip from the home page when you’re ready." },
-];
-
-const SECTIONS = [...new Set(STEPS.map((s) => s.section))];
 const doneKey = (tripId: string) => `tripsplit:tour:${tripId}`;
 
+/** Card width cap, its assumed height for placement, and the gap kept from the screen edges. */
+const CARD_MAX_W = 380;
+const CARD_EST_H = 300;
+const EDGE = 12;
+/** Padding drawn around the highlighted element, and the smallest highlight height. */
+const HIGHLIGHT_PAD = 6;
+const MIN_HIGHLIGHT_H = 24;
+/** How often the highlight re-measures its target (the page may scroll or load). */
+const REMEASURE_MS = 250;
+/** Scroll the target into the middle when it starts this close to the top, or this far down the screen. */
+const SCROLL_IF_ABOVE_PX = 60;
+const SCROLL_IF_BELOW_FRACTION = 0.6;
+/** Viewport used before the window exists (server render). */
+const SSR_VIEWPORT = { w: 1024, h: 768 };
+
+/** True once the tour for this trip was finished or closed on this device (or storage is unavailable). */
 export function tourDone(tripId: string) {
   try {
     return localStorage.getItem(doneKey(tripId)) === "done";
@@ -77,6 +50,34 @@ interface Box {
   height: number;
 }
 
+/** The highlight rectangle for an element, padded and clipped to the viewport. */
+function highlightBox(r: DOMRect): Box {
+  const top = Math.max(r.top, 4);
+  const bottom = Math.min(r.bottom, window.innerHeight - 4);
+  return {
+    top: top - HIGHLIGHT_PAD,
+    left: Math.max(r.left - HIGHLIGHT_PAD, 2),
+    width: Math.min(r.width + HIGHLIGHT_PAD * 2, window.innerWidth - 4),
+    height: Math.max(bottom - top, MIN_HIGHLIGHT_H) + HIGHLIGHT_PAD * 2,
+  };
+}
+
+/** Put the card below the highlight if it fits, otherwise above, otherwise in the middle. */
+function cardPosition(box: Box | null, vw: number, vh: number, cardW: number): React.CSSProperties {
+  const centredLeft = (vw - cardW) / 2;
+  if (!box) return { left: centredLeft, top: Math.max(EDGE, (vh - CARD_EST_H) / 2) };
+  const left = Math.min(Math.max(EDGE, box.left), vw - cardW - EDGE);
+  if (box.top + box.height + CARD_EST_H + EDGE < vh) return { left, top: box.top + box.height + 10 };
+  if (box.top - CARD_EST_H - EDGE > 0) return { left, top: box.top - CARD_EST_H - 10 };
+  return { left: centredLeft, bottom: EDGE };
+}
+
+/**
+ * Guided tour: a highlight box over the real UI plus a card that explains it.
+ * Steps are grouped in sections; you can go back, skip a section, jump to any section or end it.
+ * Targets are CSS selectors; the first *visible* match is used (desktop and mobile have different
+ * copies of some buttons). If nothing matches, the card is shown in the middle of the screen.
+ */
 export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey; go: (k: TabKey) => void; onClose: () => void }) {
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
@@ -102,35 +103,7 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
   }, [step, tab, go]);
 
   // The card can be dragged anywhere; it stays where you put it for the next steps.
-  const [drag, setDrag] = useState<{ left: number; top: number } | null>(null);
-  const dragFrom = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
-  const clamp = (left: number, top: number) => {
-    const r = cardRef.current?.getBoundingClientRect();
-    const w = r?.width ?? 300;
-    return { left: Math.min(Math.max(4 - w + 80, left), window.innerWidth - 80), top: Math.min(Math.max(4, top), window.innerHeight - 48) };
-  };
-  const onGripDown = (e: React.PointerEvent) => {
-    const r = cardRef.current!.getBoundingClientRect();
-    dragFrom.current = { x: e.clientX, y: e.clientY, left: r.left, top: r.top };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    e.preventDefault();
-  };
-  const onGripMove = (e: React.PointerEvent) => {
-    const f = dragFrom.current;
-    if (!f) return;
-    setDrag(clamp(f.left + e.clientX - f.x, f.top + e.clientY - f.y));
-  };
-  const onGripUp = () => {
-    dragFrom.current = null;
-  };
-  const onGripKey = (e: React.KeyboardEvent) => {
-    const d = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
-    if (!d) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const r = cardRef.current!.getBoundingClientRect();
-    setDrag(clamp(r.left + d[0], r.top + d[1]));
-  };
+  const { drag, reset: resetDrag, grip } = useCardDrag(cardRef);
 
   // Find the target and keep the highlight on it while the page scrolls, resizes or loads.
   useLayoutEffect(() => {
@@ -141,15 +114,12 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
       if (!scrolled) {
         scrolled = true;
         const r0 = el.getBoundingClientRect();
-        if (r0.top < 60 || r0.top > window.innerHeight * 0.6) el.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+        if (r0.top < SCROLL_IF_ABOVE_PX || r0.top > window.innerHeight * SCROLL_IF_BELOW_FRACTION) el.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
       }
-      const r = el.getBoundingClientRect();
-      const top = Math.max(r.top, 4);
-      const bottom = Math.min(r.bottom, window.innerHeight - 4);
-      setBox({ top: top - 6, left: Math.max(r.left - 6, 2), width: Math.min(r.width + 12, window.innerWidth - 4), height: Math.max(bottom - top, 24) + 12 });
+      setBox(highlightBox(el.getBoundingClientRect()));
     };
     measure();
-    const t = setInterval(measure, 250);
+    const t = setInterval(measure, REMEASURE_MS);
     window.addEventListener("resize", measure);
     return () => {
       clearInterval(t);
@@ -178,18 +148,10 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
     cardRef.current?.focus();
   }, [i]);
 
-  // Put the card below the highlight if it fits, otherwise above, otherwise in the middle.
-  const vw = typeof window === "undefined" ? 1024 : window.innerWidth;
-  const vh = typeof window === "undefined" ? 768 : window.innerHeight;
-  const cardW = Math.min(380, vw - 24);
-  const est = 300;
-  let pos: React.CSSProperties = { left: (vw - cardW) / 2, top: Math.max(12, (vh - est) / 2) };
-  if (box) {
-    const left = Math.min(Math.max(12, box.left), vw - cardW - 12);
-    if (box.top + box.height + est + 12 < vh) pos = { left, top: box.top + box.height + 10 };
-    else if (box.top - est - 12 > 0) pos = { left, top: box.top - est - 10 };
-    else pos = { left: (vw - cardW) / 2, bottom: 12 };
-  }
+  const vw = typeof window === "undefined" ? SSR_VIEWPORT.w : window.innerWidth;
+  const vh = typeof window === "undefined" ? SSR_VIEWPORT.h : window.innerHeight;
+  const cardW = Math.min(CARD_MAX_W, vw - EDGE * 2);
+  const pos = cardPosition(box, vw, vh, cardW);
 
   return (
     <>
@@ -222,12 +184,12 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
           tabIndex={0}
           aria-label="Move this box (drag, or use the arrow keys)"
           title="Drag to move"
-          onPointerDown={onGripDown}
-          onPointerMove={onGripMove}
-          onPointerUp={onGripUp}
-          onPointerCancel={onGripUp}
-          onKeyDown={onGripKey}
-          onDoubleClick={() => setDrag(null)}
+          onPointerDown={grip.onPointerDown}
+          onPointerMove={grip.onPointerMove}
+          onPointerUp={grip.onPointerUp}
+          onPointerCancel={grip.onPointerCancel}
+          onKeyDown={grip.onKeyDown}
+          onDoubleClick={resetDrag}
           className="-mx-4 mb-1 flex cursor-grab touch-none justify-center py-1 text-muted-foreground select-none hover:text-foreground active:cursor-grabbing"
         >
           <GripHorizontal className="size-5" />

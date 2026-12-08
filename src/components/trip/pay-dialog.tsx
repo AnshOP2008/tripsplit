@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import { AppWindow, CheckCircle2, Copy, MessageCircle, Phone, QrCode, Smartphone, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,9 +10,10 @@ import { Avatar, Money } from "@/components/bits";
 import { answerPayment, recordSettlement } from "@/lib/db/ops";
 import type { Settlement } from "@/lib/domain";
 import { formatMoney } from "@/lib/money";
-import { confirmsImmediately, upiLink, whatsappLink } from "@/lib/payments";
+import { confirmsImmediately, upiLink } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
+import { MethodPicker, PayeeDetails, type PayMethod } from "./pay-details";
 
 export interface PayTarget {
   from: string;
@@ -25,21 +25,11 @@ export interface PayTarget {
   label?: string;
 }
 
-const METHODS: { v: NonNullable<Settlement["method"]>; label: string }[] = [
-  { v: "upi", label: "UPI" },
-  { v: "cash", label: "Cash" },
-  { v: "bank", label: "Bank" },
-  { v: "other", label: "Other" },
-];
+/** Longest note a payer or receiver can add. */
+const NOTE_MAX = 120;
 
-async function copy(text: string, what: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success(`${what} copied`);
-  } catch {
-    toast.error("Couldn't copy. Select and copy it by hand.");
-  }
-}
+/** Identifies one payment, so the form resets when a different one is opened. */
+const paymentKey = (t: PayTarget | null) => (t ? `${t.from}>${t.to}>${t.amount}` : "");
 
 /**
  * "Pay Riya ₹1,700": the payee's payment details (UPI ID, phone if public), buttons that open a UPI
@@ -52,8 +42,7 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
   const ctx = useTripCtx();
   const trip = ctx.trip!;
   const [note, setNote] = useState("");
-  const [method, setMethod] = useState<NonNullable<Settlement["method"]>>("upi");
-  const [showQr, setShowQr] = useState(false);
+  const [method, setMethod] = useState<PayMethod>("upi");
   const [busy, setBusy] = useState(false);
   const [lastKey, setLastKey] = useState("");
   // Keep showing the last payment while the dialog animates closed.
@@ -61,13 +50,12 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
   if (openTarget && openTarget !== kept) setKept(openTarget);
   const target = openTarget ?? kept;
 
-  const key = target ? `${target.from}>${target.to}>${target.amount}` : "";
+  const key = paymentKey(target);
   if (key !== lastKey) {
-    // Reset the form whenever a different payment is opened.
+    // Reset the form whenever a different payment is opened (PayeeDetails resets via its `key`).
     setLastKey(key);
     setNote(target?.label ? `For ${target.label}` : "");
     setMethod("upi");
-    setShowQr(false);
   }
 
   const from = target ? ctx.memberById.get(target.from) : undefined;
@@ -136,78 +124,16 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
               </div>
             </div>
 
-            {!iAmReceiver && (
-              <section className="space-y-2" aria-label={`${to.name}'s payment details`}>
-                <p className="eyebrow">Pay to {to.name}</p>
-                {to.upiId ? (
-                  <DetailRow icon={Smartphone} label="UPI ID" value={to.upiId} onCopy={() => copy(to.upiId!, "UPI ID")} />
-                ) : (
-                  <p className="text-xs text-muted-foreground">{to.name} hasn&apos;t added a UPI ID yet.</p>
-                )}
-                {to.phone && (
-                  <DetailRow
-                    icon={Phone}
-                    label="Phone"
-                    value={to.phone}
-                    onCopy={() => copy(to.phone!, "Phone number")}
-                    extra={
-                      <>
-                        <Button size="icon-sm" variant="ghost" nativeButton={false} render={<a href={`tel:${to.phone}`} />} aria-label={`Call ${to.name}`}>
-                          <Phone />
-                        </Button>
-                        <Button size="icon-sm" variant="ghost" nativeButton={false} render={<a href={whatsappLink(to.phone, `Hi ${to.name}, paying you ${amountText} for ${trip.name}.`)} target="_blank" rel="noreferrer" />} aria-label={`WhatsApp ${to.name}`}>
-                          <MessageCircle />
-                        </Button>
-                      </>
-                    }
-                  />
-                )}
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {upiWithAmount && (
-                    <Button variant="accent" nativeButton={false} render={<a href={upiWithAmount} />}>
-                      <Smartphone /> Pay {amountText} in UPI app
-                    </Button>
-                  )}
-                  {upiOpen && (
-                    <Button variant="outline" nativeButton={false} render={<a href={upiOpen} />}>
-                      <AppWindow /> Open payments app
-                    </Button>
-                  )}
-                  {upiWithAmount && (
-                    <Button variant="ghost" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}>
-                      <QrCode /> {showQr ? "Hide QR" : "QR code"}
-                    </Button>
-                  )}
-                </div>
-                {upiWithAmount && <p className="text-[11px] text-muted-foreground">On a phone, the UPI buttons open GPay, PhonePe, Paytm or your bank app. On a computer, scan the QR code with your phone.</p>}
-                {showQr && upiWithAmount && (
-                  <div className="mx-auto w-fit rounded-[10px] border-2 border-ink bg-white p-3">
-                    <QRCodeSVG value={upiWithAmount} size={180} />
-                  </div>
-                )}
-              </section>
-            )}
+            {!iAmReceiver && <PayeeDetails key={key} to={to} amountText={amountText} tripName={trip.name} upiWithAmount={upiWithAmount} upiOpen={upiOpen} />}
 
             {canRecord && (
               <section className="space-y-2 border-t-2 border-dashed pt-3" aria-label="Record the payment">
                 <p className="eyebrow">{iAmPayer ? "After paying" : "Record it"}</p>
-                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="How was it paid">
-                  {METHODS.map((m) => (
-                    <button
-                      key={m.v}
-                      role="radio"
-                      aria-checked={method === m.v}
-                      onClick={() => setMethod(m.v)}
-                      className={cn("h-8 rounded-full border-2 px-3 text-xs font-semibold", method === m.v ? "border-ink bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground")}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
+                <MethodPicker value={method} onChange={setMethod} />
                 <label htmlFor="paynote" className="block text-sm font-semibold">
                   {iAmReceiver ? "Your note (why you got it)" : "Note (what it's for)"} <span className="font-normal text-muted-foreground">· optional</span>
                 </label>
-                <Input id="paynote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} placeholder={iAmReceiver ? "e.g. Hotel share, received in cash" : "e.g. My share of the hotel and dinner"} />
+                <Input id="paynote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} placeholder={iAmReceiver ? "e.g. Hotel share, received in cash" : "e.g. My share of the hotel and dinner"} />
                 <Button className="w-full" disabled={busy} onClick={submit}>
                   <CheckCircle2 /> {iAmPayer ? `I paid ${amountText}` : iAmReceiver ? `${from.name} paid me ${amountText}` : `Record ${from.name} paid ${amountText}`}
                 </Button>
@@ -217,22 +143,6 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-
-function DetailRow({ icon: Icon, label, value, onCopy, extra }: { icon: typeof Phone; label: string; value: string; onCopy: () => void; extra?: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-2 rounded-[8px] border-2 border-border bg-card px-2.5 py-1.5">
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
-      <div className="min-w-0 flex-1">
-        <p className="text-[11px] text-muted-foreground">{label}</p>
-        <p className="truncate text-sm font-semibold tabular">{value}</p>
-      </div>
-      {extra}
-      <Button size="icon-sm" variant="ghost" onClick={onCopy} aria-label={`Copy ${label}`}>
-        <Copy />
-      </Button>
-    </div>
   );
 }
 
@@ -256,7 +166,7 @@ export function AnswerPayment({ s, compact }: { s: Settlement; compact?: boolean
   };
   return (
     <div className={cn("space-y-2", !compact && "rounded-[8px] border-2 border-warning bg-warning/10 p-2.5")}>
-      <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} placeholder="Your note (optional), e.g. Got it, thanks!" aria-label="Your note about this payment" className="h-9" />
+      <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} placeholder="Your note (optional), e.g. Got it, thanks!" aria-label="Your note about this payment" className="h-9" />
       <div className="flex gap-2">
         <Button size="sm" disabled={busy} onClick={() => go(true)}>
           <CheckCircle2 /> Received

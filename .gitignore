@@ -49,8 +49,6 @@ FEATURES_SESSION_PROMPT.md
 *.pdf
 .firebase/
 
-.vercel
-.env*
 
 # test output
 /test-results/
@@ -62,4 +60,3 @@ PLAN.md
 docs/screenshots/*.png
 /.next-prodemu/
 /.vitest/
-/coverage/
