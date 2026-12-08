@@ -35,8 +35,13 @@ export function buildParticipants(members: Member[], rows: Record<string, RowSta
     });
 }
 
-/** Member named `n` ("me" means `me`), matching the full name or its start, case-insensitively. */
+/**
+ * Member named `n` ("me" means `me`), case-insensitively. An exact name wins over a prefix,
+ * so "Ankit" finds Ankit even when Ankita comes first. A blank name matches nobody.
+ */
 export function memberByName(members: Member[], me: Member | null, n: string): Member | null | undefined {
-  if (n.toLowerCase() === "me") return me;
-  return members.find((m) => m.name.toLowerCase() === n.toLowerCase() || m.name.toLowerCase().startsWith(n.toLowerCase()));
+  const q = n.trim().toLowerCase();
+  if (!q) return undefined;
+  if (q === "me") return me;
+  return members.find((m) => m.name.toLowerCase() === q) ?? members.find((m) => m.name.toLowerCase().startsWith(q));
 }
