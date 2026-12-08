@@ -27,6 +27,8 @@
 
 **Chosen vertical:** *TripSplit*, a collaborative group trip planner with multi-stop routes and fair, automatic expense settlement (GDG IIT Patna × Hack2Skill PromptWars).
 
+**How we know it works:** every change passed lint, strict types, **279 unit/property/component tests**, **16 security-rules tests** and **18 multi-browser end-to-end tests** (including axe scans of every screen) locally, then again in CI, and the live site was re-checked after each deploy. Independent reviews scored the repo against the six judging criteria and every finding was fixed or documented. The full record, including each real bug the tests caught and how it was diagnosed, is in the [engineering log](docs/ENGINEERING_LOG.md) and the [test report](docs/TEST_REPORT.md).
+
 **60-second path:** open https://tripsplit-gdg.vercel.app → **Try the demo trip** (no sign-up; you get your own copy of the §9 Rajasthan scenario) → *Skip the tour* → **Route & map** (5 stops, a different travel mode per leg, Ajmer inserted mid-route) → **Expenses** (Neha joined on Day 4 and is greyed out on earlier expenses) → **Balances** (drag the time slider; tap a balance for *Why do I owe?*) → **Analytics** (charts and the 3-payment settlement). Open the same trip link in a second browser to see changes sync live.
 
 ### How TripSplit meets the challenge expectations
