@@ -6,7 +6,8 @@ import { nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
 import { type Category, type ChecklistItem, type Expense, type Leg, type Member, type Message, type Settlement, type Stop } from "@/lib/domain";
 import { createTrip, memberColor, startOfDay, type Actor } from "./ops";
-import { EXAMPLES, ME, type ExampleSpec, type When } from "./examples-data";
+import { EXAMPLES } from "./example-trips";
+import { ME, type ExampleSpec, type When } from "./examples-data";
 
 export { EXAMPLES };
 export type { ExampleSpec };
