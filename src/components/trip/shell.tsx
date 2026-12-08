@@ -270,7 +270,7 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
         )}
         {ctx.calcError && <div className="mx-4 mt-3 rounded-[10px] border-2 border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive md:mx-7">Couldn’t calculate balances: {ctx.calcError}</div>}
 
-        <main className="w-full max-w-[1200px] flex-1 px-4 py-4 md:px-7 md:py-6">
+        <main id="main" tabIndex={-1} className="w-full max-w-[1200px] flex-1 px-4 py-4 md:px-7 md:py-6">
           {tab === "overview" && <Overview onAdd={() => setAdding(true)} go={go} onInvite={() => setInviteOpen(true)} others={others} askAi={askAi} />}
           {tab === "route" && <RoutePlanner />}
           {tab === "expenses" && <ExpensesTab onAdd={() => setAdding(true)} initialQuery={query} />}
@@ -380,12 +380,13 @@ export function TripShell({ tab, online, justCreated, query, ask, run }: { tab: 
 function TabBtn({ k, label, icon: Icon, tab, go, badge }: { k: TabKey; label: string; icon: IconType; tab: TabKey; go: (k: TabKey) => void; badge?: number }) {
   const active = tab === k;
   return (
-    <button onClick={() => go(k)} aria-current={active ? "page" : undefined} aria-label={badge ? `${label}, ${badge} unread` : undefined} className="flex h-full min-w-0 flex-col items-center justify-center gap-1 text-[10px] font-semibold">
+    <button onClick={() => go(k)} aria-current={active ? "page" : undefined} className="flex h-full min-w-0 flex-col items-center justify-center gap-1 text-[10px] font-semibold">
       <span className={cn("relative grid h-7 w-10 place-items-center rounded-full transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
         <Icon className="size-[18px]" />
-        {!!badge && <span className="absolute -top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[9px] font-bold text-accent-foreground tabular">{badge > 9 ? "9+" : badge}</span>}
+        {!!badge && <span className="absolute -top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[9px] font-bold text-accent-foreground tabular" aria-hidden="true">{badge > 9 ? "9+" : badge}</span>}
       </span>
       <span className={active ? "text-foreground" : "text-muted-foreground"}>{label}</span>
+      {!!badge && <span className="sr-only">, {badge} unread</span>}
     </button>
   );
 }

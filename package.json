@@ -11,7 +11,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "test:rules": "vitest run --config vitest.rules.config.mts",
+    "test:rules:emu": "npx firebase-tools emulators:exec --only auth,firestore --project demo-tripsplit \"npm run test:rules\"",
+    "coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -24,6 +27,7 @@
     "date-fns": "^4.4.0",
     "firebase": "^13.4.0",
     "fractional-indexing": "^4.0.0",
+    "jose": "^6.3.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.88.0",
     "motion": "^15.0.1",
@@ -46,12 +50,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.11",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "fast-check": "^4.11.0",
@@ -59,5 +65,13 @@
     "typescript": "^5",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.1.2"
+  },
+  "description": "Collaborative group trip planner: multi-stop routes, real-time shared expenses with late-joiner rules, and a provably minimal settlement plan.",
+  "license": "MIT",
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

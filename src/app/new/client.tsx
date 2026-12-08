@@ -100,7 +100,7 @@ export default function NewTripClient() {
           <ThemeToggle />
         </div>
       </header>
-      <main className="mx-auto max-w-2xl px-4 py-6">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-6">
         <Link href="/" className="mb-4 inline-flex h-10 items-center gap-1 rounded-[8px] text-sm font-semibold text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" /> Back
         </Link>

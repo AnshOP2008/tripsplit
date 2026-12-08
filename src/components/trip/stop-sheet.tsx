@@ -12,6 +12,7 @@ import { Avatar, Field, Spinner } from "@/components/bits";
 import { PlaceInput } from "@/components/place-input";
 import { addStop, ConflictError, updateStop } from "@/lib/db/ops";
 import { firestore } from "@/lib/firebase";
+import { aiFetch } from "@/lib/ai-client";
 import type { Stop } from "@/lib/domain";
 import type { Place } from "@/lib/geo";
 import { MODE_META } from "@/lib/labels";
@@ -209,11 +210,7 @@ function Suggestions({ stop }: { stop: Stop }) {
     setLoading(true);
     try {
       const days = stop.arriveAt && stop.departAt ? Math.max(0, Math.round((stop.departAt - stop.arriveAt) / 86_400_000)) : undefined;
-      const r = await fetch("/api/ai/suggest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ place: stop.place || stop.name, next: next?.name, mode: leg ? MODE_META[leg.mode].label : undefined, days }),
-      });
+      const r = await aiFetch("suggest", { place: stop.place || stop.name, next: next?.name, mode: leg ? MODE_META[leg.mode].label : undefined, days });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "AI unavailable");
       setData(j.data);

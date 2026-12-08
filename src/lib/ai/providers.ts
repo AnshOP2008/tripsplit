@@ -20,8 +20,9 @@ interface Provider {
 
 function providers(): Provider[] {
   const env = process.env;
+  // Google Gemini is the primary model (text and vision); the others are automatic fallbacks
+  // when it is rate-limited, slow or returns invalid JSON.
   const all: Provider[] = [
-    { name: "groq", url: "https://api.groq.com/openai/v1/chat/completions", key: env.GROQ_API_KEY, textModel: env.GROQ_MODEL || "openai/gpt-oss-20b" },
     {
       name: "gemini",
       url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
@@ -29,6 +30,7 @@ function providers(): Provider[] {
       textModel: env.GEMINI_TEXT_MODEL || "gemini-flash-lite-latest",
       visionModel: env.GEMINI_VISION_MODEL || "gemini-flash-latest",
     },
+    { name: "groq", url: "https://api.groq.com/openai/v1/chat/completions", key: env.GROQ_API_KEY, textModel: env.GROQ_MODEL || "openai/gpt-oss-20b" },
     { name: "mistral", url: "https://api.mistral.ai/v1/chat/completions", key: env.MISTRAL_API_KEY, textModel: "mistral-small-latest", visionModel: "mistral-small-latest" },
     {
       name: "openrouter",

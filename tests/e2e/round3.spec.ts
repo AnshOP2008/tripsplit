@@ -170,7 +170,7 @@ test("examples: home lists 4 example trips; a copy is reused, not duplicated; Ov
   const page = await newUser(browser);
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Example trips" }).getByRole("listitem").filter({ has: page.getByRole("button") })).toHaveCount(4);
-  await page.getByRole("button", { name: "Open the Goa Beach Week example" }).click();
+  await page.getByRole("button", { name: /: Goa Beach Week$/ }).click();
   await page.waitForURL(/\/trip\//);
   const goa = page.url().split("?")[0];
   await expect(page.getByTestId("tour-card")).toHaveCount(0); // the tour only starts on the Rajasthan sample
@@ -183,7 +183,7 @@ test("examples: home lists 4 example trips; a copy is reused, not duplicated; Ov
 
   // Back home, the card opens the same copy.
   await page.goto("/");
-  await page.getByRole("button", { name: "Open the Goa Beach Week example" }).click();
+  await page.getByRole("button", { name: /: Goa Beach Week$/ }).click();
   await page.waitForURL(/\/trip\//);
   expect(page.url().split("?")[0]).toBe(goa);
 
@@ -209,7 +209,7 @@ test("examples: home lists 4 example trips; a copy is reused, not duplicated; Ov
 test("phone: the AI chat fills the screen; menu (top left), history, new chat and the info button work", async ({ browser }) => {
   const page = await newUser(browser, true);
   await page.goto("/");
-  await page.getByRole("button", { name: "Open the Europe by Rail example" }).click();
+  await page.getByRole("button", { name: /: Europe by Rail$/ }).click();
   await page.waitForURL(/\/trip\//);
   // Header: menu (top left) instead of a settings button, a theme switch, and only the trip's name.
   await expect(page.getByRole("button", { name: "More sections" })).toHaveCount(0);

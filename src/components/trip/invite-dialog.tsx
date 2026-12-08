@@ -56,7 +56,7 @@ export function InviteBlock({ trip, layout = "row" }: { trip: Trip; layout?: "ro
         </div>
         <p className={cn("flex items-center gap-2 text-xs text-muted-foreground", layout === "stack" && "justify-center")}>
           Join code
-          <button className="font-mono text-lg font-bold tracking-[0.25em] text-foreground" onClick={() => copy(trip.joinCode, "Code")} aria-label="Copy join code">
+          <button className="font-mono text-lg font-bold tracking-[0.25em] text-foreground" onClick={() => copy(trip.joinCode, "Code")} aria-label={`${trip.joinCode}: copy join code`}>
             {trip.joinCode}
           </button>
         </p>

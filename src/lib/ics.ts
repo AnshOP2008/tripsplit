@@ -70,3 +70,19 @@ export function buildIcs(trip: IcsTrip, stops: IcsStop[], legs: { fromId: string
   lines.push("END:VCALENDAR");
   return lines.map(fold).join("\r\n") + "\r\n";
 }
+
+/**
+ * "Add to Google Calendar" link for the whole trip (Google Calendar's public event template URL,
+ * no API key or sign-in needed): an all-day event over the trip dates with the route in the details.
+ */
+export function googleCalendarUrl(trip: IcsTrip, stops: IcsStop[]): string {
+  const route = stops.map((s) => s.name).join(" → ") || `${trip.origin} → ${trip.destination}`;
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: `🧳 ${trip.name}`,
+    dates: `${date(trip.startDate)}/${nextDay(trip.endDate)}`,
+    details: `Route: ${route}\nPlanned with TripSplit.`,
+    location: trip.destination,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}

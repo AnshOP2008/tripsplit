@@ -17,7 +17,7 @@ import { ConflictError, deleteStop, moveStop, setLeg, startOfDay, updateStop } f
 import { estimateRoute, formatDistance, formatDuration, routeBetween } from "@/lib/geo";
 import { googleFlights, googleMapsDirections, suggestMode, suggestTimes } from "@/lib/route-suggest";
 import { formatDateTime, fromLocalInput, toLocalInput } from "@/lib/time";
-import { buildIcs } from "@/lib/ics";
+import { buildIcs, googleCalendarUrl } from "@/lib/ics";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 import { useNow } from "@/lib/use-now";
@@ -96,6 +96,14 @@ export function RoutePlanner() {
           <Button size="sm" variant="outline" className="ml-auto" onClick={exportCalendar}>
             <CalendarPlus /> Add to calendar
           </Button>
+          <a
+            href={googleCalendarUrl(trip, stops)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border-2 border-foreground bg-background px-2.5 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <ExternalLink className="size-4" aria-hidden="true" /> Google Calendar
+          </a>
         </div>
         <div className="flex flex-wrap gap-2" data-tour="route-suggest">
           {!ctx.closed && stops.length > 1 && (
@@ -279,7 +287,7 @@ function LegRow({ from, to, leg, onMode, onInsert }: { from: Stop; to: Stop; leg
           <LegHelp from={from} to={to} mode={mode} onMode={onMode} />
         )}
         {!ctx.closed && (
-          <Button size="xs" variant="ghost" className="ml-auto text-primary-text" onClick={onInsert} aria-label={`Add a stop between ${from.name} and ${to.name}`}>
+          <Button size="xs" variant="ghost" className="ml-auto text-primary-text" onClick={onInsert} aria-label={`Stop here: add a stop between ${from.name} and ${to.name}`}>
             <Plus /> Stop here
           </Button>
         )}
@@ -342,7 +350,7 @@ function LegHelp({ from, to, mode, onMode }: { from: Stop; to: Stop; mode: Trave
           onClick={() => onMode(best.mode)}
           className="inline-flex items-center gap-1 rounded-full border-2 border-dashed border-primary-text px-2 py-0.5 text-[11px] font-semibold text-primary-text hover:bg-primary/10"
           title={best.reason}
-          aria-label={`Suggested: ${MODE_META[best.mode].label}, about ${formatDuration(best.durationS)}. ${best.reason}. Tap to use it.`}
+          aria-label={`${MODE_META[best.mode].label} ≈ ${formatDuration(best.durationS)}: suggested. ${best.reason}. Tap to use it.`}
         >
           <Sparkles className="size-3" /> {MODE_META[best.mode].label} ≈ {formatDuration(best.durationS)}
         </button>

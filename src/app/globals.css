@@ -31,9 +31,9 @@
 
   /* meaning */
   --positive: #047857;                /* Owed / OK: money coming back to you, settled, success toasts */
-  --negative: #DC2626;                /* You owe: money you owe, errors */
-  --warning: #B45309;                 /* Heads-up: late joiner, possible duplicate, pending approval, offline */
-  --destructive: #DC2626;             /* Delete, close trip, deny */
+  --negative: #B91C1C;                /* You owe: money you owe, errors (6.5:1 on white, AA even on its 13% tint) */
+  --warning: #92400E;                 /* Heads-up: late joiner, possible duplicate, pending approval, offline (AA on its tint) */
+  --destructive: #B91C1C;             /* Delete, close trip, deny (AA on light backgrounds) */
   --destructive-foreground: #FFFFFF;
   --friend: #059669;                  /* Friendship green (from 2.3): "Stay friends." on landing */
 

@@ -267,7 +267,7 @@ function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
   const comments = ctx.messages.filter((m) => m.section === `exp:${e.id}` && !m.deleted).length;
   return (
     <li className="rounded-[10px] border-2 border-ink bg-card shadow-btn">
-      <button onClick={onOpen} disabled={ctx.closed} className="flex w-full items-center gap-3 rounded-[8px] p-3 text-left hover:bg-muted/40 disabled:cursor-default" aria-label={`${e.title}, ${payer?.name ?? "someone"} paid`}>
+      <button onClick={onOpen} disabled={ctx.closed} className="flex w-full items-center gap-3 rounded-[8px] p-3 text-left hover:bg-muted/40 disabled:cursor-default">
         <span className="grid size-10 shrink-0 place-items-center rounded-[8px]" style={{ background: tint(M.color, 14), color: M.color }}>
           <M.icon className="size-5" />
         </span>

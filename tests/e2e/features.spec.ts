@@ -22,7 +22,7 @@ test("payment: payer says I paid → receiver confirms → balances change only 
   await dlg.getByRole("button", { name: "I paid ₹500" }).click();
   await expect(dlg).toBeHidden();
   await expect(riya.getByText(/Riya says they paid ₹500/)).toBeVisible();
-  await expect(riya.getByRole("button", { name: "Explain Riya's balance" })).toContainText("−₹500");
+  await expect(riya.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText("−₹500");
 
   // Aman gets it in his inbox (badge), with Riya's note, adds his own and confirms there.
   await aman.goto(`${url}?tab=balances`);
@@ -42,7 +42,7 @@ test("payment: payer says I paid → receiver confirms → balances change only 
   await riya.keyboard.press("Escape");
 
   // Now both see everyone settled and both notes on the payment.
-  await expect(riya.getByRole("button", { name: "Explain Riya's balance" })).toContainText("settled");
+  await expect(riya.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText("settled");
   await expect(riya.getByRole("main").getByText("“Got it, thanks”")).toBeVisible();
   await expect(aman.getByText("Everyone is settled up.")).toBeVisible();
 });
@@ -161,8 +161,8 @@ test("chat bill: post receipt → people claim what they had → exact-split exp
   await ad.getByRole("button", { name: "Add expense" }).click();
   await expect(ad).toBeHidden();
   await aman.goto(`${url}?tab=balances`);
-  await expect(aman.getByRole("button", { name: "Explain Riya's balance" })).toContainText("−₹600");
-  await expect(aman.getByRole("button", { name: "Explain Karan's balance" })).toContainText("−₹400");
+  await expect(aman.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText("−₹600");
+  await expect(aman.getByRole("button", { name: /^Explain balance: Karan\b/ })).toContainText("−₹400");
 
   // Riya pays her part from the bill; Aman confirms; her row gets the ✓.
   await expect(riya.getByLabel("Not paid back yet").first()).toBeVisible();
@@ -178,7 +178,7 @@ test("chat bill: post receipt → people claim what they had → exact-split exp
   await riya.setViewportSize({ width: 390, height: 844 });
   await maybeShot(riya, "bill-mobile");
   await riya.setViewportSize({ width: 1280, height: 860 });
-  await expect(aman.getByRole("button", { name: "Explain Riya's balance" })).toContainText("settled");
+  await expect(aman.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText("settled");
 
   // Poll in #travel: Riya votes, Aman sees it.
   await karan.goto(`${url}?tab=chat&c=travel`);
@@ -189,9 +189,9 @@ test("chat bill: post receipt → people claim what they had → exact-split exp
   await karan.getByLabel("Option 2").fill("Fort");
   await karan.getByRole("button", { name: "Post poll" }).click();
   await riya.goto(`${url}?tab=chat&c=travel`);
-  await riya.getByRole("button", { name: /^Vote Beach/ }).click();
+  await riya.getByRole("button", { name: /^Beach\b/ }).click();
   await aman.goto(`${url}?tab=chat&c=travel`);
-  await expect(aman.getByRole("button", { name: "Vote Beach, 1 vote" })).toBeVisible();
+  await expect(aman.getByRole("button", { name: /^Beach\b.*\b1 vote\b/ })).toBeVisible();
   await maybeShot(aman, "poll-desktop");
 
   // Comment on the expense; others see it with a count on the list.

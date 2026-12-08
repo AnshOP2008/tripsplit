@@ -380,7 +380,7 @@ function SettingsCard() {
                 <p.icon className={cn("size-5 shrink-0", on ? "text-secondary-foreground" : "text-muted-foreground")} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">{p.label}</span>
-                  <span className="block text-xs text-muted-foreground">{p.desc}</span>
+                  <span className={cn("block text-xs", on ? "text-secondary-foreground" : "text-muted-foreground")}>{p.desc}</span>
                 </span>
                 <span className={cn("relative h-6 w-10 shrink-0 rounded-full border-2 border-ink transition-colors", on ? "bg-primary" : "bg-muted")} aria-hidden>
                   <span className={cn("absolute top-0.5 size-4 rounded-full border-2 border-ink bg-card transition-all", on ? "left-[18px]" : "left-0.5")} />

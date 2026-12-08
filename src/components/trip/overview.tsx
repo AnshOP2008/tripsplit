@@ -142,7 +142,7 @@ export function Overview({ onAdd, go, onInvite, others, askAi }: { onAdd: () => 
           Plan route <ArrowRight />
         </Button>
       </div>
-      <ol className="flex items-center gap-1.5 overflow-x-auto px-(--card-spacing) pb-1 text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ol tabIndex={0} aria-label="Route stops and travel modes" className="flex items-center gap-1.5 overflow-x-auto px-(--card-spacing) pb-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {stops.map((s, i) => {
           const leg = i < stops.length - 1 ? legs.find((l) => l.fromId === s.id && l.toId === stops[i + 1].id) : null;
           const M = leg ? MODE_META[leg.mode] : null;

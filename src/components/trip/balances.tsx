@@ -98,8 +98,8 @@ export function BalancesTab() {
                       setWhy(m.id);
                       if (!window.matchMedia("(min-width: 1024px)").matches) setExplain(m.id);
                     }}
-                    aria-label={`Explain ${m.name}'s balance`}
                   >
+                    <span className="sr-only">Explain balance: </span>
                     <div className="flex items-center gap-3">
                       <Avatar name={m.name} color={m.color} size={36} />
                       <div className="min-w-0 flex-1">

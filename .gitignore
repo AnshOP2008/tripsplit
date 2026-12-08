@@ -60,3 +60,6 @@ PLAN.md
 
 # Screenshot captures (PNG) are converted to WebP before committing, to keep the repo small
 docs/screenshots/*.png
+/.next-prodemu/
+/.vitest/
+/coverage/

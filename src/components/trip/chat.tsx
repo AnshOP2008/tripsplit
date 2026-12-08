@@ -202,7 +202,7 @@ function ConversationView({ conv, onBack, onOpen, initialReply }: { conv: Conver
   const list = messagesIn(ctx, conv);
   const pinned = list.filter((m) => m.pinned && !m.deleted).at(-1);
   const [reply, setReply] = useState<Message["replyTo"]>(initialReply);
-  const endRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLLIElement>(null);
   const author: Author = { uid: ctx.actor.uid, memberId: me.id, name: me.name };
 
   // Mark as read while it's open, and keep the newest message in view.
@@ -249,7 +249,7 @@ function ConversationView({ conv, onBack, onOpen, initialReply }: { conv: Conver
         {list.map((m, i) => (
           <MessageRow key={m.id} m={m} prev={list[i - 1]} conv={conv} onReply={() => setReply(replyRef(m, conv))} onOpen={onOpen} />
         ))}
-        <div ref={endRef} />
+        <li ref={endRef} aria-hidden="true" />
       </ol>
       <Composer conv={conv} reply={reply} onCancelReply={() => setReply(null)} onSend={send} />
     </>

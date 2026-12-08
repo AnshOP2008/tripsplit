@@ -26,7 +26,8 @@ service cloud.firestore {
     // Read-only report snapshots an admin chose to share by link. Anyone with the link can read;
     // only an admin of that trip can publish, refresh or remove it.
     match /publicReports/{reportId} {
-      allow read: if true;
+      // `get` only: a link opens its one report, but nobody can list every shared report.
+      allow get: if true;
       allow create: if signedIn() && isAdmin(request.resource.data.tripId);
       allow update: if signedIn() && isAdmin(resource.data.tripId) && request.resource.data.tripId == resource.data.tripId;
       allow delete: if signedIn() && isAdmin(resource.data.tripId);
@@ -34,7 +35,8 @@ service cloud.firestore {
 
     // Join codes: public lookup of the minimum needed to show the join page.
     match /joinCodes/{code} {
-      allow read: if signedIn();
+      // `get` only: you must know the code; listing every code (and so every trip) is refused.
+      allow get: if signedIn();
       allow create: if signedIn() && request.resource.data.createdBy == uid();
       allow update, delete: if signedIn() && isAdmin(resource.data.tripId);
     }
@@ -60,7 +62,13 @@ service cloud.firestore {
         allow create: if isAdmin(tripId)
           || (signedIn() && memberId == uid() && request.resource.data.uid == uid()
               && request.resource.data.role == 'member'
-              && trip(tripId).joinPolicy == 'open' && trip(tripId).status != 'closed');
+              && trip(tripId).joinPolicy == 'open' && trip(tripId).status != 'closed'
+              // PDF §4.1.3: the join time is recorded as *now*. A joiner can't backdate it to share
+              // (or dodge) earlier expenses: one period, starting within a few minutes of the server clock.
+              && request.resource.data.periods.size() == 1
+              && request.resource.data.periods[0].joinedAt > request.time.toMillis() - 300000
+              && request.resource.data.periods[0].joinedAt < request.time.toMillis() + 300000
+              && request.resource.data.periods[0].leftAt == null);
         // Members can edit their own name/colour/UPI id; admins can edit anything (roles, leave dates).
         allow update: if isAdmin(tripId)
           || (isMember(tripId) && resource.data.uid == uid() && onlyChanges(['name', 'color', 'upiId', 'phone', 'lastSeenAt', 'viewing']));
@@ -83,7 +91,10 @@ service cloud.firestore {
 
       match /legs/{legId} {
         allow read: if isMember(tripId);
-        allow write: if isMember(tripId);
+        // PDF §4.2.3: every leg has one of the supported travel modes.
+        allow create, update: if isMember(tripId)
+          && request.resource.data.mode in ['car', 'bus', 'train', 'flight', 'bike', 'walk', 'ferry', 'metro'];
+        allow delete: if isMember(tripId);
       }
 
       match /expenses/{expenseId} {
@@ -93,7 +104,8 @@ service cloud.firestore {
           && request.resource.data.createdBy == uid()
           && request.resource.data.amount is int && request.resource.data.amount > 0;
         allow update: if isMember(tripId) && isOpen(tripId) && bumpsVersion()
-          && request.resource.data.amount is int && request.resource.data.amount > 0;
+          && request.resource.data.amount is int && request.resource.data.amount > 0
+          && request.resource.data.createdBy == resource.data.createdBy;
         allow delete: if isAdmin(tripId) && isOpen(tripId);
       }
 

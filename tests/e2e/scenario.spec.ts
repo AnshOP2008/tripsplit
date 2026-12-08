@@ -60,7 +60,7 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
   await expect(aman).toHaveURL(/\/trip\//);
   const invite = aman.getByRole("dialog");
   await expect(invite.getByText("Join code")).toBeVisible();
-  const code = (await invite.getByRole("button", { name: "Copy join code" }).innerText()).trim();
+  const code = (await invite.getByRole("button", { name: /copy join code$/ }).innerText()).trim();
   expect(code).toMatch(/^[A-Z0-9]{6}$/);
   await shot(aman, "02-invite");
   await aman.keyboard.press("Escape");
@@ -98,7 +98,7 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
 
   // 5. Day 3: Ajmer is inserted between Jaipur and Pushkar — everyone sees the new order ---
   await aman.goto(`${tripUrl}?tab=route`);
-  await aman.getByRole("button", { name: "Add a stop between Jaipur and Pushkar" }).click();
+  await aman.getByRole("button", { name: /add a stop between Jaipur and Pushkar$/ }).click();
   const sheet = aman.getByRole("dialog");
   await sheet.locator("#stopname").fill("Ajmer");
   await sheet.getByRole("button", { name: "Add stop" }).click();
@@ -116,8 +116,8 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
 
   // Neha is NOT charged for the hotel or dinner (she joined after them).
   await neha.goto(`${neha.url().split("?")[0]}?tab=balances`);
-  await expect(neha.getByRole("button", { name: "Explain Neha's balance" })).toContainText("−₹300");
-  await neha.getByRole("button", { name: "Explain Neha's balance" }).click();
+  await expect(neha.getByRole("button", { name: /^Explain balance: Neha\b/ })).toContainText("−₹300");
+  await neha.getByRole("button", { name: /^Explain balance: Neha\b/ }).click();
   // Desktop shows the "Why…" card inline; it also opens the full breakdown.
   await expect(neha.getByRole("heading", { name: /Why does Neha owe ₹300\?|Why do you owe ₹300\?/ })).toBeVisible();
   await neha.getByRole("button", { name: "Open full breakdown" }).click();
@@ -155,7 +155,7 @@ test("two people editing the same stop at once: one save wins, the other is told
   await a.locator("#dest").fill("Gokarna");
   await a.getByRole("button", { name: "Create trip" }).click();
   await expect(a).toHaveURL(/\/trip\//);
-  const code = (await a.getByRole("button", { name: "Copy join code" }).innerText()).trim();
+  const code = (await a.getByRole("button", { name: /copy join code$/ }).innerText()).trim();
   await a.keyboard.press("Escape");
   const b = await newUser(browser);
   await joinTrip(b, code, "Bilal");
@@ -187,7 +187,7 @@ test("approval-required trip: request, admin approves, joiner is let in automati
   await admin.getByRole("radio", { name: /Approve each person/ }).click();
   await admin.getByRole("button", { name: "Create trip" }).click();
   await expect(admin).toHaveURL(/\/trip\//);
-  const code = (await admin.getByRole("button", { name: "Copy join code" }).innerText()).trim();
+  const code = (await admin.getByRole("button", { name: /copy join code$/ }).innerText()).trim();
   await admin.keyboard.press("Escape");
   const tripUrl = admin.url().split("?")[0];
 

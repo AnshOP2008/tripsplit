@@ -1,6 +1,7 @@
 "use client";
 
 import type { Category } from "@/lib/domain";
+import { auth } from "@/lib/firebase";
 
 export interface ParsedExpense {
   title?: string;
@@ -67,8 +68,18 @@ function capitalise(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** POST to the AI route with the user's Firebase ID token (the route refuses anonymous callers). */
+export async function aiFetch(task: string, body: unknown): Promise<Response> {
+  const token = await auth().currentUser?.getIdToken().catch(() => undefined);
+  return fetch(`/api/ai/${task}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+}
+
 async function post<T>(task: string, body: unknown): Promise<T> {
-  const r = await fetch(`/api/ai/${task}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const r = await aiFetch(task, body);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `AI request failed (${r.status})`);
   return j as T;

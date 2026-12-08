@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildIcs } from "./ics";
+import { buildIcs, googleCalendarUrl } from "./ics";
 
 const trip = { id: "t1", name: "Rajasthan Trip", startDate: "2026-12-02", endDate: "2026-12-07", origin: "Delhi", destination: "Udaipur" };
 const T = (iso: string) => Date.parse(iso);
@@ -29,5 +29,15 @@ describe("calendar export", () => {
     expect(ics).toContain("DTSTART:20261202T110000Z");
     expect(ics).toContain("DESCRIPTION:Hotel\\; pool\\, rooftop"); // escaped
     for (const line of ics.split("\r\n")) expect(line.length).toBeLessThanOrEqual(75);
+  });
+});
+
+describe("Google Calendar link", () => {
+  it("covers the trip dates (end exclusive) and lists the route", () => {
+    const url = new URL(googleCalendarUrl(trip, [{ id: "a", name: "Delhi" }, { id: "b", name: "Jaipur" }, { id: "c", name: "Udaipur" }]));
+    expect(url.hostname).toBe("calendar.google.com");
+    expect(url.searchParams.get("action")).toBe("TEMPLATE");
+    expect(url.searchParams.get("dates")).toBe("20261202/20261208");
+    expect(url.searchParams.get("details")).toContain("Delhi → Jaipur → Udaipur");
   });
 });

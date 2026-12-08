@@ -16,7 +16,7 @@ export async function createTrip(page: Page, you: string, name = "Goa Trip") {
   await page.getByRole("button", { name: "Create trip" }).click();
   await expect(page).toHaveURL(/\/trip\//);
   const invite = page.getByRole("dialog");
-  const code = (await invite.getByRole("button", { name: "Copy join code" }).innerText()).trim();
+  const code = (await invite.getByRole("button", { name: /copy join code$/ }).innerText()).trim();
   await page.keyboard.press("Escape");
   return { url: page.url().split("?")[0], code };
 }

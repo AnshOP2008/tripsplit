@@ -132,7 +132,7 @@ export default function JoinClient() {
           <ThemeToggle />
         </div>
       </header>
-      <main className="mx-auto max-w-md px-4 py-10">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-md px-4 py-10">
         {state.kind === "loading" && (
           <div className="flex items-center justify-center gap-2 py-20 text-muted-foreground">
             <Spinner /> Checking invite…

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { allow, cached, chatJSON, remember } from "@/lib/ai/providers";
 import { InsightsSchema, ParsedExpenseSchema, SuggestionSchema } from "@/lib/ai/schemas";
+import { AuthError, verifyFirebaseUser } from "@/lib/ai/verify-user";
 
 /**
  * POST /api/ai/parse    { text, members[], currency, me, today }   → proposed expense fields
@@ -14,11 +15,27 @@ import { InsightsSchema, ParsedExpenseSchema, SuggestionSchema } from "@/lib/ai/
  */
 export async function POST(req: NextRequest, ctx: { params: Promise<{ task: string }> }) {
   const { task } = await ctx.params;
+  if (!TASKS.has(task)) return NextResponse.json({ error: "Unknown task" }, { status: 404 });
+
+  let uid: string;
+  try {
+    uid = await verifyFirebaseUser(req.headers.get("authorization"));
+  } catch (e) {
+    return NextResponse.json({ error: e instanceof AuthError ? e.message : "Sign-in required" }, { status: 401 });
+  }
+  // Limit per signed-in user and per network address (Vercel sets x-forwarded-for; spoofed values
+  // still hit the per-user limit, and a new anonymous account per request is itself rate-limited by Firebase).
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!allow(ip)) return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
+  if (!allow(`u:${uid}`) || !allow(`ip:${ip}`, 20)) return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Body must be JSON" }, { status: 400 });
+  }
 
   try {
-    const body = await req.json();
     if (task === "parse") return NextResponse.json(await parse(body));
     if (task === "receipt") return NextResponse.json(await receipt(body));
     if (task === "suggest") return NextResponse.json(await suggest(body));
@@ -26,11 +43,15 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ task: stri
     if (task === "chat") return NextResponse.json(await chat(body));
     return NextResponse.json({ error: "Unknown task" }, { status: 404 });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    // Don't leak provider details to the client beyond a short reason.
-    return NextResponse.json({ error: msg.startsWith("All AI providers failed") ? "AI is busy right now" : msg }, { status: 503 });
+    // Bad input is the caller's fault (400) and says which field; provider failures say only "busy" (503).
+    if (e instanceof z.ZodError) return NextResponse.json({ error: "Invalid request", fields: e.issues.map((i) => i.path.join(".")) }, { status: 400 });
+    if (e instanceof BadRequest) return NextResponse.json({ error: e.message }, { status: 400 });
+    return NextResponse.json({ error: "AI is busy right now. The rest of the app works without it." }, { status: 503 });
   }
 }
+
+const TASKS = new Set(["parse", "receipt", "suggest", "insights", "chat"]);
+class BadRequest extends Error {}
 
 const ParseIn = z.object({ text: z.string().min(2).max(300), members: z.array(z.string().max(40)).max(30), currency: z.string().length(3), me: z.string().max(40), today: z.string() });
 
@@ -159,7 +180,7 @@ const ChatOut = z.object({ reply: z.string().min(1).max(6000) });
 
 async function chat(body: unknown) {
   const i = ChatIn.parse(body);
-  if (i.messages[i.messages.length - 1].role !== "user") throw new Error("The last message must be a question");
+  if (i.messages[i.messages.length - 1].role !== "user") throw new BadRequest("The last message must be a question");
   const { data, provider } = await chatJSON({
     maxTokens: 900,
     validate: (x) => ChatOut.parse(x),

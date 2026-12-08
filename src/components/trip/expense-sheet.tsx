@@ -111,7 +111,7 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
     }
     setRows(r);
     /* eslint-enable react-hooks/set-state-in-effect */
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset the form only when the sheet opens or switches expense, not on every live update
   }, [open, expense?.id]);
 
   // Late-joiner rule: when the date or tagged stop changes, re-pick the default participants

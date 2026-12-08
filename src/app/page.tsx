@@ -69,7 +69,7 @@ function HeroArt() {
                     <span className="flex w-7 justify-center">
                       <span className="h-6 border-l-[3px] border-dashed" style={{ borderColor: M.color }} />
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-[6px] border-[1.5px] px-1.5 text-[11px] font-semibold" style={{ color: M.color, borderColor: M.color }}>
+                    <span className="inline-flex items-center gap-1 rounded-[6px] border-[1.5px] px-1.5 text-[11px] font-semibold text-foreground" style={{ borderColor: M.color }}>
                       <M.icon className="size-3" /> {M.label.split(" /")[0]}
                     </span>
                   </div>
@@ -160,7 +160,7 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1">
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 md:grid-cols-[1.05fr_1fr] md:py-16">
           <div className="flex flex-col gap-5">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-card px-3 py-1 text-xs font-semibold">
@@ -218,7 +218,7 @@ export default function Home() {
                       ))}
                     </ul>
                     <div className="flex items-center gap-2 pt-1">
-                      <Button size="sm" onClick={() => startDemo(x.key)} disabled={!!demoLoading} aria-label={`Open the ${x.name} example`}>
+                      <Button size="sm" onClick={() => startDemo(x.key)} disabled={!!demoLoading} aria-label={`${mine ? "Open your copy" : "Open example"}: ${x.name}`}>
                         {demoLoading === x.key ? <Spinner /> : <MapPinned />} {mine ? "Open your copy" : "Open example"}
                       </Button>
                       {mine && (

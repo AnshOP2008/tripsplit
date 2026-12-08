@@ -445,9 +445,9 @@ async function versionedUpdate(ref: DocumentReference, expectedVersion: number, 
 }
 
 function stripId<T extends { id: string }>(x: T): Record<string, unknown> {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id, ...rest } = x;
-  return rest as Record<string, unknown>;
+  const rest: Record<string, unknown> = { ...x };
+  delete rest.id; // the id is the document key, not a field
+  return rest;
 }
 
 /** The receiver asks the payer to pay. Stored so the payer sees it in their inbox on any device. */

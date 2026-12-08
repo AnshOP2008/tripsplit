@@ -6,5 +6,22 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts", "tests/unit/**/*.test.ts"],
     environment: "node",
+    // `npm run coverage`: the pure, deterministic logic (money engine and helpers). Firestore writes
+    // and React screens are covered by the Playwright end-to-end tests and the security-rules tests instead.
+    coverage: {
+      provider: "v8",
+      include: [
+        "src/lib/money/**/*.ts",
+        "src/lib/payments.ts",
+        "src/lib/ics.ts",
+        "src/lib/insights.ts",
+        "src/lib/route-suggest.ts",
+        "src/lib/trip-context.ts",
+        "src/lib/ai-chats.ts",
+      ],
+      exclude: ["**/*.test.ts"],
+      reporter: ["text", "text-summary"],
+      thresholds: { "src/lib/money/**": { statements: 90, lines: 90, functions: 95 } },
+    },
   },
 });

@@ -22,8 +22,43 @@
 
 ---
 
+## For evaluators
+
+**Chosen vertical:** *TripSplit*, a collaborative group trip planner with multi-stop routes and fair, automatic expense settlement (GDG IIT Patna × Hack2Skill PromptWars).
+
+**60-second path:** open https://tripsplit-gdg.vercel.app → **Try the demo trip** (no sign-up; you get your own copy of the §9 Rajasthan scenario) → *Skip the tour* → **Route & map** (5 stops, a different travel mode per leg, Ajmer inserted mid-route) → **Expenses** (Neha joined on Day 4 and is greyed out on earlier expenses) → **Balances** (drag the time slider; tap a balance for *Why do I owe?*) → **Analytics** (charts and the 3-payment settlement). Open the same trip link in a second browser to see changes sync live.
+
+### Evidence for each judging parameter
+
+| Parameter | What we did | Proof you can open |
+|---|---|---|
+| **Problem statement alignment** | Every §4 requirement and every §5 edge case is implemented and mapped to code and to a test. The §9 scenario is the one-click demo, and its exact numbers are asserted in tests. | [Requirement checklist](#requirement-checklist) · [Edge cases](#edge-cases-5) · [`money.test.ts`](src/lib/money/money.test.ts) · [`scenario.spec.ts`](tests/e2e/scenario.spec.ts) |
+| **Code quality** | Strict TypeScript, **zero `any`**, ESLint clean. Money logic is a pure, UI-free module of small single-purpose files (`allocate`, `split`, `eligibility`, `balances`, `settle`, `bill`, `analytics`). Firestore writes live in `src/lib/db`, screens in `src/components/trip`, one validated API route. Comments explain *why*. | [`src/lib/money/`](src/lib/money) · [`src/lib/db/ops.ts`](src/lib/db/ops.ts) · [`route.ts`](src/app/api/ai/[task]/route.ts) · [CI](.github/workflows/ci.yml) |
+| **Security** | Firestore rules enforce membership, admin-only actions, receiver-only payment confirmation, private DMs, a server-checked join time and version-checked edits, proven by **14 rules tests on the emulator**. The AI route requires a verified Firebase ID token, validates every input with zod (400 on bad input), rate-limits per user and per IP, and keeps keys server-side. CSP, HSTS, `X-Frame-Options: DENY`, nosniff, Referrer- and Permissions-Policy on every response. `npm audit`: **0 vulnerabilities**. No secrets in the repo or its history. | [`SECURITY.md`](SECURITY.md) · [`firestore.rules`](firestore.rules) · [`firestore.rules.test.ts`](tests/rules/firestore.rules.test.ts) · [`next.config.ts`](next.config.ts) · [`verify-user.ts`](src/lib/ai/verify-user.ts) · [`ai-route.test.ts`](tests/unit/ai-route.test.ts) |
+| **Efficiency** | Integer money maths; balances in O(expenses × participants); settlement is exact in O(2ⁿ·n) for up to 18 people with a balance, with a greedy fallback after that. Pages are prerendered and served from the CDN. Live data comes from Firestore listeners with an offline cache, so there is no polling. AI is called only when the user asks, results are cached (server, device and Firestore), and the input is capped (≤ 9,000 characters, last 10 messages). Heavy pieces (map, OCR) load only when used. Photos are shrunk in the browser before upload. | [Efficiency](#efficiency) · [`settle.ts`](src/lib/money/settle.ts) · [`providers.ts`](src/lib/ai/providers.ts) |
+| **Testing** | **75 unit and property-based tests** (fast-check: random splits up to 10¹² paise and 40 people, settlement never worse than greedy). Coverage of the pure logic: **92.8% statements, 94.7% lines** (money engine 97.6% lines, 100% functions; CI fails below 90%). **14 security-rules tests.** **17 Playwright end-to-end tests**: 13 multi-user tests (4 browsers playing the §9 story, concurrent edits, chat privacy and payments) plus 4 accessibility scans. | [Testing](#testing) · [`tests/`](tests) · [`vitest.config.mts`](vitest.config.mts) |
+| **Accessibility** | axe-core (WCAG 2.0, 2.1 and 2.2 A/AA) scans of the home page and all 9 trip screens in **light and dark mode, on desktop and phone**, with **0 violations**. Skip link, landmarks, labelled icon buttons, visible focus rings, keyboard-operable tour and dialogs, ≥ 40 px touch targets, `prefers-reduced-motion`, and no meaning carried by colour alone. | [`a11y.spec.ts`](tests/e2e/a11y.spec.ts) · [Accessibility](#accessibility) |
+
+**More:** [design decisions](docs/DECISIONS.md) · [security model](SECURITY.md) · live smoke test: `node scripts/verify-live.mjs` (pages, security headers, 404s, health and AI-route sign-in check).
+
+### Approach and logic (short)
+1. **Money is deterministic code.** Integer minor units, the largest-remainder method so splits always add up, per-member join/leave *periods* for the late-joiner rule, then an exact minimum-payments settlement. AI never touches a number ([details](#how-the-money-logic-works)).
+2. **Collaboration is real-time and conflict-safe.** Every member's browser listens to Firestore. Each stop and expense carries a `version`, and the security rules reject a stale write, so two people editing at once can't silently overwrite each other.
+3. **The server is the source of truth for permissions.** The UI hides what you can't do, and `firestore.rules` refuses it anyway (tested).
+4. **AI is an optional helper.** It fills forms from a sentence or a receipt photo, suggests places and answers questions about the trip. The app works fully without it.
+
+### Assumptions
+- A trip is small (typically 2–20 people), so the exact settlement search is instant. Above 18 people with a non-zero balance it falls back to greedy, which uses at most n − 1 payments.
+- Joining needs only a name: each device gets a Firebase anonymous account. Someone using two devices appears as two members unless the admin merges them by hand.
+- "Charged from their join time" uses the expense's date and time. An expense dated before someone joined excludes them unless an admin explicitly includes them (shown with a 🔒).
+- Foreign-currency expenses use the exchange rate of the expense date (ECB data), which is saved with the expense so balances never change later.
+- Deployment is on **Vercel**, which the problem statement lists as an allowed host (§7), with Firebase for the database and auth.
+
+---
+
 ## Contents
 
+0. [For evaluators](#for-evaluators) (evidence per judging parameter)
 1. [Features](#features)
 2. [How the money logic works](#how-the-money-logic-works) (late joiners, rounding, settlement)
 3. [Requirement checklist](#requirement-checklist) (every item of §4 → where it lives)
@@ -31,7 +66,7 @@
 5. [Extra features](#extra-features)
 6. [Tech stack and architecture](#tech-stack-and-architecture)
 7. [Run it locally](#run-it-locally) and [environment variables](#environment-variables)
-8. [Testing](#testing)
+8. [Testing](#testing), [security](#security), [efficiency](#efficiency) and [accessibility](#accessibility)
 9. [Screenshots](#screenshots)
 
 ---
@@ -49,7 +84,7 @@
 
 ## How the money logic works
 
-All money logic is deterministic TypeScript in [`src/lib/money/`](src/lib/money). It has no UI or database code and no AI. **54 unit and property-based tests** cover it ([`money.test.ts`](src/lib/money/money.test.ts), [`payments.test.ts`](src/lib/payments.test.ts)), including the exact §9 scenario.
+All money logic is deterministic TypeScript in [`src/lib/money/`](src/lib/money). It has no UI or database code and no AI. **49 unit and property-based tests** cover it ([`money.test.ts`](src/lib/money/money.test.ts), [`payments.test.ts`](src/lib/payments.test.ts)), including the exact §9 scenario.
 
 ### 1. Amounts are integers
 Every amount is stored in **minor units** (paise, cents) as an integer, so there are no floating-point errors. `₹2,400` is stored as `240000`.
@@ -95,7 +130,6 @@ A group of `k` people whose balances add up to zero can always settle with `k �
 
 The usual greedy approach is **not** always optimal, and a test proves the difference. With balances `A +6, B +4, C −4, D −3, E −3`, greedy uses 4 payments; TripSplit uses 3: `C → B 4`, `D → A 3`, `E → A 3`.
 
-The report also shows how many payments the group saved compared with everyone paying back each payer directly.
 
 ### §9 sample scenario: expected numbers (checked by tests)
 | | Paid | Consumed | Net |
@@ -168,7 +202,7 @@ All of these work on the deployed site.
 2. **Join approval and lock.** The admin chooses *open*, *approval required* (with a request queue) or *locked*, and can **reset the invite link** so old links stop working.
 3. **"Why do I owe ₹X?"** Tap any balance to see every expense and payment behind it, and which expenses someone was *not* charged for because they weren't on the trip.
 4. **Balance time-travel slider.** Balances at any hour of the trip.
-5. **Provably minimal settlement.** Exact algorithm (not just greedy), plus "you saved N payments".
+5. **Provably minimal settlement.** Exact algorithm, not just greedy; a test shows a case where greedy needs 4 payments and TripSplit needs 3.
 6. **UPI settle-up.** "Pay with UPI" links and QR codes, filled in with the payee's UPI ID and the exact amount. *Mark as paid* records the payment and updates balances.
 7. **Live route map.** OpenStreetMap with numbered stops. Tap a leg to see its travel time, distance and when you leave and arrive. Each leg is coloured and dashed by travel mode, with **real road distance and time** (OSRM) for car, bike and walking, and estimates for train, bus, flight and ferry. Shows the route total.
 8. **AI travel suggestions per stop** (the §9 extra): places to see, local food, best time, practical tips, and **stops worth adding on the way** to the next one. Fetched once on request and saved in the trip.
@@ -210,7 +244,7 @@ All of these work on the deployed site.
 
 ### AI, used carefully
 - **AI never calculates money.** It only proposes form values, which the user reviews before saving. The split, balance and settlement code never calls AI.
-- **Several providers in order:** text uses Groq → Gemini → Mistral → OpenRouter (free) → Cerebras; vision uses Gemini → Mistral. If a provider hits its rate limit, times out or returns bad JSON, the next one is tried, and a rate-limited provider is paused for its `retry-after` time.
+- **Several providers in order:** text uses **Google Gemini** → Groq → Mistral → OpenRouter (free) → Cerebras; vision uses Gemini → Mistral. If a provider hits its rate limit, times out or returns bad JSON, the next one is tried, and a rate-limited provider is paused for its `retry-after` time.
 - **Small and cheap:** short prompts, low token limits, JSON mode, replies validated with zod, a per-IP limit, server-side caching, and suggestions saved in Firestore so they're only generated once.
 - **Works without AI:** with no keys set, sentences use the built-in parser, receipts use in-browser OCR, and suggestions show a friendly "try later". The rest of the app is unaffected.
 - **Trip chat is capped:** the summary is at most ~9,000 characters (trip ~5,500 with the newest expenses kept, other trips' totals ~2,800), only the last 10 messages of the open chat are sent, replies are limited to 900 tokens, and the AI is told to quote the app's amounts, never recalculate them.
@@ -227,7 +261,7 @@ All of these work on the deployed site.
 | Data and sync | **Cloud Firestore** (real-time listeners, offline cache, transactions) with security rules |
 | Identity | **Firebase Anonymous Auth**: a stable ID per device, nothing to sign up for |
 | Maps | OpenStreetMap tiles, Photon / Nominatim search, OSRM routing (all free, no keys) |
-| Other APIs | Frankfurter (exchange rates), Open-Meteo (weather), Groq / Gemini / Mistral / OpenRouter (AI, optional) |
+| Other APIs | Frankfurter (exchange rates), Open-Meteo (weather), Google Gemini (first) with Groq / Mistral / OpenRouter / Cerebras fallbacks (AI, optional) |
 | Hosting | **Vercel** (app and AI API route), **Firebase** (database and auth) |
 | Quality | Vitest + fast-check (unit and property tests), Playwright (multi-user end-to-end), ESLint, GitHub Actions CI |
 
@@ -250,9 +284,10 @@ As the rules ask, these are the open-source packages the app is built on (instal
 | qrcode.react | ISC | QR codes (invite, UPI) |
 | sonner | MIT | Toast messages |
 | zod | MIT | Validating AI replies and API input |
+| jose | MIT | Verifying Firebase ID tokens on the AI route |
 | tesseract.js | Apache-2.0 | In-browser receipt OCR fallback |
 | date-fns, react-day-picker, cmdk, motion, next-themes, server-only | MIT | Dates, pickers, command menu, animation, dark mode |
-| vitest, fast-check, @playwright/test, eslint, typescript | MIT / Apache-2.0 | Tests and tooling |
+| vitest, @vitest/coverage-v8, fast-check, @playwright/test, @axe-core/playwright, eslint, typescript | MIT / Apache-2.0 / MPL-2.0 | Tests, coverage, accessibility scans and tooling |
 
 Free external services: OpenStreetMap tiles, Photon / Nominatim (search), OSRM (routing), Frankfurter (exchange rates), Open-Meteo (weather), and optional AI providers (Groq, Gemini, Mistral, OpenRouter, Cerebras).
 
@@ -304,8 +339,8 @@ Deploy: import the repo in Vercel and add the same variables. That's all; there'
 | Variable | Required | What it's for |
 |---|---|---|
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `…_AUTH_DOMAIN`, `…_PROJECT_ID`, `…_STORAGE_BUCKET`, `…_MESSAGING_SENDER_ID`, `…_APP_ID` | yes | Firebase web app config (identifies the project to the browser; access is controlled by the security rules) |
-| `GROQ_API_KEY` | no | First choice for text AI (sentence → expense, stop suggestions) |
-| `GEMINI_API_KEY` | no | Receipt scanning (vision) and backup for text |
+| `GROQ_API_KEY` | no | Backup for text AI |
+| `GEMINI_API_KEY` | no | First choice for all AI: text (sentence → expense, suggestions, chat, insights) and receipt scanning (vision) |
 | `MISTRAL_API_KEY` | no | Backup for text and vision |
 | `OPENROUTER_API_KEY` | no | Backup for text (free models) |
 | `CEREBRAS_API_KEY` | no | Backup for text |
@@ -315,8 +350,10 @@ See [`.env.example`](.env.example). No secrets are committed.
 ## Testing
 
 ```bash
-npm test          # 67 unit + property-based tests (money engine, payments, bills, calendar, insights, route suggestions, AI trip context, AI chat history)
-npm run e2e       # Playwright: 11 multi-user tests (needs `npm run dev`)
+npm test            # 75 unit + property-based tests (money engine, payments, bills, calendar, insights, route suggestions, AI context, AI route guards, security headers)
+npm run coverage    # same, with a coverage report and thresholds
+npm run test:rules:emu  # 14 Firestore security-rules tests in the emulators (needs Java)
+npm run e2e         # Playwright: 13 multi-user tests + 4 accessibility scans (needs a running app)
 npm run lint && npm run typecheck && npm run build
 ```
 
@@ -349,7 +386,36 @@ npm run lint && npm run typecheck && npm run build
   - Example trips: four on the home page, the Goa copy opens without the tour, has its chat and people, is reused on the next click (and *Start over* doesn't list it twice), and Overview's prompts open the AI chat; *My travels* shows the insights with each example once.
   - Phone: the AI chat fills the screen; the ⓘ note, chat history and the top-left section menu work.
 - **Local testing without touching the live project:** `npm run emulators` (Firebase Auth + Firestore emulators with the real security rules; needs Java) and `npm run dev:emu` (port 3100). Then `E2E_BASE_URL=http://localhost:3100 npm run e2e`.
-- **CI** runs lint, type check, unit tests and a production build on every push.
+- **Security rules** (`tests/rules/firestore.rules.test.ts`, 14 tests, real `firestore.rules` in the emulator): strangers can't read trips or list join codes; a joiner can't backdate their join time or make themselves admin; members can't change settings, mark others as left, delete expenses or rewrite who created one; stale edits (version not +1) are refused; only the receiver confirms a payment; private messages are unreadable by a third member; votes are your own; a closed trip takes no new expenses; shared report links can't be listed.
+- **Accessibility** (`tests/e2e/a11y.spec.ts`): axe-core on the home page and all 9 trip screens, light and dark, desktop and phone: 0 violations.
+- **API guards** (`tests/unit/ai-route.test.ts`): 401 without a valid sign-in, 404 for unknown tasks, 400 with field names for bad input, 429 after 8 requests a minute.
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)) runs on every push: lint, strict type check, unit tests with coverage thresholds, `npm audit`, a production build, and the security-rules tests in the Firebase emulators.
+
+## Security
+
+Full threat model and rules in [`SECURITY.md`](SECURITY.md). In short:
+
+- **Server-enforced permissions.** [`firestore.rules`](firestore.rules): only members read a trip; admin-only settings, roles and member changes; a joiner's `joinedAt` must be "now" (checked against the server clock) so nobody can backdate a join; edits must raise `version` by exactly 1; amounts are positive integers; `createdBy` can't be rewritten; only the receiver confirms a payment; DMs readable only by their two people; join codes and shared reports can be fetched by exact ID but never listed. **14 emulator tests** prove these.
+- **AI endpoint.** Requires a Firebase ID token verified against Google's public keys ([`verify-user.ts`](src/lib/ai/verify-user.ts)); zod schemas on every input and every AI reply; 400 for bad input, 401 without sign-in, 429 above 8 requests/min per user (20 per IP); provider errors are never echoed to the client. AI keys exist only on the server.
+- **Prompt injection.** Trip text goes to the model as data inside a fixed system prompt, and the model can only return JSON that is validated and then shown to the user to confirm. It can't write to the database or change any amount.
+- **Browser.** CSP (`default-src 'self'`, allow-listed `connect-src`, `object-src 'none'`, `frame-ancestors 'none'`, `base-uri`/`form-action 'self'`), HSTS, `X-Frame-Options: DENY`, nosniff, strict referrer policy and a Permissions-Policy, set in [`next.config.ts`](next.config.ts) and checked by a unit test. AI replies render as Markdown with **raw HTML disabled**, and links open with `rel="noopener noreferrer"`.
+- **Privacy.** Hidden phone numbers live in `users/{uid}`, readable only by their owner. The AI never gets phone numbers, UPI IDs or the group chat. The read-only summary link contains no personal contact data.
+- **Supply chain.** `npm audit --omit=dev`: 0 vulnerabilities (checked in CI). No secrets in the repo or its history; `.env.example` lists every variable.
+
+## Efficiency
+
+- **Algorithms.** Splits run in O(people); balances in O(expenses × participants); the exact settlement in O(2ⁿ·n) over the people with a non-zero balance (instant for n ≤ 18), and greedy O(n log n) above that. All of it is integer arithmetic.
+- **Network.** Pages are prerendered and served from Vercel's CDN; fonts are self-hosted with `next/font`. Live updates come from Firestore listeners (no polling), with an offline cache so revisits read from disk. Route geometry and AI suggestions are saved in Firestore, so they're computed once per trip.
+- **Lazy loading.** The Leaflet map loads with `next/dynamic` only on the screens that show it; tesseract.js (receipt OCR) is imported only if AI can't read a receipt.
+- **AI cost.** One request per user action, never in the background. Small `max_tokens`, JSON mode, a server cache (24 h) plus a cache on the device and in Firestore, and capped input (≤ 9,000 characters, last 10 messages). Google **Gemini** is the first choice, and other providers are only fallbacks.
+- **Uploads.** Photos are resized and compressed in the browser (≤ 300 KB) before they're stored or sent.
+
+## Accessibility
+
+- **Automated:** [`tests/e2e/a11y.spec.ts`](tests/e2e/a11y.spec.ts) runs axe-core with the WCAG 2.0/2.1/2.2 A and AA rule sets on the home page and all 9 trip screens, in light and dark mode, at desktop and phone sizes. The test fails on any violation.
+- **Keyboard:** a *Skip to content* link, landmarks (`header`, `nav`, `main`), visible focus rings in both themes, keyboard-operable dialogs, sheets, drag-and-drop alternatives (up/down buttons) and the guided tour (arrow keys move it).
+- **Screen readers:** every icon-only button has a label; charts come with a text table (per person, per category); live balances use text and signs (+/−), not only colour.
+- **Comfort:** tap targets of at least 40 px, `prefers-reduced-motion` turns animations off, both themes meet AA contrast, and the layout works from 390 px phones to wide desktops.
 
 ## Screenshots
 

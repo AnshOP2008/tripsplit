@@ -37,7 +37,8 @@ const components: Components = {
 export function Markdown({ text, className }: { text: string; className?: string }) {
   return (
     <div className={cn("text-sm leading-relaxed break-words", className)}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      {/* skipHtml: raw HTML in an AI reply is dropped, never rendered (XSS-safe); only Markdown is shown. */}
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} skipHtml>
         {text}
       </ReactMarkdown>
     </div>
