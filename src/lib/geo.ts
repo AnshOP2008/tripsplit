@@ -92,30 +92,41 @@ export interface RouteResult {
  * straight-line estimate with typical speeds for train / bus / flight / ferry, and as fallback.
  */
 export async function routeBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }, mode: TravelMode): Promise<RouteResult> {
-  const osrmProfile = mode === "car" || mode === "bus" ? "routed-car" : mode === "bike" ? "routed-car" : mode === "walk" ? "routed-foot" : null;
-  if (osrmProfile) {
+  const profile = OSRM_PROFILE[mode];
+  if (profile) {
     try {
-      type Osrm = { routes: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] };
-      const url = `https://routing.openstreetmap.de/${osrmProfile}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=simplified&geometries=geojson`;
-      const d = await fetchJson<Osrm>(url, 8000);
-      const r = d.routes[0];
-      if (r) {
-        const p = MODE_PROFILE[mode];
-        // Bus and two-wheeler use the road network but at their own pace.
-        const duration =
-          mode === "bus" ? (r.distance / 1000 / p.kmh) * 3600 + p.overheadMin * 60 : mode === "bike" ? (r.distance / 1000 / p.kmh) * 3600 : r.duration;
-        return {
-          distanceM: r.distance,
-          durationS: duration,
-          estimated: false,
-          path: thin(r.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number])),
-        };
-      }
+      const road = await roadRoute(a, b, mode, profile);
+      if (road) return road;
     } catch {
       /* fall back to estimate */
     }
   }
   return estimateRoute(a, b, mode);
+}
+
+/** Modes that follow roads or footpaths, and the OSRM profile that routes them. */
+const OSRM_PROFILE: Partial<Record<TravelMode, string>> = { car: "routed-car", bus: "routed-car", bike: "routed-car", walk: "routed-foot" };
+
+async function roadRoute(a: { lat: number; lng: number }, b: { lat: number; lng: number }, mode: TravelMode, profile: string): Promise<RouteResult | null> {
+  type Osrm = { routes: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] };
+  const url = `https://routing.openstreetmap.de/${profile}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=simplified&geometries=geojson`;
+  const r = (await fetchJson<Osrm>(url, 8000)).routes[0];
+  if (!r) return null;
+  return {
+    distanceM: r.distance,
+    durationS: roadDuration(mode, r.distance, r.duration),
+    estimated: false,
+    path: thin(r.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number])),
+  };
+}
+
+/** Bus and two-wheeler use the road network but at their own pace; car and walk keep OSRM's time. */
+function roadDuration(mode: TravelMode, distanceM: number, osrmSeconds: number): number {
+  const p = MODE_PROFILE[mode];
+  const atOwnPace = (distanceM / 1000 / p.kmh) * 3600;
+  if (mode === "bus") return atOwnPace + p.overheadMin * 60;
+  if (mode === "bike") return atOwnPace;
+  return osrmSeconds;
 }
 
 export function estimateRoute(a: { lat: number; lng: number }, b: { lat: number; lng: number }, mode: TravelMode): RouteResult {

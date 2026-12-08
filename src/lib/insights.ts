@@ -84,6 +84,16 @@ export function tripStat(t: TripInput): TripStat {
   };
 }
 
+/** Notes on my own payments and on expenses I shared (bill notes added automatically are skipped). */
+function myNotes(t: TripInput): string[] {
+  const mine = t.settlements.filter((s) => s.from === t.me || s.to === t.me);
+  const paymentNotes = mine.flatMap((s) => [s.payerNote, s.receiverNote]).filter((n): n is string => !!n);
+  const expenseNotes = t.expenses
+    .filter((e) => e.notes && !e.notes.startsWith("From a bill") && e.participants.some((p) => p.memberId === t.me))
+    .map((e) => `${e.title}: ${e.notes}`);
+  return [...paymentNotes, ...expenseNotes];
+}
+
 export function buildInsights(trips: TripInput[]): Insights {
   const stats = trips
     .map(tripStat)
@@ -98,12 +108,7 @@ export function buildInsights(trips: TripInput[]): Insights {
   const cats = new Map<string, number>();
   for (const t of same) for (const c of t.byCategory) cats.set(c.category, (cats.get(c.category) ?? 0) + c.amount);
   const groupAvgSum = same.reduce((s, t) => s + t.groupAvg, 0);
-  const notes: string[] = [];
-  for (const t of trips) {
-    for (const s of t.settlements) for (const n of [s.payerNote, s.receiverNote]) if (n && (s.from === t.me || s.to === t.me)) notes.push(n);
-    for (const e of t.expenses)
-      if (e.notes && e.participants.some((p) => p.memberId === t.me) && !e.notes.startsWith("From a bill")) notes.push(`${e.title}: ${e.notes}`);
-  }
+  const notes = trips.flatMap(myNotes);
   return {
     currency: currency ?? stats[0]?.currency ?? null,
     trips: stats,

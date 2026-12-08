@@ -37,23 +37,7 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/consistent-type-imports": ["error", { fixStyle: "inline-type-imports" }],
     },
   },
-  // Ratchet: these files still hold one function above the complexity cap of 15. Split them, then
-  // delete their entry; new code anywhere else must stay at 15.
-  {
-    files: [
-      "src/app/api/ai/[[]task]/route.ts",
-      "src/components/trip/inbox.tsx",
-      "src/components/trip/overview.tsx",
-      "src/components/trip/pay-dialog.tsx",
-      "src/components/trip/route-map.tsx",
-      "src/lib/ai-client.ts",
-      "src/lib/ai/providers.ts",
-      "src/lib/geo.ts",
-      "src/lib/insights.ts",
-      "src/lib/route-order.ts",
-    ],
-    rules: { "sonarjs/cognitive-complexity": ["error", 27] },
-  },
+
   // The local expense parser reads natural chat text ("Rahul paid 1.2k for dinner"), so its patterns are long by nature.
   // Every input is capped first (500 chars for a chat line, 20 000 for OCR text), which bounds backtracking; tests cover them.
   { files: ["src/lib/ai-client.ts"], rules: { "sonarjs/regex-complexity": "off", "sonarjs/super-linear-regex": "off" } },

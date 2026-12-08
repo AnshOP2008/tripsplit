@@ -15,7 +15,8 @@ import { AuthError, verifyFirebaseUser } from "@/lib/ai/verify-user";
  */
 export async function POST(req: NextRequest, ctx: { params: Promise<{ task: string }> }) {
   const { task } = await ctx.params;
-  if (!TASKS.has(task)) return NextResponse.json({ error: "Unknown task" }, { status: 404 });
+  const handler = Object.hasOwn(HANDLERS, task) ? HANDLERS[task as Task] : undefined;
+  if (!handler) return NextResponse.json({ error: "Unknown task" }, { status: 404 });
 
   let uid: string;
   try {
@@ -26,8 +27,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ task: stri
   // Limit per signed-in user and per network address (Vercel sets x-forwarded-for; spoofed values
   // still hit the per-user limit, and a new anonymous account per request is itself rate-limited by Firebase).
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!allow(`u:${uid}`) || !allow(`ip:${ip}`, 20) || !allow(`day:${uid}`, 150, 86_400_000) || !allow("all", 120))
-    return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
+  if (!withinLimits(uid, ip)) return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
 
   let body: unknown;
   try {
@@ -37,21 +37,27 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ task: stri
   }
 
   try {
-    if (task === "parse") return NextResponse.json(await parse(body));
-    if (task === "receipt") return NextResponse.json(await receipt(body));
-    if (task === "suggest") return NextResponse.json(await suggest(body));
-    if (task === "insights") return NextResponse.json(await insights(body));
-    if (task === "chat") return NextResponse.json(await chat(body));
-    return NextResponse.json({ error: "Unknown task" }, { status: 404 });
+    return NextResponse.json(await handler(body));
   } catch (e) {
-    // Bad input is the caller's fault (400) and says which field; provider failures say only "busy" (503).
-    if (e instanceof z.ZodError) return NextResponse.json({ error: "Invalid request", fields: e.issues.map((i) => i.path.join(".")) }, { status: 400 });
-    if (e instanceof BadRequest) return NextResponse.json({ error: e.message }, { status: 400 });
-    return NextResponse.json({ error: "AI is busy right now. The rest of the app works without it." }, { status: 503 });
+    return failure(e);
   }
 }
 
-const TASKS = new Set(["parse", "receipt", "suggest", "insights", "chat"]);
+/** Per signed-in user per minute and per day, per network address, and for this server instance. */
+function withinLimits(uid: string, ip: string): boolean {
+  return allow(`u:${uid}`) && allow(`ip:${ip}`, 20) && allow(`day:${uid}`, 150, 86_400_000) && allow("all", 120);
+}
+
+/** Bad input is the caller's fault (400) and says which field; provider failures say only "busy" (503). */
+function failure(e: unknown) {
+  if (e instanceof z.ZodError) return NextResponse.json({ error: "Invalid request", fields: e.issues.map((i) => i.path.join(".")) }, { status: 400 });
+  if (e instanceof BadRequest) return NextResponse.json({ error: e.message }, { status: 400 });
+  return NextResponse.json({ error: "AI is busy right now. The rest of the app works without it." }, { status: 503 });
+}
+
+type Task = "parse" | "receipt" | "suggest" | "insights" | "chat";
+/** One handler per task; anything else in the URL is a 404. */
+const HANDLERS: Record<Task, (body: unknown) => Promise<unknown>> = { parse, receipt, suggest, insights, chat };
 class BadRequest extends Error {}
 
 /** A calendar day, YYYY-MM-DD. */

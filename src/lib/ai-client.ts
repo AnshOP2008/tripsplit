@@ -42,38 +42,48 @@ export function ruleParse(text: string, members: string[], me: string): ParsedEx
   if (/\d\s*k\b/i.test(amt[0])) amount *= 1000;
   if (!isPositive(amount)) return null;
   const out: ParsedExpense = { amount };
-  // The mark before the number ("$40") or the word after it ("40 usd", "40 euros").
-  const mark = amt[0] + (t.slice((amt.index ?? 0) + amt[0].length).match(/^\s*(?:usd|dollars?|eur|euros?)\b/i)?.[0] ?? "");
-  if (/\$|usd|dollar/i.test(mark)) out.currency = "USD";
-  if (/€|eur/i.test(mark)) out.currency = "EUR";
-
-  const lower = t.toLowerCase();
-  const findName = (s: string) => members.find((m) => s.includes(m.toLowerCase()));
+  const currency = currencyMark(t, amt);
+  if (currency) out.currency = currency;
   const payer = t.match(/^(\w+)\s+(?:paid|spent|bought|gave)/i);
-  if (payer) {
-    const w = payer[1].toLowerCase();
-    out.paidBy = w === "i" || w === "me" ? "me" : (findName(w) ?? undefined);
-  }
+  if (payer) out.paidBy = payerName(payer[1].toLowerCase(), members);
   const forMatch = t.match(/\bfor\s+(?:the\s+)?([a-z][\w\s'-]{1,40}?)(?:[,.]|\s+split|\s+between|\s+among|\s+with|$)/i);
   if (forMatch) out.title = capitalise(forMatch[1].trim());
-  const split = lower.match(/(?:split|between|among|with)\s+(.+)$/);
-  if (split) {
-    if (/\b(all|everyone|everybody|group)\b/.test(split[1])) out.splitWith = ["all"];
-    else {
-      const names = members.filter((m) => split[1].includes(m.toLowerCase()));
-      if (/\b(me|myself|i)\b/.test(split[1]) && me) names.push(me);
-      if (names.length) out.splitWith = [...new Set(names)];
-    }
+  const splitWith = splitNames(t.toLowerCase(), members, me);
+  if (splitWith) out.splitWith = splitWith;
+  const category = CATEGORY_WORDS.find(([, re]) => re.test(t));
+  if (category) {
+    out.category = category[0];
+    // "450 dinner" has no "for …", so the category word becomes the title.
+    out.title ??= capitalise(t.match(category[1])![0]);
   }
-  for (const [c, re] of CATEGORY_WORDS)
-    if (re.test(t)) {
-      out.category = c;
-      break;
-    }
-  if (!out.title && out.category) out.title = capitalise(t.match(CATEGORY_WORDS.find(([c]) => c === out.category)![1])![0]);
   if (/\byesterday\b/i.test(t)) out.date = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
   // Confident enough to skip AI only if we got an amount and a title.
   return out.title ? out : null;
+}
+
+/** The mark before the number ("$40") or the word after it ("40 usd", "40 euros"); rupees otherwise. */
+function currencyMark(t: string, amt: RegExpMatchArray): "USD" | "EUR" | undefined {
+  const after = t.slice((amt.index ?? 0) + amt[0].length).match(/^\s*(?:usd|dollars?|eur|euros?)\b/i)?.[0] ?? "";
+  const mark = amt[0] + after;
+  if (/€|eur/i.test(mark)) return "EUR";
+  if (/\$|usd|dollar/i.test(mark)) return "USD";
+  return undefined;
+}
+
+/** "I paid" and "me paid" mean the speaker; otherwise the member whose name the first word matches. */
+function payerName(word: string, members: string[]): string | undefined {
+  if (word === "i" || word === "me") return "me";
+  return members.find((m) => word.includes(m.toLowerCase()));
+}
+
+/** Who shares the cost: "split with all" → everyone; "between Riya and me" → those names. */
+function splitNames(lower: string, members: string[], me: string): string[] | undefined {
+  const split = lower.match(/(?:split|between|among|with)\s+(.+)$/);
+  if (!split) return undefined;
+  if (/\b(all|everyone|everybody|group)\b/.test(split[1])) return ["all"];
+  const names = members.filter((m) => split[1].includes(m.toLowerCase()));
+  if (/\b(me|myself|i)\b/.test(split[1]) && me) names.push(me);
+  return names.length ? [...new Set(names)] : undefined;
 }
 
 /**

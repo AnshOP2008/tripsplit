@@ -69,6 +69,7 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
   const upiWithAmount =
     target && to?.upiId && inr ? upiLink({ upiId: to.upiId, name: to.name, amountMinor: target.amount, note: `TripSplit: ${trip.name}` }) : null;
   const upiOpen = to?.upiId ? upiLink({ upiId: to.upiId, name: to.name }) : null;
+  const copy = payCopy(payRole(iAmPayer, iAmReceiver, canRecord), from?.name ?? "", to?.name ?? "", amountText);
 
   async function submit() {
     if (!target || !from || !to) return;
@@ -107,16 +108,8 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
     <Dialog open={!!openTarget} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{iAmReceiver ? `Record that ${from?.name} paid you` : `Pay ${to?.name ?? ""}`}</DialogTitle>
-          <DialogDescription>
-            {iAmReceiver
-              ? "Counts straight away, because you're the one receiving it."
-              : iAmPayer
-                ? `${to?.name} confirms when the money arrives. Until then it shows as waiting.`
-                : canRecord
-                  ? "You're an admin, so this is recorded straight away."
-                  : `Only ${from?.name}, ${to?.name} or an admin can record this payment.`}
-          </DialogDescription>
+          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
 
         {target && from && to && (
@@ -135,21 +128,14 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
 
             {canRecord && (
               <section className="space-y-2 border-t-2 border-dashed pt-3" aria-label="Record the payment">
-                <p className="eyebrow">{iAmPayer ? "After paying" : "Record it"}</p>
+                <p className="eyebrow">{copy.eyebrow}</p>
                 <MethodPicker value={method} onChange={setMethod} />
                 <label htmlFor="paynote" className="block text-sm font-semibold">
-                  {iAmReceiver ? "Your note (why you got it)" : "Note (what it's for)"} <span className="font-normal text-muted-foreground">· optional</span>
+                  {copy.noteLabel} <span className="font-normal text-muted-foreground">· optional</span>
                 </label>
-                <Input
-                  id="paynote"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  maxLength={NOTE_MAX}
-                  placeholder={iAmReceiver ? "e.g. Hotel share, received in cash" : "e.g. My share of the hotel and dinner"}
-                />
+                <Input id="paynote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} placeholder={copy.placeholder} />
                 <Button className="w-full" disabled={busy} onClick={submit}>
-                  <CheckCircle2 />{" "}
-                  {iAmPayer ? `I paid ${amountText}` : iAmReceiver ? `${from.name} paid me ${amountText}` : `Record ${from.name} paid ${amountText}`}
+                  <CheckCircle2 /> {copy.button}
                 </Button>
               </section>
             )}
@@ -158,6 +144,39 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
       </DialogContent>
     </Dialog>
   );
+}
+
+type PayRole = "payer" | "receiver" | "admin" | "viewer";
+
+function payRole(iAmPayer: boolean, iAmReceiver: boolean, canRecord: boolean): PayRole {
+  if (iAmReceiver) return "receiver";
+  if (iAmPayer) return "payer";
+  return canRecord ? "admin" : "viewer";
+}
+
+/** The dialog's wording for who is looking at it: the payer, the receiver, an admin recording it, or someone who can't. */
+export function payCopy(role: PayRole, from: string, to: string, amountText: string) {
+  const receiver = role === "receiver";
+  const descriptions: Record<PayRole, string> = {
+    receiver: "Counts straight away, because you're the one receiving it.",
+    payer: `${to} confirms when the money arrives. Until then it shows as waiting.`,
+    admin: "You're an admin, so this is recorded straight away.",
+    viewer: `Only ${from}, ${to} or an admin can record this payment.`,
+  };
+  const buttons: Record<PayRole, string> = {
+    payer: `I paid ${amountText}`,
+    receiver: `${from} paid me ${amountText}`,
+    admin: `Record ${from} paid ${amountText}`,
+    viewer: `Record ${from} paid ${amountText}`,
+  };
+  return {
+    title: receiver ? `Record that ${from} paid you` : `Pay ${to}`,
+    description: descriptions[role],
+    eyebrow: role === "payer" ? "After paying" : "Record it",
+    noteLabel: receiver ? "Your note (why you got it)" : "Note (what it's for)",
+    placeholder: receiver ? "e.g. Hotel share, received in cash" : "e.g. My share of the hotel and dinner",
+    button: buttons[role],
+  };
 }
 
 /** Confirm / decline a pending payment, with the receiver's own note. */

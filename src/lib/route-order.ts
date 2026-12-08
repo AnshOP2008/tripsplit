@@ -48,22 +48,21 @@ function heldKarp(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
   const cost: number[][] = Array.from({ length: 1 << k }, () => new Array<number>(k).fill(Infinity));
   const prev: number[][] = Array.from({ length: 1 << k }, () => new Array<number>(k).fill(-1));
   for (let j = 0; j < k; j++) cost[1 << j][j] = dist(start, mid[j]);
-  for (let mask = 1; mask <= full; mask++) {
-    for (let j = 0; j < k; j++) {
-      if (!(mask & (1 << j)) || cost[mask][j] === Infinity) continue;
-      for (let n = 0; n < k; n++) {
-        if (mask & (1 << n)) continue;
-        const next = mask | (1 << n);
-        const c = cost[mask][j] + dist(mid[j], mid[n]);
-        if (c < cost[next][n]) {
-          cost[next][n] = c;
-          prev[next][n] = j;
-        }
+  // Extend the best path ending at mid[j] (having visited `mask`) to every unvisited mid[n].
+  const extend = (mask: number, j: number) => {
+    for (let n = 0; n < k; n++) {
+      const next = mask | (1 << n);
+      const c = cost[mask][j] + dist(mid[j], mid[n]);
+      if (next !== mask && c < cost[next][n]) {
+        cost[next][n] = c;
+        prev[next][n] = j;
       }
     }
-  }
+  };
+  for (let mask = 1; mask <= full; mask++) for (let j = 0; j < k; j++) if (mask & (1 << j) && cost[mask][j] !== Infinity) extend(mask, j);
+  const toEnd = (j: number) => cost[full][j] + dist(mid[j], end);
   let last = 0;
-  for (let j = 1; j < k; j++) if (cost[full][j] + dist(mid[j], end) < cost[full][last] + dist(mid[last], end)) last = j;
+  for (let j = 1; j < k; j++) if (toEnd(j) < toEnd(last)) last = j;
   const order: OrderPoint[] = [];
   for (let mask = full, j = last; j !== -1;) {
     order.unshift(mid[j]);
@@ -76,7 +75,13 @@ function heldKarp(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
 
 /** Nearest neighbour from the start, then 2-opt swaps of middle segments until nothing improves. */
 function heuristic(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
-  const end = points[points.length - 1];
+  const route = nearestNeighbour(points, dist);
+  while (twoOptPass(route, dist));
+  return route;
+}
+
+/** Greedy route: from the start, always go to the closest stop not yet visited; the end stays last. */
+function nearestNeighbour(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
   const left = points.slice(1, -1);
   const route = [points[0]];
   while (left.length) {
@@ -85,21 +90,24 @@ function heuristic(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
     for (let i = 1; i < left.length; i++) if (dist(here, left[i]) < dist(here, left[best])) best = i;
     route.push(left.splice(best, 1)[0]);
   }
-  route.push(end);
-  for (let improved = true; improved;) {
-    improved = false;
-    for (let i = 1; i < route.length - 2; i++) {
-      for (let j = i + 1; j < route.length - 1; j++) {
-        const before = dist(route[i - 1], route[i]) + dist(route[j], route[j + 1]);
-        const after = dist(route[i - 1], route[j]) + dist(route[i], route[j + 1]);
-        if (after < before - 1e-9) {
-          route.splice(i, j - i + 1, ...route.slice(i, j + 1).reverse());
-          improved = true;
-        }
+  route.push(points[points.length - 1]);
+  return route;
+}
+
+/** One round of 2-opt: reverse every middle segment that shortens the route. True if anything changed. */
+function twoOptPass(route: OrderPoint[], dist: DistanceFn): boolean {
+  let improved = false;
+  for (let i = 1; i < route.length - 2; i++) {
+    for (let j = i + 1; j < route.length - 1; j++) {
+      const before = dist(route[i - 1], route[i]) + dist(route[j], route[j + 1]);
+      const after = dist(route[i - 1], route[j]) + dist(route[i], route[j + 1]);
+      if (after < before - 1e-9) {
+        route.splice(i, j - i + 1, ...route.slice(i, j + 1).reverse());
+        improved = true;
       }
     }
   }
-  return route;
+  return improved;
 }
 
 /** Shortest visiting order with the first and last point fixed. Returns a new array. */

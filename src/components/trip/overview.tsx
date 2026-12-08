@@ -35,6 +35,53 @@ function whenLabel(t: number, now: number, tz: string) {
   return formatDateTime(t, tz, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
+/** The next leg: from the first stop we haven't left yet. With no departure times at all, the first leg. */
+export function upcomingLeg<S extends { id: string; departAt?: number | null }, L extends { fromId: string; toId: string }>(
+  stops: S[],
+  legs: L[],
+  now: number,
+) {
+  let i = stops.findIndex((s, k) => k < stops.length - 1 && (s.departAt ?? 0) > now);
+  if (i < 0 && stops.length > 1 && !stops.some((s) => s.departAt)) i = 0;
+  if (i < 0) return null;
+  const a = stops[i];
+  const b = stops[i + 1];
+  return { a, b, leg: legs.find((l) => l.fromId === a.id && l.toId === b.id) };
+}
+
+/** "You (Asha) are owed" when I'm a member; the group's total spend otherwise. */
+function heroTitle(net: number | undefined, myName: string): string {
+  return net === undefined ? "Group spend so far" : `You (${myName}) ${balanceTone(net)}`;
+}
+
+function balanceTone(net: number): string {
+  if (net > 0) return "are owed";
+  if (net < 0) return "owe";
+  return "are all square";
+}
+
+/** Who else has the trip open right now. */
+function Presence({ others }: { others: Member[] }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-[10px] border-2 border-ink bg-card/85 px-3 py-2 text-[13px]" role="status">
+      <div className="flex -space-x-2">
+        {others.slice(0, 3).map((m) => (
+          <Avatar key={m.id} name={m.name} color={m.color} size={24} ring online />
+        ))}
+      </div>
+      <p className="min-w-0 flex-1">
+        {others.slice(0, 2).map((m, i) => (
+          <span key={m.id}>
+            {i > 0 && " · "}
+            <b>{m.name}</b> is {presenceText(m)}
+          </span>
+        ))}
+        {others.length > 2 && ` · +${others.length - 2} more`}
+      </p>
+    </div>
+  );
+}
+
 /** Trip home: balance hero, stats, next leg, route strip, members, latest expenses and activity. */
 export function Overview({
   onAdd,
@@ -56,36 +103,10 @@ export function Overview({
   const mine = ctx.me ? ctx.balances.get(ctx.me.id) : undefined;
   const myName = ctx.me?.name ?? "you";
 
-  // Next leg: the first stop we haven't left yet.
   const { stops, legs } = ctx;
-  let nextIdx = stops.findIndex((s, i) => i < stops.length - 1 && (s.departAt ?? 0) > now);
-  if (nextIdx < 0 && stops.length > 1 && !stops.some((s) => s.departAt)) nextIdx = 0;
-  const nextLeg =
-    nextIdx >= 0
-      ? { a: stops[nextIdx], b: stops[nextIdx + 1], leg: legs.find((l) => l.fromId === stops[nextIdx].id && l.toId === stops[nextIdx + 1].id) }
-      : null;
-
-  const heroTone = !mine ? "" : mine.net > 0 ? "are owed" : mine.net < 0 ? "owe" : "are all square";
-  const heroLabel = mine ? `You (${myName}) ${heroTone}` : "Group spend so far";
-
-  const presence = others.length > 0 && (
-    <div className="flex items-center gap-2.5 rounded-[10px] border-2 border-ink bg-card/85 px-3 py-2 text-[13px]" role="status">
-      <div className="flex -space-x-2">
-        {others.slice(0, 3).map((m) => (
-          <Avatar key={m.id} name={m.name} color={m.color} size={24} ring online />
-        ))}
-      </div>
-      <p className="min-w-0 flex-1">
-        {others.slice(0, 2).map((m, i) => (
-          <span key={m.id}>
-            {i > 0 && " · "}
-            <b>{m.name}</b> is {presenceText(m)}
-          </span>
-        ))}
-        {others.length > 2 && ` · +${others.length - 2} more`}
-      </p>
-    </div>
-  );
+  const nextLeg = upcomingLeg(stops, legs, now);
+  const heroLabel = heroTitle(mine?.net, myName);
+  const presence = others.length > 0 && <Presence others={others} />;
 
   const hero = (
     <section className="rounded-[10px] border-2 border-ink bg-primary p-4 text-primary-foreground shadow-card md:p-5" aria-label="Your balance">

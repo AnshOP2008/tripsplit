@@ -41,83 +41,8 @@ export function inboxItems(ctx: TripCtx, extra: InboxItem[] = []): InboxItem[] {
   const out: InboxItem[] = [];
   const money = (v: number) => formatMoney(v, ctx.currency);
   for (const s of ctx.settlements) {
-    const st = paymentStatus(s);
-    const amount = <Money minor={s.amount} currency={ctx.currency} className="font-bold" />;
-    const a = money(s.amount);
-    if (s.to === me) {
-      if (st === "pending")
-        out.push({
-          id: `p-${s.id}`,
-          at: s.paidAt,
-          kind: "pay-confirm",
-          needsAction: true,
-          settlement: s,
-          note: s.payerNote,
-          title: (
-            <>
-              {name(s.from)} says they paid you {amount}. Did you get it?
-            </>
-          ),
-          plain: `${name(s.from)} says they paid you ${a}. Did you get it?`,
-          go: { tab: "balances" },
-        });
-      else if (st === "confirmed")
-        out.push({
-          id: `r-${s.id}`,
-          at: s.confirmedAt ?? s.paidAt,
-          kind: "pay-received",
-          note: s.payerNote ?? s.note ?? s.receiverNote,
-          title: (
-            <>
-              You received {amount} from {name(s.from)}
-            </>
-          ),
-          plain: `You received ${a} from ${name(s.from)}`,
-          go: { tab: "balances" },
-        });
-    } else if (s.from === me) {
-      if (st === "pending")
-        out.push({
-          id: `w-${s.id}`,
-          at: s.paidAt,
-          kind: "pay-waiting",
-          note: s.payerNote,
-          title: (
-            <>
-              You sent {amount} to {name(s.to)} · waiting for them to confirm
-            </>
-          ),
-          go: { tab: "balances" },
-        });
-      else if (st === "confirmed")
-        out.push({
-          id: `c-${s.id}`,
-          at: s.confirmedAt ?? s.paidAt,
-          kind: "pay-confirmed",
-          note: s.receiverNote,
-          title: (
-            <>
-              {name(s.to)} confirmed your {amount}. You sent this money.
-            </>
-          ),
-          plain: `${name(s.to)} confirmed your ${a}`,
-          go: { tab: "balances" },
-        });
-      else
-        out.push({
-          id: `d-${s.id}`,
-          at: s.confirmedAt ?? s.paidAt,
-          kind: "pay-declined",
-          note: s.receiverNote,
-          title: (
-            <>
-              {name(s.to)} says they didn&apos;t receive your {amount}
-            </>
-          ),
-          plain: `${name(s.to)} says they didn’t receive your ${a}`,
-          go: { tab: "balances" },
-        });
-    }
+    const item = paymentItem(s, me, ctx, name);
+    if (item) out.push(item);
   }
   // Reminders to me (newest per person), until I've paid since.
   const seenFrom = new Set<string>();
@@ -141,6 +66,87 @@ export function inboxItems(ctx: TripCtx, extra: InboxItem[] = []): InboxItem[] {
   }
   out.push(...extra);
   return out.sort((a, b) => b.at - a.at).slice(0, 60);
+}
+
+/** The inbox line for one payment I sent or received, by its status; null for payments between others. */
+function paymentItem(s: Settlement, me: string, ctx: TripCtx, name: (id: string) => string): InboxItem | null {
+  const st = paymentStatus(s);
+  const amount = <Money minor={s.amount} currency={ctx.currency} className="font-bold" />;
+  const a = formatMoney(s.amount, ctx.currency);
+  if (s.to === me) {
+    if (st === "pending")
+      return {
+        id: `p-${s.id}`,
+        at: s.paidAt,
+        kind: "pay-confirm",
+        needsAction: true,
+        settlement: s,
+        note: s.payerNote,
+        title: (
+          <>
+            {name(s.from)} says they paid you {amount}. Did you get it?
+          </>
+        ),
+        plain: `${name(s.from)} says they paid you ${a}. Did you get it?`,
+        go: { tab: "balances" },
+      };
+    else if (st === "confirmed")
+      return {
+        id: `r-${s.id}`,
+        at: s.confirmedAt ?? s.paidAt,
+        kind: "pay-received",
+        note: s.payerNote ?? s.note ?? s.receiverNote,
+        title: (
+          <>
+            You received {amount} from {name(s.from)}
+          </>
+        ),
+        plain: `You received ${a} from ${name(s.from)}`,
+        go: { tab: "balances" },
+      };
+  } else if (s.from === me) {
+    if (st === "pending")
+      return {
+        id: `w-${s.id}`,
+        at: s.paidAt,
+        kind: "pay-waiting",
+        note: s.payerNote,
+        title: (
+          <>
+            You sent {amount} to {name(s.to)} · waiting for them to confirm
+          </>
+        ),
+        go: { tab: "balances" },
+      };
+    else if (st === "confirmed")
+      return {
+        id: `c-${s.id}`,
+        at: s.confirmedAt ?? s.paidAt,
+        kind: "pay-confirmed",
+        note: s.receiverNote,
+        title: (
+          <>
+            {name(s.to)} confirmed your {amount}. You sent this money.
+          </>
+        ),
+        plain: `${name(s.to)} confirmed your ${a}`,
+        go: { tab: "balances" },
+      };
+    return {
+      id: `d-${s.id}`,
+      at: s.confirmedAt ?? s.paidAt,
+      kind: "pay-declined",
+      note: s.receiverNote,
+      title: (
+        <>
+          {name(s.to)} says they didn&apos;t receive your {amount}
+        </>
+      ),
+      plain: `${name(s.to)} says they didn’t receive your ${a}`,
+      go: { tab: "balances" },
+    };
+  }
+  return null;
 }
 
 const ICON: Record<InboxItem["kind"], { icon: typeof Bell; cls: string }> = {

@@ -71,7 +71,7 @@ Every rule below runs in `npm run check` and in CI; a pull request that breaks o
 | Strict types | `strict` plus `noImplicitReturns`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters` | [`tsconfig.json`](tsconfig.json) |
 | No escape hatches | **0 `any`, 0 `@ts-ignore`/`@ts-expect-error`**; every one of the 22 `eslint-disable` comments names its rule and gives a reason, and an unused one fails lint | [`eslint.config.mjs`](eslint.config.mjs) |
 | Bug patterns | SonarJS recommended rules on all app code, plus `eqeqeq`, `no-param-reassign`, `no-else-return`, type-only imports | [`eslint.config.mjs`](eslint.config.mjs) |
-| Small functions | cognitive complexity ≤ 15 per function (ten older UI and parser files are capped at 27 and may only go down), nesting depth ≤ 4, ≤ 6 parameters, ≤ 500 lines per file (largest app file: 363 lines) | [`eslint.config.mjs`](eslint.config.mjs) |
+| Small functions | cognitive complexity ≤ 15 for every function, with no per-file exceptions; nesting depth ≤ 4, ≤ 6 parameters, ≤ 500 lines per file (largest app file: 363 lines) | [`eslint.config.mjs`](eslint.config.mjs) |
 | Accessibility lint | full `jsx-a11y` recommended set; each exception has a stated reason | [`eslint.config.mjs`](eslint.config.mjs) |
 | One format | Prettier (LF, 160 columns) checked in CI; `.editorconfig` and `.gitattributes` match it | [`.prettierrc.json`](.prettierrc.json) |
 | Layering | money engine is pure (no React, no Firebase); all Firestore access in `src/lib/db`; one validated server route | [Contributing: where code goes](CONTRIBUTING.md#where-code-goes) |

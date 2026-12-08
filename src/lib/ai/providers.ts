@@ -58,59 +58,65 @@ export type Message = {
   content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[];
 };
 
-export async function chatJSON<T>(opts: {
+type ChatOpts<T> = {
   messages: Message[];
   vision?: boolean;
   maxTokens?: number;
   validate: (x: unknown) => T;
-}): Promise<{ data: T; provider: string }> {
+};
+
+/** Tries each configured provider in order and returns the first validated answer. */
+export async function chatJSON<T>(opts: ChatOpts<T>): Promise<{ data: T; provider: string }> {
   const list = providers().filter((p) => (opts.vision ? !!p.visionModel : true));
   if (list.length === 0) throw new Error("No AI provider is configured");
   const errors: string[] = [];
   for (const p of list) {
-    const until = cooldown.get(p.name) ?? 0;
-    if (until > Date.now()) {
+    if ((cooldown.get(p.name) ?? 0) > Date.now()) {
       errors.push(`${p.name}: cooling down`);
       continue;
     }
-    // The timeout covers the whole call, including reading the body; it is always cleared.
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), opts.vision ? 25_000 : 12_000);
-    try {
-      const res = await fetch(p.url, {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.key}`, ...p.headers },
-        body: JSON.stringify({
-          model: opts.vision ? p.visionModel : p.textModel,
-          messages: opts.messages,
-          temperature: 0.2,
-          max_tokens: opts.maxTokens ?? 400,
-          response_format: { type: "json_object" },
-        }),
-      });
-      if (res.status === 429) {
-        const retry = Number(res.headers.get("retry-after")) || 60;
-        cooldown.set(p.name, Date.now() + Math.min(retry, 600) * 1000);
-        errors.push(`${p.name}: rate limited`);
-        continue;
-      }
-      if (!res.ok) {
-        errors.push(`${p.name}: HTTP ${res.status}`);
-        if (res.status >= 500 || res.status === 401 || res.status === 403) cooldown.set(p.name, Date.now() + 60_000);
-        continue;
-      }
-      const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-      const text = json.choices?.[0]?.message?.content ?? "";
-      const parsed = JSON.parse(extractJson(text));
-      return { data: opts.validate(parsed), provider: p.name };
-    } catch (e) {
-      errors.push(`${p.name}: ${e instanceof Error ? e.message : String(e)}`);
-    } finally {
-      clearTimeout(timer);
-    }
+    const answer = await askProvider(p, opts);
+    if ("data" in answer) return { data: answer.data, provider: p.name };
+    errors.push(`${p.name}: ${answer.error}`);
   }
   throw new Error(`All AI providers failed (${errors.join("; ")})`);
+}
+
+/** One provider call. A provider that rate-limits or fails is rested for a while so the next one is tried first. */
+async function askProvider<T>(p: Provider, opts: ChatOpts<T>): Promise<{ data: T } | { error: string }> {
+  // The timeout covers the whole call, including reading the body; it is always cleared.
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), opts.vision ? 25_000 : 12_000);
+  try {
+    const res = await fetch(p.url, {
+      method: "POST",
+      signal: ctrl.signal,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.key}`, ...p.headers },
+      body: JSON.stringify({
+        model: opts.vision ? p.visionModel : p.textModel,
+        messages: opts.messages,
+        temperature: 0.2,
+        max_tokens: opts.maxTokens ?? 400,
+        response_format: { type: "json_object" },
+      }),
+    });
+    if (res.status === 429) {
+      const retry = Number(res.headers.get("retry-after")) || 60;
+      cooldown.set(p.name, Date.now() + Math.min(retry, 600) * 1000);
+      return { error: "rate limited" };
+    }
+    if (!res.ok) {
+      if (res.status >= 500 || res.status === 401 || res.status === 403) cooldown.set(p.name, Date.now() + 60_000);
+      return { error: `HTTP ${res.status}` };
+    }
+    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const text = json.choices?.[0]?.message?.content ?? "";
+    return { data: opts.validate(JSON.parse(extractJson(text))) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function extractJson(s: string): string {
