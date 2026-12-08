@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { toast } from "sonner";
 import { Lock, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { normalisePhone, UPI_RE } from "@/lib/payments";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Field, ThemeToggle } from "@/components/bits";
-import { getPrivateProfile, savePrivateProfile, closeTrip, regenerateJoinCode, updateMember, updateTrip } from "@/lib/db/ops";
+import { getPrivateProfile, savePrivateProfile, type PrivateProfile, closeTrip, regenerateJoinCode, updateMember, updateTrip } from "@/lib/db/ops";
 import type { JoinPolicy } from "@/lib/domain";
 import { fromMinor, isPositive, toMinor } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -26,20 +26,22 @@ export function ProfileCard() {
   const [loaded, setLoaded] = useState<{ phone: string; phonePublic: boolean } | null>(null);
   const uid = ctx.actor.uid;
 
+  const applyPrivate = useEffectEvent((p: PrivateProfile) => {
+    const v = { phone: p.phone ?? me?.phone ?? "", phonePublic: p.phonePublic ?? !!me?.phone };
+    setLoaded(v);
+    setPhone(v.phone);
+    setPhonePublic(v.phonePublic);
+  });
+
   // A hidden phone number lives only in the private users/{uid} doc that nobody else can read.
   useEffect(() => {
     let alive = true;
     getPrivateProfile(uid).then((p) => {
-      if (!alive) return;
-      const v = { phone: p.phone ?? me?.phone ?? "", phonePublic: p.phonePublic ?? !!me?.phone };
-      setLoaded(v);
-      setPhone(v.phone);
-      setPhonePublic(v.phonePublic);
+      if (alive) applyPrivate(p);
     });
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once per person
   }, [uid]);
 
   if (!me) return null;

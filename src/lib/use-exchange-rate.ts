@@ -26,12 +26,19 @@ export function useExchangeRate({ initialRate, currency, baseCurrency, when, fro
   const [fetchState, setFxState] = useState<FxState>("idle");
   const sameCurrency = currency === baseCurrency;
 
+  // Show the spinner as soon as a new request is due (adjusted during render, not in the effect).
+  const needsFetch = !sameCurrency && frozenCurrency !== currency;
+  const requestKey = needsFetch ? `${currency}|${baseCurrency}|${when}` : null;
+  const [shownKey, setShownKey] = useState<string | null>(null);
+  if (requestKey !== shownKey) {
+    setShownKey(requestKey);
+    if (requestKey !== null) setFxState("loading");
+  }
+
   // Exchange rate for foreign currency, frozen when saved.
   useEffect(() => {
     if (sameCurrency || frozenCurrency === currency) return;
     let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- shows the spinner for the request this effect starts
-    setFxState("loading");
     getRate(currency, baseCurrency, when.slice(0, 10)).then((r) => {
       if (!live) return;
       if (r) {
