@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Bell, BellRing, CheckCircle2, Hourglass, Inbox as InboxIcon, MessageCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -213,12 +213,18 @@ export function useInboxNotifications(items: InboxItem[], tripName: string, onOp
   }, [items, key, ctx.status, tripName]);
 }
 
+/** Notification permission, or "unsupported" where the browser has no Notification API. */
+function notificationPermission(): NotificationPermission | "unsupported" {
+  return "Notification" in window ? Notification.permission : "unsupported";
+}
+/** The permission only changes through our own request, which `NotifyToggle` records itself. */
+const noSubscription = () => () => {};
+
 function NotifyToggle() {
-  const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only API
-    setPerm("Notification" in window ? Notification.permission : "unsupported");
-  }, []);
+  // The browser's current answer, read without a render-time effect; `answered` holds a reply given here.
+  const current = useSyncExternalStore(noSubscription, notificationPermission, () => "default" as const);
+  const [answered, setPerm] = useState<NotificationPermission | null>(null);
+  const perm = answered ?? current;
   if (perm === "granted")
     return <p className="text-xs text-positive">🔔 Notifications are on: you&apos;ll get one when TripSplit is open in the background.</p>;
   if (perm === "unsupported") return null;

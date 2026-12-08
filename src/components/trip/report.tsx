@@ -8,8 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, EmptyState, Money } from "@/components/bits";
 import { buildReport, formatMoney, type TripReport } from "@/lib/money";
-import { CATEGORY_META } from "@/lib/labels";
-import type { Category } from "@/lib/domain";
+import { categoryMeta } from "@/lib/labels";
 import { closeTrip } from "@/lib/db/ops";
 import { downloadCsv, settlementText } from "@/lib/export";
 import { useTripCtx } from "./context";
@@ -23,7 +22,6 @@ const DAY_MS = 86_400_000;
 /** Someone who joined this long after the trip started counts as a late joiner in the recap. */
 const LATE_JOIN_AFTER_MS = DAY_MS * 1.5;
 const FALLBACK_MEMBER_COLOR = "#888";
-const FALLBACK_CATEGORY_COLOR = "#94a3b8";
 const REPORT_AI_PROMPTS = [
   "Who should pay whom, and why?",
   "What did we spend most on, and are we on budget?",
@@ -79,8 +77,8 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
   const people = report.perPerson.map((p) => ({ ...p, name: name(p.memberId), color: ctx.memberById.get(p.memberId)?.color ?? FALLBACK_MEMBER_COLOR }));
   const catData = report.byCategory.map((c) => ({
     ...c,
-    label: CATEGORY_META[c.category as Category]?.label ?? c.category,
-    color: CATEGORY_META[c.category as Category]?.color ?? FALLBACK_CATEGORY_COLOR,
+    label: categoryMeta(c.category).label,
+    color: categoryMeta(c.category).color,
   }));
   const dayData = report.byDay.map((d, i) => ({ ...d, label: `Day ${dayNum(d.day, trip.startDate)}`, short: `D${dayNum(d.day, trip.startDate)}`, idx: i }));
   const topSpender = [...people].sort((a, b) => b.paid - a.paid)[0];
@@ -215,7 +213,7 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
           )}
           {report.topCategory && (
             <li>
-              Most spent on: <b>{CATEGORY_META[report.topCategory as Category]?.label}</b>
+              Most spent on: <b>{categoryMeta(report.topCategory).label}</b>
             </li>
           )}
           {report.priciestDay && (

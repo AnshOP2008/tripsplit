@@ -15,7 +15,7 @@ import {
   CircleEllipsis,
   type LucideIcon,
 } from "lucide-react";
-import type { Category, TravelMode } from "@/lib/domain";
+import { isCategory, type Category, type TravelMode } from "@/lib/domain";
 
 /** Travel modes (design 6.1 icons, 7.1 colours). Colours are CSS variables so they switch with the theme.
  *  `dash` is the Leaflet/SVG dash pattern for the map line: solid for road and rail, dotted for flight and walk. */
@@ -39,6 +39,11 @@ export const CATEGORY_META: Record<Category, { label: string; icon: LucideIcon; 
   shopping: { label: "Shopping", icon: ShoppingBag, color: "var(--cat-shopping)" },
   other: { label: "Other", icon: CircleEllipsis, color: "var(--cat-other)" },
 };
+
+/** Display data for a stored category; anything unknown shows as "Other" rather than failing. */
+export function categoryMeta(category: string) {
+  return CATEGORY_META[isCategory(category) ? category : "other"];
+}
 
 /** A soft tint of any colour (hex or CSS variable), e.g. for chip backgrounds. */
 export function tint(color: string, pct = 13) {

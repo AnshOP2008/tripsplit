@@ -58,6 +58,11 @@ export interface JoinRequest {
 export const TRAVEL_MODES = ["car", "bus", "train", "flight", "bike", "walk", "ferry", "metro"] as const;
 export type TravelMode = (typeof TRAVEL_MODES)[number];
 
+/** True when `value` is one of the known travel modes. */
+export function isTravelMode(value: unknown): value is TravelMode {
+  return typeof value === "string" && (TRAVEL_MODES as readonly string[]).includes(value);
+}
+
 export interface Stop {
   id: string;
   name: string;
@@ -96,6 +101,11 @@ export interface Leg {
 
 export const CATEGORIES = ["stay", "food", "transport", "activities", "shopping", "other"] as const;
 export type Category = (typeof CATEGORIES)[number];
+
+/** True when `value` is one of the known categories (data from AI, old records or a form can be anything). */
+export function isCategory(value: unknown): value is Category {
+  return typeof value === "string" && (CATEGORIES as readonly string[]).includes(value);
+}
 
 export interface Expense {
   id: string;

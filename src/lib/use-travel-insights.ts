@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { firestore } from "@/lib/firebase";
+import { record } from "@/lib/db/records";
 import { distinctTrips, recentTrips } from "@/lib/session";
 import type { Expense, Member, Settlement, Stop, Trip } from "@/lib/domain";
 import { countsTowardBalance } from "@/lib/payments";
@@ -18,8 +19,8 @@ async function loadTrips(uid: string): Promise<TripInput[]> {
     try {
       const t = await getDoc(doc(db, "trips", r.id));
       if (!t.exists()) continue;
-      const trip = { id: t.id, ...t.data() } as Trip;
-      const get = async <T>(name: string) => (await getDocs(collection(db, "trips", r.id, name))).docs.map((d) => ({ id: d.id, ...d.data() }) as T);
+      const trip = record<Trip>(t);
+      const get = async <T extends { id: string }>(name: string) => (await getDocs(collection(db, "trips", r.id, name))).docs.map((d) => record<T>(d));
       const [members, expenses, settlements, stops] = await Promise.all([
         get<Member>("members"),
         get<Expense>("expenses"),

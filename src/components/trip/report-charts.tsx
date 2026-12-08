@@ -4,8 +4,7 @@ import { Bar, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, Responsiv
 import { Card } from "@/components/ui/card";
 import { Avatar, Money } from "@/components/bits";
 import { formatMoney, type TripReport } from "@/lib/money";
-import { CATEGORY_META } from "@/lib/labels";
-import type { Category } from "@/lib/domain";
+import { categoryMeta } from "@/lib/labels";
 
 /** One person's row in the report, with the display name and avatar colour attached. */
 export type ReportPerson = TripReport["perPerson"][number] & { name: string; color: string };
@@ -53,7 +52,7 @@ export function CategoryCard({ catData, total, cur }: { catData: ReportCategory[
         </div>
         <ul className="min-w-0 flex-1 space-y-2">
           {catData.map((c) => {
-            const M = CATEGORY_META[c.category as Category] ?? CATEGORY_META.other;
+            const M = categoryMeta(c.category);
             return (
               <li key={c.category} className="flex items-center gap-2 text-sm">
                 <M.icon className="size-4 shrink-0" style={{ color: M.color }} />

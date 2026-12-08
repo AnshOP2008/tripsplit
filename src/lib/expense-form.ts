@@ -15,11 +15,32 @@ export function initialRows(members: Member[], e: Expense | null | undefined, at
     const p = e?.participants.find((x) => x.memberId === m.id);
     r[m.id] = {
       on: e ? !!p : isActiveAt(m, at),
-      value: p?.value !== undefined ? (e!.splitType === "exact" ? String(fromMinor(p.value, e!.currency)) : String(p.value)) : "",
+      value: rowValue(e, p),
       explicit: !!p?.explicit,
     };
   }
   return r;
+}
+
+/** A saved participant's value as the form shows it: exact amounts in major units, shares and percents as typed. */
+function rowValue(e: Expense | null | undefined, p: Participant | undefined): string {
+  if (!e || p?.value === undefined) return "";
+  return e.splitType === "exact" ? String(fromMinor(p.value, e.currency)) : String(p.value);
+}
+
+/**
+ * Default selection for a new expense: everyone on the trip at `spentAt`, minus anyone who skipped the
+ * tagged stop. Typed values are kept, so switching the date back and forth loses nothing.
+ */
+export function defaultSelection(
+  members: Member[],
+  rows: Record<string, RowState>,
+  spentAt: number,
+  skippedBy: readonly string[] | undefined,
+): Record<string, RowState> {
+  const next: Record<string, RowState> = { ...rows };
+  for (const m of members) next[m.id] = { value: rows[m.id]?.value ?? "", on: isActiveAt(m, spentAt) && !skippedBy?.includes(m.id), explicit: false };
+  return next;
 }
 
 /** Participants as saved, from the ticked rows and their typed values. */

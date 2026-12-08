@@ -1,8 +1,9 @@
 "use client";
 
-import { collection, doc, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import { collection, doc, limit, onSnapshot, orderBy, query, where, type CollectionReference, type Query } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
 import { firestore } from "@/lib/firebase";
+import { record } from "./records";
 import type { Activity, Channel, ChecklistItem, Reminder, Expense, JoinRequest, Leg, Member, Message, Settlement, Stop, Trip } from "@/lib/domain";
 import type { ExpenseInput, MemberInfo, SettlementInput } from "@/lib/money";
 
@@ -73,21 +74,21 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
             setStatus("missing");
             return;
           }
-          setTrip({ id: s.id, ...(s.data() as Omit<Trip, "id">) });
+          setTrip(record<Trip>(s));
           setStatus("ready");
           mark("trip")(s.metadata.hasPendingWrites);
         },
         onErr,
       ),
     );
-    const subscribe = <T>(name: string, set: (rows: T[]) => void, q?: (c: ReturnType<typeof collection>) => ReturnType<typeof query>) => {
+    const subscribe = <T extends { id: string }>(name: string, set: (rows: T[]) => void, q?: (c: CollectionReference) => Query) => {
       const c = collection(db, "trips", tripId, name);
       unsubs.push(
         onSnapshot(
           q ? q(c) : c,
           { includeMetadataChanges: true },
           (snap) => {
-            set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as object) }) as T));
+            set(snap.docs.map((d) => record<T>(d)));
             mark(name)(snap.metadata.hasPendingWrites);
           },
           onErr,
@@ -102,11 +103,11 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
     subscribe<Activity>("activity", setActivity, (c) => query(c, orderBy("at", "desc"), limit(100)));
     // Chat: group messages are readable by every member; private ones only by their two people,
     // so they're a separate query the security rules can check.
-    const listen = <T>(set: (rows: T[]) => void, q: ReturnType<typeof query>) =>
+    const listen = <T extends { id: string }>(set: (rows: T[]) => void, q: Query) =>
       unsubs.push(
         onSnapshot(
           q,
-          (snap) => set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as object) }) as T)),
+          (snap) => set(snap.docs.map((d) => record<T>(d))),
           () => set([]),
         ),
       );
@@ -124,7 +125,7 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
     if (!tripId || !uid || !isAdmin) return;
     return onSnapshot(
       collection(firestore(), "trips", tripId, "joinRequests"),
-      (snap) => setJoinRequests(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as JoinRequest)),
+      (snap) => setJoinRequests(snap.docs.map((d) => record<JoinRequest>(d))),
       () => setJoinRequests([]),
     );
   }, [tripId, uid, isAdmin]);

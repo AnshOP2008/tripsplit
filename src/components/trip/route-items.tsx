@@ -5,7 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, ChevronUp, Clock, ExternalLink, GripVertical, MapPin, Pencil, Plus, Sparkles, Trash2, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { TRAVEL_MODES, type Leg, type Stop, type TravelMode } from "@/lib/domain";
+import { isTravelMode, TRAVEL_MODES, type Leg, type Stop, type TravelMode } from "@/lib/domain";
 import { MODE_META, tint } from "@/lib/labels";
 import { estimateRoute, formatDistance, formatDuration } from "@/lib/geo";
 import { googleFlights, googleMapsDirections, suggestMode } from "@/lib/route-suggest";
@@ -144,7 +144,7 @@ export function LegRow({ from, to, leg, onMode, onInsert }: { from: Stop; to: St
           <select
             className="absolute inset-0 cursor-pointer appearance-none bg-transparent pr-7 pl-7 text-[13px] font-semibold text-foreground disabled:cursor-default"
             value={mode}
-            onChange={(e) => onMode(e.target.value as TravelMode)}
+            onChange={(e) => isTravelMode(e.target.value) && onMode(e.target.value)}
             disabled={ctx.closed}
             aria-label={`Travel mode from ${from.name} to ${to.name}`}
           >

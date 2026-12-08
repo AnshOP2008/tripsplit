@@ -8,8 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, EmptyState, Logo, Money, ThemeToggle } from "@/components/bits";
 import { loadPublicReport, type PublicReport } from "@/lib/db/public-report";
-import { CATEGORY_META } from "@/lib/labels";
-import type { Category } from "@/lib/domain";
+import { categoryMeta } from "@/lib/labels";
 
 /** Read-only trip summary anyone with the link can open (no account, no app). */
 export default function PublicReportClient() {
@@ -130,7 +129,7 @@ export default function PublicReportClient() {
         <Panel title="By category">
           <ul className="space-y-2">
             {r.byCategory.map((c) => {
-              const meta = CATEGORY_META[c.category as Category];
+              const meta = categoryMeta(c.category);
               return (
                 <li key={c.category} className="text-sm">
                   <div className="flex justify-between">

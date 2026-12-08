@@ -6,8 +6,7 @@ import { Lightbulb, MapPinned, NotebookPen, type LucideIcon, Sparkles, TrendingU
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Money, Spinner } from "@/components/bits";
-import type { Category } from "@/lib/domain";
-import { CATEGORY_META } from "@/lib/labels";
+import { categoryMeta } from "@/lib/labels";
 import type { Insights, TripStat } from "@/lib/insights";
 import type { InsightsResult } from "@/lib/ai-client";
 import { AiIcon } from "@/components/ai-icon";
@@ -15,7 +14,6 @@ import { AiIcon } from "@/components/ai-icon";
 const GENERATED_AT_FORMAT: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
 
 /** Icon, colour and label for a category id (unknown ids fall back to "Other"). */
-const categoryMeta = (category: string) => CATEGORY_META[category as Category] ?? CATEGORY_META.other;
 
 /** A headline number with its icon and label. */
 export function Stat({ icon: Icon, label, value, hint }: { icon: LucideIcon; label: string; value: React.ReactNode; hint?: string }) {
@@ -71,7 +69,7 @@ export function TripList({ trips }: { trips: TripStat[] }) {
               <p className="truncate text-xs text-muted-foreground">
                 {t.route.join(" → ")} · {t.days} day{t.days === 1 ? "" : "s"} · {t.people} people · <Money minor={t.perDay} currency={t.currency} />
                 /day
-                {t.byCategory[0] && ` · mostly ${CATEGORY_META[t.byCategory[0].category as Category]?.label.toLowerCase() ?? t.byCategory[0].category}`}
+                {t.byCategory[0] && ` · mostly ${categoryMeta(t.byCategory[0].category).label.toLowerCase()}`}
               </p>
             </Link>
           </li>

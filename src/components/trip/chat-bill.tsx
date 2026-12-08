@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, Field, Money, NativeSelect, Spinner } from "@/components/bits";
-import { CATEGORIES, type Category, type Message } from "@/lib/domain";
-import { CATEGORY_META } from "@/lib/labels";
+import { CATEGORIES, isCategory, type Category, type Message } from "@/lib/domain";
+import { CATEGORY_META, categoryMeta } from "@/lib/labels";
 import type { NewMessage } from "@/lib/db/chat-ops";
 import { compressImage } from "@/lib/image";
 import { scanReceipt } from "@/lib/ai-client";
@@ -39,7 +39,7 @@ export function BillCard({ m }: { m: Message }) {
   const [claiming, setClaiming] = useState(false);
   const [adding, setAdding] = useState(false);
   const [pay, setPay] = useState<PayTarget | null>(null);
-  const M = CATEGORY_META[bill.category] ?? CATEGORY_META.other;
+  const M = categoryMeta(bill.category);
   const canAdd = !added && !ctx.closed && (meId === bill.paidBy || m.authorUid === uid || ctx.isAdmin);
   const pct = Math.min(100, Math.round((claimed / bill.total) * 100));
 
@@ -189,7 +189,7 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
       const { data } = await scanReceipt(file, ctx.currency);
       if (data.amount) setAmount(String(data.amount));
       if (data.title) setTitle(data.title);
-      if (data.category && (CATEGORIES as readonly string[]).includes(data.category)) setCategory(data.category as Category);
+      if (isCategory(data.category)) setCategory(data.category);
       if (data.notes) setNote(data.notes);
       toast.success("Filled in from the receipt. Check it before posting.");
     } catch (e) {
@@ -271,7 +271,7 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
             </NativeSelect>
           </Field>
           <Field label="Category" htmlFor="billcat">
-            <NativeSelect id="billcat" value={category} onChange={(e) => setCategory(e.target.value as Category)}>
+            <NativeSelect id="billcat" value={category} onChange={(e) => isCategory(e.target.value) && setCategory(e.target.value)}>
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {CATEGORY_META[c].label}

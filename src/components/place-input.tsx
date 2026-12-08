@@ -25,21 +25,20 @@ export function PlaceInput({
   placeholder?: string;
   autoFocus?: boolean;
 }) {
-  const [results, setResults] = useState<Place[]>([]);
+  const [found, setResults] = useState<Place[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const picked = useRef(false);
+  // Under two letters there is nothing to search, so stale suggestions are hidden rather than cleared.
+  const tooShort = value.trim().length < 2;
+  const results = tooShort ? [] : found;
 
   useEffect(() => {
     if (picked.current) {
       picked.current = false;
       return;
     }
-    if (value.trim().length < 2) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear stale suggestions
-      setResults([]);
-      return;
-    }
+    if (tooShort) return;
     const t = setTimeout(async () => {
       setLoading(true);
       const r = await searchPlaces(value);
@@ -48,7 +47,7 @@ export function PlaceInput({
       setOpen(true);
     }, 350);
     return () => clearTimeout(t);
-  }, [value]);
+  }, [value, tooShort]);
 
   return (
     <div className="relative">

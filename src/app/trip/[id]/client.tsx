@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/bits";
 import { TripProvider } from "@/components/trip/context";
-import { TripShell, type TabKey } from "@/components/trip/shell";
+import { TripShell } from "@/components/trip/shell";
+import { isTabKey, type TabKey } from "@/components/trip/shell-nav";
 import { useTrip } from "@/lib/db/useTrip";
 import { rememberTrip, useSession } from "@/lib/session";
 
@@ -24,9 +25,11 @@ export default function TripClient() {
     if (ready && !user) ensureSignedIn().catch(() => {});
   }, [ready, user, ensureSignedIn]);
 
+  // Admin-only listeners need to know the role, which arrives with the trip itself: adjust during render.
+  const isAdmin = !!(user && data.trip?.adminUids.includes(user.uid));
+  if (isAdmin !== adminHint) setAdminHint(isAdmin);
+
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync derived flag used to open the admin-only subscription
-    setAdminHint(!!(user && data.trip?.adminUids.includes(user.uid)));
     if (data.trip) rememberTrip({ id: data.trip.id, name: data.trip.name + (data.trip.isDemo ? " (demo)" : ""), emoji: data.trip.coverEmoji, at: Date.now() });
   }, [data.trip, user]);
 
@@ -63,7 +66,8 @@ export default function TripClient() {
       </Centered>
     );
 
-  const tab = (search.get("tab") as TabKey) || "overview";
+  const requested = search.get("tab");
+  const tab: TabKey = isTabKey(requested) ? requested : "overview";
   return (
     <TripProvider data={data} trip={data.trip} uid={user.uid} name={name}>
       <TripShell

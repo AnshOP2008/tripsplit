@@ -14,7 +14,13 @@ import type { Member, Trip } from "@/lib/domain";
 export type IconType = React.ComponentType<{ className?: string }>;
 
 /** Every section of a trip, as used in the `?tab=` URL parameter. */
-export type TabKey = "overview" | "route" | "expenses" | "balances" | "chat" | "ai" | "report" | "travels" | "people";
+export const TAB_KEYS = ["overview", "route", "expenses", "balances", "chat", "ai", "report", "travels", "people"] as const;
+export type TabKey = (typeof TAB_KEYS)[number];
+
+/** True when `value` names a section; anything else in the URL falls back to the overview. */
+export function isTabKey(value: unknown): value is TabKey {
+  return typeof value === "string" && (TAB_KEYS as readonly string[]).includes(value);
+}
 
 /** Desktop sidebar order (design 10.1 shell). */
 export const NAV: { key: TabKey; label: string; title: string; icon: IconType }[] = [
@@ -61,15 +67,14 @@ export function presenceText(m: Member) {
 export function useDelayedFlag(flag: boolean, ms: number) {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    if (!flag) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset as soon as the flag drops
-      setOn(false);
-      return;
-    }
+    if (!flag) return;
     const t = setTimeout(() => setOn(true), ms);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      setOn(false);
+    };
   }, [flag, ms]);
-  return on;
+  return flag && on;
 }
 
 /** Count badge on a sidebar / menu item; renders nothing for zero. */
