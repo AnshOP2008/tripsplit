@@ -4,7 +4,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
-    include: ["src/**/*.test.ts", "tests/unit/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "tests/unit/**/*.test.ts", "tests/components/**/*.test.tsx"],
     environment: "node",
     // `npm run coverage`: the pure, deterministic logic (money engine and helpers). Firestore writes
     // and React screens are covered by the Playwright end-to-end tests and the security-rules tests instead.

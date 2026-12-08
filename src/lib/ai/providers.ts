@@ -103,14 +103,19 @@ function extractJson(s: string): string {
   return start >= 0 && end > start ? s.slice(start, end + 1) : s;
 }
 
-/** Tiny per-IP limiter so one visitor can't burn the shared free quota. */
+/** Sliding-window limiter so one visitor (or a burst from many) can't burn the shared free quota. */
 const hits = new Map<string, number[]>();
-export function allow(ip: string, perMinute = 8): boolean {
+const MAX_KEYS = 5_000;
+export function allow(key: string, limit = 8, windowMs = 60_000): boolean {
   const now = Date.now();
-  const list = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
-  if (list.length >= perMinute) return false;
+  if (hits.size > MAX_KEYS) {
+    // Bounded memory: drop keys whose newest hit is older than a day.
+    for (const [k, list] of hits) if (now - list[list.length - 1] > 86_400_000) hits.delete(k);
+  }
+  const list = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (list.length >= limit) return false;
   list.push(now);
-  hits.set(ip, list);
+  hits.set(key, list);
   return true;
 }
 

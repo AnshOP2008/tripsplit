@@ -26,7 +26,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ task: stri
   // Limit per signed-in user and per network address (Vercel sets x-forwarded-for; spoofed values
   // still hit the per-user limit, and a new anonymous account per request is itself rate-limited by Firebase).
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!allow(`u:${uid}`) || !allow(`ip:${ip}`, 20)) return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
+  if (!allow(`u:${uid}`) || !allow(`ip:${ip}`, 20) || !allow(`day:${uid}`, 150, 86_400_000) || !allow("all", 120)) return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
 
   let body: unknown;
   try {

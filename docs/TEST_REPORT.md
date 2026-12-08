@@ -6,11 +6,11 @@ Last full run: **8 Dec 2026**. Every number below comes from an actual run; the 
 
 | Suite | Tests | Where it ran | Result |
 |---|---:|---|---|
-| Unit and property-based (Vitest + fast-check) | 87 | Local and GitHub Actions CI | All pass |
+| Unit, property-based and component (Vitest + fast-check + Testing Library) | 99 | Local and GitHub Actions CI | All pass |
 | Coverage of the pure logic (`npm run coverage`) | — | Local and CI (fails below 90%) | 92.8% statements, 94.7% lines; money engine 97.6% lines, 100% functions |
 | Firestore security rules (`tests/rules`) | 14 | Firebase emulators, locally and in CI | All pass |
-| End-to-end, multi-user (Playwright) | 13 | Emulators (before every push) **and the live site** (after every deploy) | 13/13 on the live site |
-| Accessibility (axe-core in Playwright) | 4 runs × 10 screens | Emulators and **the live site** | 0 violations in light/dark × desktop/phone |
+| End-to-end, multi-user (Playwright) | 13 | GitHub Actions CI (production build on the emulators), locally, **and the live site** after every deploy | 13/13 in CI and on the live site |
+| Accessibility (axe-core in Playwright) | 4 runs × 10 screens | CI, emulators and **the live site** | 0 violations in light/dark × desktop/phone |
 | Live smoke test (`scripts/verify-live.mjs`) | 14 checks | Live site | All pass |
 | Lighthouse (live site) | — | Desktop and mobile | Desktop 99/100/100/100; mobile 89–92/100/100/100 (perf/a11y/best practices/SEO) |
 
@@ -57,7 +57,7 @@ Last full run: **8 Dec 2026**. Every number below comes from an actual run; the 
 ## Reproduce
 
 ```bash
-npm test                    # 87 unit + property tests
+npm test                    # 99 unit, property and component tests
 npm run coverage            # with the coverage table and thresholds
 npm run test:rules:emu      # 14 rules tests (starts the Firebase emulators; needs Java)
 npm run emulators & npm run dev:emu

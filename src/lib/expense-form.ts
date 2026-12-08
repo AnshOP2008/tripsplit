@@ -1,0 +1,42 @@
+import type { Expense, Member } from "@/lib/domain";
+import { fromMinor, isActiveAt, toMinor, type Participant, type SplitType } from "@/lib/money";
+
+/** One person's row in the expense split picker. */
+export interface RowState {
+  on: boolean;
+  value: string; // exact amount (major units) / shares / percent as typed
+  explicit: boolean;
+}
+
+/** Split rows when the sheet opens: the saved expense's split, or everyone on the trip at time `at`. */
+export function initialRows(members: Member[], e: Expense | null | undefined, at: number): Record<string, RowState> {
+  const r: Record<string, RowState> = {};
+  for (const m of members) {
+    const p = e?.participants.find((x) => x.memberId === m.id);
+    r[m.id] = {
+      on: e ? !!p : isActiveAt(m, at),
+      value: p?.value !== undefined ? (e!.splitType === "exact" ? String(fromMinor(p.value, e!.currency)) : String(p.value)) : "",
+      explicit: !!p?.explicit,
+    };
+  }
+  return r;
+}
+
+/** Participants as saved, from the ticked rows and their typed values. */
+export function buildParticipants(members: Member[], rows: Record<string, RowState>, splitType: SplitType, currency: string, spentAt: number): Participant[] {
+  return members
+    .filter((m) => rows[m.id]?.on)
+    .map((m) => {
+      const r = rows[m.id];
+      const value =
+        splitType === "exact" ? toMinor(r.value || "0", currency) : splitType === "shares" ? Number(r.value || "1") : splitType === "percent" ? Number(r.value || "0") : undefined;
+      const explicit = !isActiveAt(m, spentAt) || r.explicit ? true : undefined;
+      return { memberId: m.id, ...(value !== undefined ? { value } : {}), ...(explicit ? { explicit } : {}) };
+    });
+}
+
+/** Member named `n` ("me" means `me`), matching the full name or its start, case-insensitively. */
+export function memberByName(members: Member[], me: Member | null, n: string): Member | null | undefined {
+  if (n.toLowerCase() === "me") return me;
+  return members.find((m) => m.name.toLowerCase() === n.toLowerCase() || m.name.toLowerCase().startsWith(n.toLowerCase()));
+}

@@ -39,4 +39,4 @@ flowchart TB
 
 ## Quality gates
 
-`npm run lint` (ESLint, Next and jsx-a11y rules) · `npm run typecheck` (strict) · `npm run coverage` (thresholds) · `npm run test:rules:emu` · Playwright e2e and axe on the emulators and the live site · `npm audit` · `scripts/verify-live.mjs`. CI runs everything except the browser e2e suite, which is run before each push and after each deploy.
+`npm run lint` (ESLint, Next and jsx-a11y rules) · `npm run typecheck` (strict) · `npm run coverage` (thresholds) · `npm run test:rules:emu` · Playwright e2e and axe on the emulators and the live site · `npm audit` · `scripts/verify-live.mjs`. CI runs all of these on every push (three jobs: check, security-rules, e2e). The e2e suite also runs against the live site after each deploy.
