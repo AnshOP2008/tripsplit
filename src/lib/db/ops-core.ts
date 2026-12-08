@@ -30,8 +30,9 @@ export async function log(tripId: string, actor: Actor, type: string, summary: s
   }
 }
 
-// ---------------------------------------------------------------- trips
+// ---------------------------------------------------------------- versioned writes
 
+/** Writes `patch` only if the stored version is still `expectedVersion`, bumping it by one (rules enforce the same). */
 export async function versionedUpdate(ref: DocumentReference, expectedVersion: number, patch: Record<string, unknown>) {
   await runTransaction(firestore(), async (tx) => {
     const snap = await tx.get(ref);

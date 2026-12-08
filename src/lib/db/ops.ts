@@ -229,7 +229,7 @@ export async function touchPresence(tripId: string, memberId: string, viewing?: 
   }
 }
 
-// ---------------------------------------------------------------- stops & legs
+// ---------------------------------------------------------------- private profile
 
 /** Private per-person profile (only readable by its owner): phone kept hidden, insight cache, trip list. */
 export interface PrivateProfile {

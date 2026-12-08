@@ -53,7 +53,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ task: stri
 const TASKS = new Set(["parse", "receipt", "suggest", "insights", "chat"]);
 class BadRequest extends Error {}
 
-const ParseIn = z.object({ text: z.string().min(2).max(300), members: z.array(z.string().max(40)).max(30), currency: z.string().length(3), me: z.string().max(40), today: z.string() });
+/** A calendar day, YYYY-MM-DD. */
+const IsoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const ParseIn = z.object({ text: z.string().min(2).max(300), members: z.array(z.string().max(40)).max(30), currency: z.string().length(3), me: z.string().max(40), today: IsoDay });
 
 async function parse(body: unknown) {
   const i = ParseIn.parse(body);
@@ -72,7 +74,7 @@ async function parse(body: unknown) {
   return { data, source: provider };
 }
 
-const ReceiptIn = z.object({ image: z.string().startsWith("data:image/").max(1_500_000), currency: z.string().length(3), today: z.string() });
+const ReceiptIn = z.object({ image: z.string().startsWith("data:image/").max(1_500_000), currency: z.string().length(3), today: IsoDay });
 
 async function receipt(body: unknown) {
   const i = ReceiptIn.parse(body);

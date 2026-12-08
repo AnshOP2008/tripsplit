@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/bits";
 import { CATEGORIES, type Category, type Expense } from "@/lib/domain";
 import { CURRENCIES } from "@/lib/fx";
+import { CATEGORY_META } from "@/lib/labels";
 import { addExpense, ConflictError, deleteExpense, updateExpense } from "@/lib/db/ops";
 import { computeShares, findDuplicate, formatMoney, fromMinor, isActiveAt, toMinor, type SplitType } from "@/lib/money";
 import { fromLocalInput, toLocalInput } from "@/lib/time";
@@ -103,7 +104,9 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
   });
 
   const amountMinor = toMinor(amount || "0", currency);
-  const participants = buildParticipants(ctx.members, rows, splitType, currency, spentAt);
+  const participants = useMemo(() => buildParticipants(ctx.members, rows, splitType, currency, spentAt), [ctx.members, rows, splitType, currency, spentAt]);
+  /** A blank title falls back to the category name, so amount → category → save is enough. */
+  const finalTitle = title.trim() || CATEGORY_META[category].label;
 
   const ineligibleOn = ctx.members.filter((m) => rows[m.id]?.on && !isActiveAt(m, spentAt));
   const preview = useMemo(() => {
@@ -117,7 +120,7 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
 
   const duplicate = !editing && !saving && amountMinor > 0 ? findDuplicate({ title, amount: amountMinor, currency, paidBy, spentAt }, ctx.expenses) : null;
   const rate = Number(fxRate);
-  const canSave = amountMinor > 0 && !!title.trim() && !!paidBy && !preview.error && (currency === trip.baseCurrency || rate > 0) && (ineligibleOn.length === 0 || ctx.isAdmin);
+  const canSave = amountMinor > 0 && !!paidBy && !preview.error && (currency === trip.baseCurrency || rate > 0) && (ineligibleOn.length === 0 || ctx.isAdmin);
 
   function toggle(id: string) {
     setTouchedSplit(true);
@@ -182,7 +185,7 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
     if (!canSave) return;
     setSaving(true);
     const draft = {
-      title: title.trim(),
+      title: finalTitle,
       amount: amountMinor,
       currency,
       fxRate: currency === trip.baseCurrency ? 1 : rate,
@@ -220,7 +223,7 @@ export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; o
     }
   }
 
-  const steps = [amountMinor > 0, !!title.trim() && !!paidBy, amountMinor > 0 && !preview.error && participants.length > 0];
+  const steps = [amountMinor > 0, !!paidBy, amountMinor > 0 && !preview.error && participants.length > 0];
   const each = splitType === "equal" && participants.length > 0 && amountMinor > 0 ? Math.floor(amountMinor / participants.length) : 0;
 
   return (

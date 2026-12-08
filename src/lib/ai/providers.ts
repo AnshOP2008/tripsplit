@@ -59,9 +59,10 @@ export async function chatJSON<T>(opts: { messages: Message[]; vision?: boolean;
       errors.push(`${p.name}: cooling down`);
       continue;
     }
+    // The timeout covers the whole call, including reading the body; it is always cleared.
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), opts.vision ? 25_000 : 12_000);
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), opts.vision ? 25_000 : 12_000);
       const res = await fetch(p.url, {
         method: "POST",
         signal: ctrl.signal,
@@ -74,7 +75,6 @@ export async function chatJSON<T>(opts: { messages: Message[]; vision?: boolean;
           response_format: { type: "json_object" },
         }),
       });
-      clearTimeout(timer);
       if (res.status === 429) {
         const retry = Number(res.headers.get("retry-after")) || 60;
         cooldown.set(p.name, Date.now() + Math.min(retry, 600) * 1000);
@@ -92,6 +92,8 @@ export async function chatJSON<T>(opts: { messages: Message[]; vision?: boolean;
       return { data: opts.validate(parsed), provider: p.name };
     } catch (e) {
       errors.push(`${p.name}: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      clearTimeout(timer);
     }
   }
   throw new Error(`All AI providers failed (${errors.join("; ")})`);

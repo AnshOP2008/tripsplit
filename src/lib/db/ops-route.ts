@@ -6,6 +6,7 @@ import { nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
 import { type Leg, type Stop, type TravelMode } from "@/lib/domain";
 import { Actor, log, stripId, subDoc, versionedUpdate } from "./ops-core";
+
 export async function addStop(
   tripId: string,
   actor: Actor,
@@ -40,6 +41,7 @@ export async function addStop(
   const mode: TravelMode = oldLeg?.mode ?? "car";
   if (before) batch.set(subDoc(tripId, "legs", `${before.id}__${id}`), { fromId: before.id, toId: id, mode, updatedAt: now, updatedBy: actor.uid });
   if (after) batch.set(subDoc(tripId, "legs", `${id}__${after.id}`), { fromId: id, toId: after.id, mode, updatedAt: now, updatedBy: actor.uid });
+  if (oldLeg) batch.delete(subDoc(tripId, "legs", oldLeg.id)); // replaced by the two legs above
   await batch.commit();
   await log(tripId, actor, "stop.add", before && after ? `added ${input.name} between ${before.name} and ${after.name}` : `added stop ${input.name}`);
   return id;
@@ -105,5 +107,3 @@ export async function setLeg(tripId: string, actor: Actor, fromId: string, toId:
   await setDoc(subDoc(tripId, "legs", `${fromId}__${toId}`), { fromId, toId, ...patch, updatedAt: Date.now(), updatedBy: actor.uid }, { merge: true });
   if (label) await log(tripId, actor, "leg.mode", label);
 }
-
-// ---------------------------------------------------------------- expenses

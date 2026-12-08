@@ -31,11 +31,11 @@ export function useExchangeRate({ open, resetKey, initialRate, currency, baseCur
   // Reset whenever the form opens or switches record.
   useEffect(() => {
     if (!open) return;
-    /* eslint-disable react-hooks/set-state-in-effect -- initialise form fields when the sheet opens */
+    /* eslint-disable react-hooks/set-state-in-effect -- reset the rate when the form opens or the record changes */
     setFxRate(String(initialRate ?? 1));
     setFxState("idle");
     /* eslint-enable react-hooks/set-state-in-effect */
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset the form only when the sheet opens or switches expense, not on every live update
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the form opens or the record changes, not on every live update
   }, [open, resetKey]);
 
   // Exchange rate for foreign currency, frozen when saved.
