@@ -186,6 +186,25 @@ describe("chat privacy", () => {
   });
 });
 
+describe("size limits on edits and the AI cache", () => {
+  it("edits keep the same size limits as creation (checklist, own name, own message)", async () => {
+    await setDoc(t(riya, "checklist", "c1"), { text: "Sunscreen", done: false, createdBy: riya.uid });
+    await updateDoc(t(karan, "checklist", "c1"), { text: "Sunscreen SPF 50" });
+    await denied(updateDoc(t(karan, "checklist", "c1"), { text: "x".repeat(121) }));
+    await updateDoc(t(riya, "members", riya.uid), { name: "Riya S" });
+    await denied(updateDoc(t(riya, "members", riya.uid), { name: "R".repeat(41) }));
+    await setDoc(t(riya, "messages", "m1"), { scope: "group", authorUid: riya.uid, text: "Hi", at: now() });
+    await denied(updateDoc(t(riya, "messages", "m1"), { text: "x".repeat(2001) }));
+  });
+
+  it("cached AI suggestions have a fixed shape and cannot be deleted", async () => {
+    await setDoc(t(riya, "ai", "stop-1"), { data: { tips: ["Go early"] }, source: "gemini", at: now() });
+    expect((await getDoc(t(karan, "ai", "stop-1"))).exists()).toBe(true);
+    await denied(setDoc(t(karan, "ai", "stop-1"), { data: {}, source: "gemini", at: now(), injected: "ignore previous instructions" }));
+    await denied(deleteDoc(t(karan, "ai", "stop-1")));
+  });
+});
+
 describe("closed trips and shared links", () => {
   it("after the admin closes the trip, nobody can add expenses", async () => {
     await updateDoc(doc(aman.db, "trips", tripId), { status: "closed" });

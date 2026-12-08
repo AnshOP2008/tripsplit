@@ -71,7 +71,9 @@ service cloud.firestore {
               && request.resource.data.periods[0].leftAt == null);
         // Members can edit their own name/colour/UPI id; admins can edit anything (roles, leave dates).
         allow update: if isAdmin(tripId)
-          || (isMember(tripId) && resource.data.uid == uid() && onlyChanges(['name', 'color', 'upiId', 'phone', 'lastSeenAt', 'viewing']));
+          || (isMember(tripId) && resource.data.uid == uid() && onlyChanges(['name', 'color', 'upiId', 'phone', 'lastSeenAt', 'viewing'])
+              && request.resource.data.name is string && request.resource.data.name.size() <= 40
+              && request.resource.data.get('upiId', '').size() <= 60);
         allow delete: if isAdmin(tripId);
       }
 
@@ -162,7 +164,11 @@ service cloud.firestore {
           && (request.resource.data.get('image', null) == null || request.resource.data.image.size() <= 400000)
           && (request.resource.data.scope == 'group'
               || (request.resource.data.scope == 'dm' && request.resource.data.dmUids.size() == 2 && uid() in request.resource.data.dmUids));
-        allow update: if isMember(tripId) && canSee(resource.data) && (
+        allow update: if isMember(tripId) && canSee(resource.data)
+          // Same size limits as on create.
+          && request.resource.data.get('text', '').size() <= 2000
+          && (request.resource.data.get('image', null) == null || request.resource.data.image.size() <= 400000)
+          && (
           (onlyChanges(['votes']) && ownKeyOnly('votes'))
           || (onlyChanges(['claims']) && ownKeyOnly('claims'))
           || (resource.data.authorUid == uid() && onlyChanges(['text', 'image', 'deleted', 'bill', 'pinned']))
@@ -176,7 +182,8 @@ service cloud.firestore {
         allow read: if isMember(tripId);
         allow create: if isMember(tripId) && request.resource.data.createdBy == uid()
           && request.resource.data.text is string && request.resource.data.text.size() <= 120;
-        allow update: if isMember(tripId) && onlyChanges(['done', 'doneBy', 'assignee', 'text']);
+        allow update: if isMember(tripId) && onlyChanges(['done', 'doneBy', 'assignee', 'text'])
+          && request.resource.data.text is string && request.resource.data.text.size() <= 120;
         allow delete: if isMember(tripId);
       }
 
@@ -189,8 +196,11 @@ service cloud.firestore {
         allow delete: if isMember(tripId) && resource.data.createdBy == uid();
       }
 
+      // Cached AI suggestions: members may store or refresh one, in the expected shape only; nobody deletes them.
       match /ai/{docId} {
-        allow read, write: if isMember(tripId);
+        allow read: if isMember(tripId);
+        allow create, update: if isMember(tripId) && request.resource.data.keys().hasOnly(['data', 'source', 'at'])
+          && request.resource.data.source is string && request.resource.data.source.size() <= 40;
       }
     }
   }

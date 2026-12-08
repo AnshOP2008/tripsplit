@@ -24,7 +24,7 @@ This is the record of the quality work behind the app: how each change was check
 | 7 Dec, midday | 2. Design | Full visual system applied (tokens, type, logo, shell); mobile layout checked on phone-sized viewports and fixed. |
 | 7 Dec, afternoon–evening | 3. Real-world use | Payment confirmation by the receiver, UPI pay screen, phone privacy, inbox, group and private chat (private enforced by rules), polls, bills split in chat, checklist, calendar export, public report link, spending insights, reminders, guided tour, suggested stop times. Each feature landed with unit and/or e2e tests. |
 | 8 Dec, morning | 4. Polish | AI chat grounded in the trip's data, phone layouts for chat, tour usability, layout stability. |
-| 8 Dec, afternoon | 5. Hardening | Security, accessibility, efficiency and testing evidence; independent reviews; refactors into small modules; 275 unit tests; route-order optimisation; live verification after every deploy. |
+| 8 Dec, afternoon | 5. Hardening | Security, accessibility, efficiency and testing evidence; independent reviews; refactors into small modules; 279 unit tests; route-order optimisation; live verification after every deploy. |
 
 ## Earlier problems found and fixed (rounds 1–4)
 
@@ -58,7 +58,7 @@ This is the record of the quality work behind the app: how each change was check
 
 - **AI route** ([`route.ts`](../src/app/api/ai/[task]/route.ts)): Firebase ID token verified against Google's keys (RS256, issuer, audience, expiry) via [`verify-user.ts`](../src/lib/ai/verify-user.ts); zod on every input (400 with field names, dates must be `YYYY-MM-DD`); 401 / 404 / 429 paths tested in [`ai-route.test.ts`](../tests/unit/ai-route.test.ts).
 - **Rate limits** ([`rate-limit.test.ts`](../tests/unit/rate-limit.test.ts)): per user per minute and per day, per IP, and per server instance; the limiter's memory is bounded (it previously grew without limit).
-- **Firestore rules** ([`firestore.rules.test.ts`](../tests/rules/firestore.rules.test.ts), 14 tests on the emulator): a joiner can't backdate their join time (server clock ±5 min), can't make themselves admin; join codes and public reports are `get`-only (no listing); stale edits (version not +1) are refused; only the receiver confirms a payment; private messages are unreadable by a third member; a closed trip takes no new expenses; nobody can rewrite who created an expense.
+- **Firestore rules** ([`firestore.rules.test.ts`](../tests/rules/firestore.rules.test.ts), 16 tests on the emulator): a joiner can't backdate their join time (server clock ±5 min), can't make themselves admin; join codes and public reports are `get`-only (no listing); stale edits (version not +1) are refused; only the receiver confirms a payment; private messages are unreadable by a third member; a closed trip takes no new expenses; nobody can rewrite who created an expense; edits keep the same size limits as creation (names, messages, checklist items); cached AI suggestions have a fixed shape and can't be deleted.
 - **Headers** ([`next.config.ts`](../next.config.ts), [`security-headers.test.ts`](../tests/unit/security-headers.test.ts)): CSP with an explicit allow-list, HSTS with preload, `X-Frame-Options: DENY`, nosniff, Referrer- and Permissions-Policy.
 - **Dependencies:** `npm audit` reports 0 vulnerabilities (a transitive `@grpc/grpc-js` advisory was fixed with an override); unused packages removed.
 
@@ -82,10 +82,11 @@ This is the record of the quality work behind the app: how each change was check
 - **Playwright workers crashing (`0xC0000142`) and traces going missing:** two test runs shared the same `test-results` folder and deleted each other's files. Fix: each run gets its own `--output` folder.
 - **Accessibility scans timing out:** waiting for `networkidle` never ends with Firestore's long-lived connections. Fix: wait for the content instead.
 - **Three route tests suddenly failing late in the day:** the code was correct (verified by hand in the browser and by the same tests on a second server); the long-running dev server on the default port was out of date after many file and package changes while it was running. Fix: re-run against a fresh server, and CI always builds from scratch.
+- **Stop edits failing on the live site only, late on 8 Dec:** the same three route tests passed on the emulator but failed in production. Reading the network log showed Firestore answering the transaction's read (`documents:batchGet`) with HTTP 429; a direct probe returned `RESOURCE_EXHAUSTED: Quota exceeded`. Root cause: the free Firebase plan's daily read quota had been used up by our own repeated multi-browser test runs against production. Writes still worked. Fix in [`ops-core.ts`](../src/lib/db/ops-core.ts): when a transaction's read is refused for quota, `versionedUpdate` falls back to a single write of `version + 1`, which the security rules accept only if it is exactly the stored version + 1, so stale edits are still refused server-side. Four unit tests cover the normal path, the fallback, a refused fallback (reported as a conflict) and other errors (passed through). We also stopped running the full suite against production more than once per deploy.
 - **Lighthouse "best practices" at 93:** the CSP blocked Firebase Auth's Google helper script. Allowed exactly that host; score 100.
 - **Lint scanning build output** of the emulator build folder: added to ESLint's ignores.
 - **Repository over 10 MB:** PNG screenshots in the history. History rewritten with screenshots converted to WebP; a fresh clone is about 7 MB.
 
 ## Numbers today
 
-275 unit, property-based and component tests · 14 security-rules tests · 18 Playwright end-to-end tests (14 multi-user + 4 accessibility scans) · coverage 96.5% statements over 15 pure-logic modules · 0 axe violations · `npm audit` 0 · Lighthouse desktop 99/100/100/100.
+279 unit, property-based and component tests · 16 security-rules tests · 18 Playwright end-to-end tests (14 multi-user + 4 accessibility scans) · coverage 96.5% statements over 15 pure-logic modules · 0 axe violations · `npm audit` 0 · Lighthouse desktop 99/100/100/100.
