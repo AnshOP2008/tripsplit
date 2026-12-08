@@ -38,16 +38,16 @@ export function ruleParse(text: string, members: string[], me: string): ParsedEx
   const t = text.trim().slice(0, MAX_PARSE_CHARS);
   const amt = pickAmount(t);
   if (!amt) return null;
-  let amount = Number(amt[1].replace(/,/g, ""));
+  let amount = Number((amt[1] ?? "").replace(/,/g, ""));
   if (/\d\s*k\b/i.test(amt[0])) amount *= 1000;
   if (!isPositive(amount)) return null;
   const out: ParsedExpense = { amount };
   const currency = currencyMark(t, amt);
   if (currency) out.currency = currency;
   const payer = t.match(/^(\w+)\s+(?:paid|spent|bought|gave)/i);
-  if (payer) out.paidBy = payerName(payer[1].toLowerCase(), members);
+  if (payer) out.paidBy = payerName((payer[1] ?? "").toLowerCase(), members);
   const forMatch = t.match(/\bfor\s+(?:the\s+)?([a-z][\w\s'-]{1,40}?)(?:[,.]|\s+split|\s+between|\s+among|\s+with|$)/i);
-  if (forMatch) out.title = capitalise(forMatch[1].trim());
+  if (forMatch) out.title = capitalise((forMatch[1] ?? "").trim());
   const splitWith = splitNames(t.toLowerCase(), members, me);
   if (splitWith) out.splitWith = splitWith;
   const category = CATEGORY_WORDS.find(([, re]) => re.test(t));
@@ -80,9 +80,10 @@ function payerName(word: string, members: string[]): string | undefined {
 function splitNames(lower: string, members: string[], me: string): string[] | undefined {
   const split = lower.match(/(?:split|between|among|with)\s+(.+)$/);
   if (!split) return undefined;
-  if (/\b(all|everyone|everybody|group)\b/.test(split[1])) return ["all"];
-  const names = members.filter((m) => split[1].includes(m.toLowerCase()));
-  if (/\b(me|myself|i)\b/.test(split[1]) && me) names.push(me);
+  const [, who = ""] = split;
+  if (/\b(all|everyone|everybody|group)\b/.test(who)) return ["all"];
+  const names = members.filter((m) => who.includes(m.toLowerCase()));
+  if (/\b(me|myself|i)\b/.test(who) && me) names.push(me);
   return names.length ? [...new Set(names)] : undefined;
 }
 

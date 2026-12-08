@@ -66,7 +66,7 @@ describe("personal insights (deterministic numbers for the AI)", () => {
 
   it("AI payload is small, has whole units and no other people's names", () => {
     const p = aiPayload(i, fromMinor);
-    expect(p.trips[1].myShare).toBe(2500);
+    expect(p.trips[1]?.myShare).toBe(2500);
     const text = JSON.stringify(p);
     expect(text).not.toContain('"X"');
     expect(text.length).toBeLessThan(1200);

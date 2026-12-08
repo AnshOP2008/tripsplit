@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { googleMapsDirections, suggestMode, suggestTimes } from "@/lib/route-suggest";
+import { at } from "../support/at";
 
 const delhi = { lat: 28.6139, lng: 77.209 };
 const jaipur = { lat: 26.9124, lng: 75.7873 };
@@ -29,12 +30,12 @@ describe("suggestTimes", () => {
       { id: "d", arriveAt: null, departAt: null },
     ];
     const r = suggestTimes(stops, [4 * 3600 + 10 * 60, 1800, null], start);
-    expect(r[0]).toEqual({ id: "a", arriveAt: null, departAt: start });
-    expect(r[1].arriveAt).toBe(start + 4 * H + 15 * 60_000);
-    expect(r[1].departAt).toBe(r[1].arriveAt! + 24 * H);
-    expect(r[2].arriveAt).toBe(r[1].departAt! + 30 * 60_000);
-    expect(r[2].departAt).toBe(r[2].arriveAt! + 3 * H); // default stay
-    expect(r[3]).toEqual({ id: "d", arriveAt: r[2].departAt, departAt: null }); // unknown leg time = 0
+    expect(at(r, 0)).toEqual({ id: "a", arriveAt: null, departAt: start });
+    expect(at(r, 1).arriveAt).toBe(start + 4 * H + 15 * 60_000);
+    expect(at(r, 1).departAt).toBe(at(r, 1).arriveAt! + 24 * H);
+    expect(at(r, 2).arriveAt).toBe(at(r, 1).departAt! + 30 * 60_000);
+    expect(at(r, 2).departAt).toBe(at(r, 2).arriveAt! + 3 * H); // default stay
+    expect(at(r, 3)).toEqual({ id: "d", arriveAt: at(r, 2).departAt, departAt: null }); // unknown leg time = 0
     expect(r.every((s) => s.arriveAt === null || s.arriveAt % (15 * 60_000) === 0)).toBe(true);
   });
   it("handles empty and single-stop routes", () => {

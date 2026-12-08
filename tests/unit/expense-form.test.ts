@@ -47,7 +47,7 @@ describe("initialRows", () => {
       n: { on: false, value: "", explicit: false },
       k: { on: true, value: "", explicit: false },
     });
-    expect(initialRows(members, undefined, T0 + 4 * DAY).k.on).toBe(false);
+    expect(initialRows(members, undefined, T0 + 4 * DAY).k?.on).toBe(false);
   });
 
   it("for a saved exact split, shows amounts in major units of the expense currency", () => {
@@ -67,7 +67,7 @@ describe("initialRows", () => {
 
   it("uses the expense currency's decimals (JPY has none)", () => {
     const e = expense({ splitType: "exact", currency: "JPY", amount: 500, participants: [{ memberId: "a", value: 500 }] });
-    expect(initialRows(members, e, T0).a.value).toBe("500");
+    expect(initialRows(members, e, T0).a?.value).toBe("500");
   });
 
   it("shows shares and percents as typed, not converted", () => {
@@ -79,15 +79,15 @@ describe("initialRows", () => {
       ],
     });
     const rows = initialRows(members, e, T0);
-    expect(rows.a.value).toBe("2");
-    expect(rows.k.value).toBe("1");
+    expect(rows.a?.value).toBe("2");
+    expect(rows.k?.value).toBe("1");
   });
 
   it("a saved expense ignores the time rule: only saved participants are ticked", () => {
     const e = expense({ participants: [{ memberId: "n", explicit: true }] });
     const rows = initialRows(members, e, T0);
-    expect(rows.a.on).toBe(false);
-    expect(rows.n.on).toBe(true);
+    expect(rows.a?.on).toBe(false);
+    expect(rows.n?.on).toBe(true);
   });
 });
 

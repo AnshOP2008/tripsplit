@@ -107,6 +107,7 @@ export function PeopleTab() {
             {ctx.members.map((m) => {
               const active = isActiveAt(m, now);
               const last = m.periods[m.periods.length - 1];
+              if (!last) return null;
               const bal = ctx.balances.get(m.id);
               return (
                 <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">

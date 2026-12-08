@@ -46,7 +46,12 @@ export async function searchPlaces(q: string): Promise<Place[]> {
   try {
     type Nom = { display_name: string; name?: string; lat: string; lon: string }[];
     const d = await fetchJson<Nom>(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(query)}`);
-    return d.map((x) => ({ name: x.name || x.display_name.split(",")[0], label: x.display_name.split(",").slice(0, 3).join(","), lat: +x.lat, lng: +x.lon }));
+    return d.map((x) => ({
+      name: x.name || x.display_name.split(",")[0] || "",
+      label: x.display_name.split(",").slice(0, 3).join(","),
+      lat: +x.lat,
+      lng: +x.lon,
+    }));
   } catch {
     return [];
   }
@@ -164,8 +169,12 @@ function thin(path: [number, number][], max = 150): [number, number][] {
   if (path.length <= max) return path.map(([a, b]) => [round5(a), round5(b)]);
   const step = path.length / max;
   const out: [number, number][] = [];
-  for (let i = 0; i < max; i++) out.push(path[Math.floor(i * step)]);
-  out.push(path[path.length - 1]);
+  for (let i = 0; i < max; i++) {
+    const p = path[Math.floor(i * step)];
+    if (p) out.push(p);
+  }
+  const last = path.at(-1);
+  if (last) out.push(last);
   return out.map(([a, b]) => [round5(a), round5(b)]);
 }
 const round5 = (x: number) => Math.round(x * 1e5) / 1e5;

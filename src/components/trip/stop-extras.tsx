@@ -40,13 +40,12 @@ const forecastUrl = (lat: number, lng: number) =>
 
 /** The forecast days that fall within the stay (YYYY-MM-DD in UTC), else the first few days. */
 function daysForStay(daily: OpenMeteoDaily, arriveAt: Stop["arriveAt"], departAt: Stop["departAt"]): DayForecast[] {
-  const all = daily.time.map((date, i) => ({
-    date,
-    max: daily.temperature_2m_max[i],
-    min: daily.temperature_2m_min[i],
-    rain: daily.precipitation_probability_max[i] ?? 0,
-  }));
-  const from = arriveAt ? new Date(arriveAt).toISOString().slice(0, 10) : all[0].date;
+  const all = daily.time.flatMap((date, i) => {
+    const max = daily.temperature_2m_max[i];
+    const min = daily.temperature_2m_min[i];
+    return max === undefined || min === undefined ? [] : [{ date, max, min, rain: daily.precipitation_probability_max[i] ?? 0 }];
+  });
+  const from = arriveAt ? new Date(arriveAt).toISOString().slice(0, 10) : (all[0]?.date ?? "");
   const to = departAt ? new Date(departAt).toISOString().slice(0, 10) : from;
   const sel = all.filter((x) => x.date >= from && x.date <= to);
   return (sel.length ? sel : all.slice(0, FALLBACK_DAYS)).slice(0, MAX_DAYS_SHOWN);

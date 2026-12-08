@@ -12,10 +12,15 @@ import { addItem, assignItem, removeItem, toggleItem } from "@/lib/db/checklist-
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 
-const KINDS: { v: ChecklistItem["kind"]; label: string; icon: typeof Backpack; placeholder: string }[] = [
-  { v: "packing", label: "Packing", icon: Backpack, placeholder: "e.g. Power bank, sunscreen" },
-  { v: "todo", label: "To-dos", icon: ListTodo, placeholder: "e.g. Book Udaipur hotel" },
-];
+interface Kind {
+  v: ChecklistItem["kind"];
+  label: string;
+  icon: typeof Backpack;
+  placeholder: string;
+}
+const PACKING: Kind = { v: "packing", label: "Packing", icon: Backpack, placeholder: "e.g. Power bank, sunscreen" };
+const TODO: Kind = { v: "todo", label: "To-dos", icon: ListTodo, placeholder: "e.g. Book Udaipur hotel" };
+const KINDS: Kind[] = [PACKING, TODO];
 
 /** Shared packing list and to-dos, live for everyone. Each item can be assigned to someone. */
 export function Checklist() {
@@ -27,7 +32,7 @@ export function Checklist() {
   const items = ctx.checklist.filter((i) => i.kind === kind);
   const done = items.filter((i) => i.done).length;
   const run = (p: Promise<unknown>) => p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
-  const K = KINDS.find((k) => k.v === kind) ?? KINDS[0];
+  const K = KINDS.find((k) => k.v === kind) ?? PACKING;
 
   const add = async () => {
     if (!text.trim()) return;

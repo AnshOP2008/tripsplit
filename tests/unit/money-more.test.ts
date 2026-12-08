@@ -17,6 +17,7 @@ import {
   type SettlementInput,
   type Transfer,
 } from "@/lib/money";
+import { at } from "../support/at";
 
 /** Random balances that sum to zero: n−1 free values and one that closes the sum. */
 const zeroSum = (maxN: number) =>
@@ -110,7 +111,7 @@ describe("simplifyDebts: optimality and shape", () => {
         if (vals.length === 0) return;
         const groups = maxZeroSumPartition(vals);
         expect(groups.flat().sort((a, b) => a - b)).toEqual(vals.map((_, i) => i));
-        for (const g of groups) expect(g.reduce((s, i) => s + vals[i], 0)).toBe(0);
+        for (const g of groups) expect(g.reduce((s, i) => s + at(vals, i), 0)).toBe(0);
       }),
     );
   });

@@ -118,7 +118,7 @@ export const EMOJIS = ["📌", "🍜", "🎟️", "🏨", "🚗", "📸", "🛍�
 export function NewSectionDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (id: string) => void }) {
   const ctx = useTripCtx();
   const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState(EMOJIS[0]);
+  const [emoji, setEmoji] = useState(EMOJIS[0] ?? "📌");
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);

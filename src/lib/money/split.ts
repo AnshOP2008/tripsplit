@@ -50,7 +50,7 @@ export function computeShares(expense: ExpenseInput, members?: MemberInfo[]): Sh
     default:
       throw new MoneyError(`Unknown split type ${String(expense.splitType)}`);
   }
-  return new Map(ids.map((id, i) => [id, amounts[i]]));
+  return new Map(ids.map((id, i) => [id, amounts[i] ?? 0]));
 }
 
 /** True only for a number above zero: NaN, zero and negatives are all false (unlike `!(n <= 0)`). */
@@ -76,7 +76,7 @@ export function computeBaseShares(expense: ExpenseInput, members?: MemberInfo[])
     baseAmount(expense),
     [...shares.values()], // same order as the keys
   );
-  return new Map(ids.map((id, i) => [id, converted[i]]));
+  return new Map(ids.map((id, i) => [id, converted[i] ?? 0]));
 }
 
 function roundHalfAway(x: number): number {

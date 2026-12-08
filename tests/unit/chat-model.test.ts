@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { conversations, messagesIn, replyRef, snippet } from "@/components/trip/chat-model";
 import type { TripCtx } from "@/components/trip/context";
 import type { Member, Message } from "@/lib/domain";
+import { at } from "../support/at";
 
 const member = (id: string, uid: string | null): Member =>
   ({ id, uid, name: id.toUpperCase(), role: "member", color: "#000", periods: [{ joinedAt: 0, leftAt: null }], createdAt: 0 }) as Member;
@@ -33,7 +34,7 @@ describe("conversations", () => {
   it("offers a private chat only with other members who have the app", () => {
     const { dms } = conversations(ctx());
     expect(dms).toHaveLength(1);
-    expect(dms[0]).toMatchObject({ key: "dm:b", label: "B", target: { scope: "dm", withUid: "u2" } });
+    expect(at(dms, 0)).toMatchObject({ key: "dm:b", label: "B", target: { scope: "dm", withUid: "u2" } });
   });
 
   it("a viewer who is not a member sees private chats with everyone on the app", () => {
@@ -52,13 +53,13 @@ describe("messagesIn", () => {
 
   it("keeps a section's group messages only", () => {
     const { sections } = conversations(ctx({ messages }));
-    expect(messagesIn(ctx({ messages }), sections[0]).map((m) => m.id)).toEqual(["1"]);
-    expect(messagesIn(ctx({ messages }), sections[1]).map((m) => m.id)).toEqual(["2"]);
+    expect(messagesIn(ctx({ messages }), at(sections, 0)).map((m) => m.id)).toEqual(["1"]);
+    expect(messagesIn(ctx({ messages }), at(sections, 1)).map((m) => m.id)).toEqual(["2"]);
   });
 
   it("keeps only the private messages with that person", () => {
     const { dms } = conversations(ctx({ messages }));
-    expect(messagesIn(ctx({ messages }), dms[0]).map((m) => m.id)).toEqual(["3"]);
+    expect(messagesIn(ctx({ messages }), at(dms, 0)).map((m) => m.id)).toEqual(["3"]);
   });
 
   it("expense comments never leak into a chat section", () => {
@@ -86,7 +87,7 @@ describe("snippet and replyRef", () => {
   });
 
   it("a reply quotes the author, a snippet and the chat's scope", () => {
-    const [dm] = conversations(ctx()).dms;
+    const dm = at(conversations(ctx()).dms, 0);
     expect(replyRef(msg({ id: "m1", authorName: "Riya", text: "on my way" }), dm)).toEqual({ id: "m1", authorName: "Riya", snippet: "on my way", scope: "dm" });
   });
 });

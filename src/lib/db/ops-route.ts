@@ -65,6 +65,7 @@ export async function moveStop(tripId: string, actor: Actor, stops: Stop[], from
   const next = rest[to] ?? null;
   const position = generateKeyBetween(prev?.position ?? null, next?.position ?? null);
   const s = stops[from];
+  if (!s) throw new Error("That stop no longer exists. Try again.");
   await versionedUpdate(subDoc(tripId, "stops", s.id), s.version, { position, updatedAt: Date.now(), updatedBy: actor.uid });
   await log(tripId, actor, "stop.move", `moved ${s.name} in the route`);
 }
@@ -90,6 +91,7 @@ export async function reorderStops(tripId: string, actor: Actor, stops: Stop[], 
 
 export async function deleteStop(tripId: string, actor: Actor, stops: Stop[], legs: Leg[], index: number) {
   const s = stops[index];
+  if (!s) throw new Error("That stop no longer exists. Try again.");
   const prev = stops[index - 1];
   const next = stops[index + 1];
   const batch = writeBatch(firestore());

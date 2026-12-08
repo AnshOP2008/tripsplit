@@ -23,13 +23,17 @@ export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
   const startAt = fromLocalInputSafe(startText, tz);
   const legSecs = stops.slice(0, -1).map((a, i) => {
     const b = stops[i + 1];
+    if (!b) return null;
     const leg = legs.find((l) => l.fromId === a.id && l.toId === b.id);
     if (leg?.durationS) return leg.durationS;
     if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) return null;
     return estimateRoute({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }, leg?.mode ?? "car").durationS;
   });
   const plan = startAt ? suggestTimes(stops, legSecs, startAt, stayH) : [];
-  const changed = plan.filter((p, i) => p.arriveAt !== (stops[i].arriveAt ?? null) || p.departAt !== (stops[i].departAt ?? null));
+  const changed = plan.filter((p, i) => {
+    const s = stops[i];
+    return !s || p.arriveAt !== (s.arriveAt ?? null) || p.departAt !== (s.departAt ?? null);
+  });
   const t = (v: number | null) => (v ? formatDateTime(v, tz, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
 
   async function apply() {
@@ -86,6 +90,7 @@ export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
           <ol className="max-h-[45dvh] space-y-1.5 overflow-y-auto text-sm" aria-label="Suggested schedule">
             {plan.map((p, i) => {
               const s = stops[i];
+              if (!s) return null;
               const diff = p.arriveAt !== (s.arriveAt ?? null) || p.departAt !== (s.departAt ?? null);
               return (
                 <li key={p.id} className={cn("rounded-[8px] border-2 px-2.5 py-1.5", diff ? "border-primary bg-primary/10" : "border-border")}>
@@ -99,7 +104,7 @@ export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
                   </p>
                   {i < plan.length - 1 && legSecs[i] && (
                     <p className="text-[11px] text-muted-foreground">
-                      then {formatDuration(legSecs[i] ?? 0)} to {stops[i + 1].name}
+                      then {formatDuration(legSecs[i] ?? 0)} to {stops[i + 1]?.name}
                     </p>
                   )}
                 </li>

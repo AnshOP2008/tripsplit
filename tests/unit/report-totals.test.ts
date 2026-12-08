@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { baseAmount, buildReport, computeBaseShares, verifySettlement, type ExpenseInput, type MemberInfo, type SettlementInput } from "@/lib/money";
+import { at } from "../support/at";
 
 /** The end-of-trip report: every breakdown must add up to the same money. */
 const IDS = ["a", "b", "c", "d", "e"];
@@ -69,7 +70,7 @@ describe("buildReport: totals agree with each other", () => {
         const r = buildReport(members, es);
         r.byDay.forEach((d, i) => {
           expect(d.cumulative).toBe(sum(r.byDay.slice(0, i + 1).map((x) => x.amount)));
-          if (i) expect(d.day > r.byDay[i - 1].day).toBe(true);
+          if (i) expect(d.day > at(r.byDay, i - 1).day).toBe(true);
         });
         expect(r.byDay.at(-1)?.cumulative ?? 0).toBe(r.total);
       }),
@@ -81,7 +82,7 @@ describe("buildReport: totals agree with each other", () => {
     fc.assert(
       fc.property(expenses, (es) => {
         const r = buildReport(members, es);
-        for (let i = 1; i < r.byCategory.length; i++) expect(r.byCategory[i - 1].amount).toBeGreaterThanOrEqual(r.byCategory[i].amount);
+        for (let i = 1; i < r.byCategory.length; i++) expect(at(r.byCategory, i - 1).amount).toBeGreaterThanOrEqual(at(r.byCategory, i).amount);
         expect(r.topCategory).toBe(r.byCategory[0]?.category ?? null);
         const maxDay = Math.max(0, ...r.byDay.map((d) => d.amount));
         if (r.priciestDay) expect(r.byDay.find((d) => d.day === r.priciestDay)?.amount).toBe(maxDay);

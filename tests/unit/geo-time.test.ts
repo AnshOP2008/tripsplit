@@ -3,6 +3,7 @@ import fc from "fast-check";
 import { estimateRoute, formatDistance, formatDuration, haversine } from "@/lib/geo";
 import { formatDay, fromLocalInput, toLocalInput, tripDayNumber } from "@/lib/time";
 import type { TravelMode } from "@/lib/domain";
+import { at } from "../support/at";
 
 const MODES: TravelMode[] = ["car", "bus", "train", "flight", "bike", "walk", "ferry", "metro"];
 const point = fc.record({ lat: fc.double({ min: -80, max: 80, noNaN: true }), lng: fc.double({ min: -179, max: 179, noNaN: true }) });
@@ -59,10 +60,10 @@ describe("estimateRoute", () => {
   it("a flight arc starts and ends at the two airports and bends off the straight line", () => {
     const { path } = estimateRoute(goa, pune, "flight");
     expect(path[0]).toEqual([goa.lat, goa.lng]);
-    expect(path[20][0]).toBeCloseTo(pune.lat, 9);
-    expect(path[20][1]).toBeCloseTo(pune.lng, 9);
-    const mid = path[10];
-    const straight = [(goa.lat + pune.lat) / 2, (goa.lng + pune.lng) / 2];
+    expect(at(path, 20)[0]).toBeCloseTo(pune.lat, 9);
+    expect(at(path, 20)[1]).toBeCloseTo(pune.lng, 9);
+    const mid = at(path, 10);
+    const straight: [number, number] = [(goa.lat + pune.lat) / 2, (goa.lng + pune.lng) / 2];
     expect(Math.hypot(mid[0] - straight[0], mid[1] - straight[1])).toBeGreaterThan(0.1);
   });
 

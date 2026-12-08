@@ -10,6 +10,11 @@ export { ConflictError, type Actor } from "./ops-core";
 export * from "./ops-route";
 export * from "./ops-money";
 
+/** The avatar colour for the member at `index` (the palette repeats once everyone has one). */
+export function memberColor(index: number): string {
+  return MEMBER_COLORS[index % MEMBER_COLORS.length] ?? "#6366F1";
+}
+
 /** Join codes avoid look-alike characters (0/O, 1/I/L). */
 const makeCode = customAlphabet("ABCDEFGHJKMNPQRSTUVWXYZ23456789", 6);
 
@@ -62,7 +67,7 @@ export async function createTrip(actor: Actor, input: NewTrip, opts: { isDemo?: 
     uid: actor.uid,
     name: actor.name,
     role: "admin",
-    color: MEMBER_COLORS[0],
+    color: memberColor(0),
     periods: [{ joinedAt: opts.joinedAt ?? Math.min(now, startOfDay(input.startDate, input.timeZone)), leftAt: null }],
     createdAt: now,
   };
@@ -156,7 +161,7 @@ export async function joinOpenTrip(tripId: string, actor: Actor, memberCount: nu
     uid: actor.uid,
     name: actor.name,
     role: "member",
-    color: MEMBER_COLORS[memberCount % MEMBER_COLORS.length],
+    color: memberColor(memberCount),
     periods: [{ joinedAt: Date.now(), leftAt: null }],
     createdAt: Date.now(),
   };
@@ -180,7 +185,7 @@ export async function approveJoin(trip: Trip, admin: Actor, req: { uid: string; 
     uid: req.uid,
     name: req.name,
     role: "member",
-    color: MEMBER_COLORS[memberCount % MEMBER_COLORS.length],
+    color: memberColor(memberCount),
     periods: [{ joinedAt, leftAt: null }],
     createdAt: Date.now(),
   };
@@ -202,7 +207,7 @@ export async function addOfflineMember(trip: Trip, admin: Actor, name: string, j
     uid: null,
     name: name.trim(),
     role: "member",
-    color: MEMBER_COLORS[memberCount % MEMBER_COLORS.length],
+    color: memberColor(memberCount),
     periods: [{ joinedAt, leftAt: null }],
     createdAt: Date.now(),
   };

@@ -155,6 +155,6 @@ const OVERVIEW_PROMPTS = [
   "Give me ideas for each stop on our route",
   "Places we can visit at each stop, with Google Maps links",
   "What should we do at our next stop?",
-  TRAVEL_PROMPTS[0],
+  ...TRAVEL_PROMPTS.slice(0, 1),
   "What did we spend most on, and are we on budget?",
 ];

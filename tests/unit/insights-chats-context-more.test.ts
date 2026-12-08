@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Expense, Leg, Member, Stop, Trip } from "@/lib/domain";
+import { at } from "../support/at";
 import { aiPayload, buildInsights, payloadHash, tripStat, type TripInput } from "@/lib/insights";
 import { emptyStore, loadStore, MAX_TURNS, saveStore, titleFrom, withNewChat, withoutChat, withTurn } from "@/lib/ai-chats";
 import { tripContextText } from "@/lib/trip-context";
@@ -127,8 +128,8 @@ describe("insights: across trips", () => {
     const p = aiPayload(buildInsights(trips), (m) => m / 100);
     expect(p.trips).toHaveLength(5);
     expect(Object.keys(p.categoriesPct)).toHaveLength(6);
-    expect(p.trips[0].name).toHaveLength(40);
-    expect(p.trips[0].biggest).toBe(`${"T".repeat(30)} 40`);
+    expect(at(p.trips, 0).name).toHaveLength(40);
+    expect(at(p.trips, 0).biggest).toBe(`${"T".repeat(30)} 40`);
     expect(aiPayload({ ...buildInsights([]), currency: null }, (m) => m).currency).toBe("INR");
   });
 
@@ -159,16 +160,16 @@ describe("AI chat threads: more state rules", () => {
     let s = withNewChat(emptyStore(), 1, "a");
     s = withTurn(s, "a", { role: "assistant", content: "Welcome" }, 2);
     s = withTurn(s, "a", { role: "user", content: "Where to eat?" }, 3);
-    expect(s.chats[0].title).toBe("New chat");
-    expect(s.chats[0].at).toBe(3);
+    expect(at(s.chats, 0).title).toBe("New chat");
+    expect(at(s.chats, 0).at).toBe(3);
   });
 
   it("keeps only the last MAX_TURNS messages of a long chat", () => {
     let s = withNewChat(emptyStore(), 1, "a");
     for (let i = 0; i < MAX_TURNS + 5; i++) s = withTurn(s, "a", { role: "user", content: `q${i}` }, i);
-    expect(s.chats[0].turns).toHaveLength(MAX_TURNS);
-    expect(s.chats[0].turns[0].content).toBe("q5");
-    expect(s.chats[0].title).toBe("q0");
+    expect(at(s.chats, 0).turns).toHaveLength(MAX_TURNS);
+    expect(at(at(s.chats, 0).turns, 0).content).toBe("q5");
+    expect(at(s.chats, 0).title).toBe("q0");
   });
 
   it("a new chat drops other empty chats; deleting a non-current chat keeps the current one; deleting the last leaves none", () => {
@@ -214,8 +215,8 @@ describe("AI chat threads: device storage", () => {
     );
     const s = loadStore("t1");
     expect(s.current).toBe("c_legacy");
-    expect(s.chats[0]).toMatchObject({ id: "c_legacy", title: "Best beach?" });
-    expect(s.chats[0].turns).toHaveLength(2);
+    expect(at(s.chats, 0)).toMatchObject({ id: "c_legacy", title: "Best beach?" });
+    expect(at(s.chats, 0).turns).toHaveLength(2);
   });
 
   it("starts fresh on corrupted data and never throws when storage is full or blocked", () => {

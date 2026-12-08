@@ -41,8 +41,9 @@ export function allocate(total: number, weights: number[]): number[] {
   rema.sort((a, b) => (a.r === b.r ? a.i - b.i : a.r > b.r ? -1 : 1));
   for (let k = 0; left > 0n; k++, left--) {
     // Only members with a positive weight may receive leftover units.
-    while (intWeights[rema[k % rema.length].i] === 0n) k++;
-    base[rema[k % rema.length].i] += 1n;
+    while (intWeights[rema[k % rema.length]?.i ?? 0] === 0n) k++;
+    const target = rema[k % rema.length]?.i ?? 0;
+    base[target] = (base[target] ?? 0n) + 1n;
   }
   return base.map((b) => Number(b * sign));
 }

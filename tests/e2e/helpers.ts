@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from "@playwright/test";
+import { at } from "../support/at";
 
 export async function newUser(browser: Browser, mobile = false) {
   const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {});
@@ -18,7 +19,7 @@ export async function createTrip(page: Page, you: string, name = "Goa Trip") {
   const invite = page.getByRole("dialog");
   const code = (await invite.getByRole("button", { name: /copy join code$/ }).innerText()).trim();
   await page.keyboard.press("Escape");
-  return { url: page.url().split("?")[0], code };
+  return { url: at(page.url().split("?"), 0), code };
 }
 
 export async function joinTrip(page: Page, code: string, name: string) {

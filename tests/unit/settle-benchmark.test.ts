@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EXACT_LIMIT, simplifyDebts, verifySettlement } from "@/lib/money";
+import { at } from "../support/at";
 
 /**
  * How long the exact settlement (subset DP, O(2ⁿ·n)) takes as the group grows, up to the
@@ -25,7 +26,7 @@ function randomNets(n: number, seed: number): Record<string, number> {
   const last = -vals.reduce((a, b) => a + b, 0);
   // Keep the last person non-zero so the group size is exactly n.
   if (last === 0) {
-    vals[0] += 1;
+    vals[0] = at(vals, 0) + 1;
     vals.push(-1);
   } else vals.push(last);
   return Object.fromEntries(vals.map((v, i) => [`p${String(i).padStart(2, "0")}`, v]));
@@ -41,7 +42,7 @@ function medianMs(n: number, runs: number): number {
     expect(verifySettlement(nets, plan)).toEqual({ ok: true });
   }
   times.sort((a, b) => a - b);
-  return times[Math.floor(times.length / 2)];
+  return at(times, Math.floor(times.length / 2));
 }
 
 describe("settlement speed (exact up to EXACT_LIMIT members)", () => {

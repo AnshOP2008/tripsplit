@@ -4,8 +4,8 @@ import { doc, writeBatch } from "firebase/firestore";
 import { generateKeyBetween } from "fractional-indexing";
 import { nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
-import { MEMBER_COLORS, type Category, type ChecklistItem, type Expense, type Leg, type Member, type Message, type Settlement, type Stop } from "@/lib/domain";
-import { createTrip, startOfDay, type Actor } from "./ops";
+import { type Category, type ChecklistItem, type Expense, type Leg, type Member, type Message, type Settlement, type Stop } from "@/lib/domain";
+import { createTrip, memberColor, startOfDay, type Actor } from "./ops";
 import { EXAMPLES, ME, type ExampleSpec, type When } from "./examples-data";
 
 export { EXAMPLES };
@@ -58,6 +58,14 @@ function exampleExpense(b: Build, e: ExpenseSpec): Omit<Expense, "id"> {
   };
 }
 
+/** The quoted-message preview for a reply (nothing when the message is not a reply or its target is unknown). */
+function replyTo(m: MessageSpec, x: ExampleSpec, names: Record<string, string>, ids: string[]) {
+  const target = m.reply === undefined ? undefined : x.messages[m.reply];
+  const id = m.reply === undefined ? undefined : ids[m.reply];
+  if (!target || id === undefined) return {};
+  return { replyTo: { id, authorName: names[target.by] ?? target.by, snippet: (target.text ?? "").slice(0, REPLY_SNIPPET_CHARS) } };
+}
+
 /** The Firestore message for one example chat message (`ids` are the ids of earlier messages, for replies). */
 function exampleMessage(b: Build, m: MessageSpec, names: Record<string, string>, ids: string[]): Omit<Message, "id"> {
   const { x, actorUid, at, id } = b;
@@ -68,14 +76,12 @@ function exampleMessage(b: Build, m: MessageSpec, names: Record<string, string>,
     // Friends in the example have no account: their messages carry a placeholder uid that matches no one.
     authorUid: m.by === ME ? actorUid : `demo:${m.by}`,
     authorId: id(m.by),
-    authorName: names[m.by],
+    authorName: names[m.by] ?? m.by,
     at: at(m.at),
     kind: m.poll ? "poll" : m.bill ? "bill" : "text",
     ...(m.text ? { text: m.text } : {}),
     ...(m.pinned ? { pinned: true } : {}),
-    ...(m.reply !== undefined
-      ? { replyTo: { id: ids[m.reply], authorName: names[x.messages[m.reply].by], snippet: (x.messages[m.reply].text ?? "").slice(0, REPLY_SNIPPET_CHARS) } }
-      : {}),
+    ...replyTo(m, x, names, ids),
     ...(m.poll
       ? {
           poll: { question: m.poll.question, options: m.poll.options.map((t, k) => ({ id: `o${k + 1}`, text: t })) },
@@ -115,7 +121,8 @@ export async function createExampleTrip(actor: Actor, key: string): Promise<stri
   const id = (p: string) => (p === ME ? actor.uid : p);
   const b: Build = { x, actorUid: actor.uid, now, at, id };
   const first = x.stops[0];
-  const last = x.stops[x.stops.length - 1];
+  const last = x.stops.at(-1);
+  if (!first || !last) throw new Error(`Example "${x.name}" needs at least one stop`);
 
   const tripId = await createTrip(
     { uid: actor.uid, name: VISITOR_NAME },
@@ -145,7 +152,7 @@ export async function createExampleTrip(actor: Actor, key: string): Promise<stri
       uid: null,
       name: p.name,
       role: "member",
-      color: MEMBER_COLORS[(i + 1) % MEMBER_COLORS.length],
+      color: memberColor(i + 1),
       periods: [{ joinedAt: p.join ? at(p.join) : day0, leftAt: p.leave ? at(p.leave) : null }],
       createdAt: now + i + 1,
     };
@@ -171,10 +178,13 @@ export async function createExampleTrip(actor: Actor, key: string): Promise<stri
     };
     batch.set(ref("stops", s.id), st);
   }
-  x.modes.forEach((mode, i) => {
-    const l: Omit<Leg, "id"> = { fromId: x.stops[i].id, toId: x.stops[i + 1].id, mode, updatedAt: now, updatedBy: actor.uid };
-    batch.set(ref("legs", `${x.stops[i].id}__${x.stops[i + 1].id}`), l);
-  });
+  for (const [i, mode] of x.modes.entries()) {
+    const from = x.stops[i];
+    const to = x.stops[i + 1];
+    if (!from || !to) throw new Error(`Example "${x.name}" has a travel mode with no stops to join`);
+    const l: Omit<Leg, "id"> = { fromId: from.id, toId: to.id, mode, updatedAt: now, updatedBy: actor.uid };
+    batch.set(ref("legs", `${from.id}__${to.id}`), l);
+  }
 
   for (const e of x.expenses) batch.set(ref("expenses", e.id), exampleExpense(b, e));
 

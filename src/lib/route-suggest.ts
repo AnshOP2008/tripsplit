@@ -11,9 +11,9 @@ export function suggestMode(a: LatLng, b: LatLng): { mode: TravelMode; durationS
   const km = haversine(a, b) / 1000;
   if (km < 2) return { mode: "walk", durationS: estimateRoute(a, b, "walk").durationS, reason: "Close enough to walk" };
   const candidates: TravelMode[] = ["car"];
+  let best: TravelMode = "car";
   if (km >= 80) candidates.push("train");
   if (km >= 450) candidates.push("flight");
-  let best = candidates[0];
   let bestS = estimateRoute(a, b, best).durationS;
   for (const m of candidates.slice(1)) {
     const s = estimateRoute(a, b, m).durationS;
@@ -53,11 +53,12 @@ export function suggestTimes(
   startAt: number,
   defaultStayH = 3,
 ): TimeSuggestion[] {
-  if (stops.length === 0) return [];
-  const out: TimeSuggestion[] = [{ id: stops[0].id, arriveAt: stops[0].arriveAt ?? null, departAt: startAt }];
+  const [first] = stops;
+  if (!first) return [];
+  const out: TimeSuggestion[] = [{ id: first.id, arriveAt: first.arriveAt ?? null, departAt: startAt }];
   let t = startAt;
-  for (let i = 1; i < stops.length; i++) {
-    const s = stops[i];
+  for (const [i, s] of stops.entries()) {
+    if (i === 0) continue;
     const arrive = roundUp(t + Math.max(0, legSeconds[i - 1] ?? 0) * 1000);
     if (i === stops.length - 1) {
       out.push({ id: s.id, arriveAt: arrive, departAt: null });
@@ -76,10 +77,13 @@ const gmMode = (m: TravelMode) => (m === "walk" ? "walking" : m === "bus" || m =
 /** Free Google Maps directions link (no API key): opens the Maps app on phones. */
 export function googleMapsDirections(points: LatLng[], mode: TravelMode = "car"): string {
   const ll = (p: LatLng) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last) throw new Error("googleMapsDirections needs at least one point");
   const u = new URL("https://www.google.com/maps/dir/");
   u.searchParams.set("api", "1");
-  u.searchParams.set("origin", ll(points[0]));
-  u.searchParams.set("destination", ll(points[points.length - 1]));
+  u.searchParams.set("origin", ll(first));
+  u.searchParams.set("destination", ll(last));
   if (points.length > 2) u.searchParams.set("waypoints", points.slice(1, -1).map(ll).join("|"));
   u.searchParams.set("travelmode", gmMode(mode));
   return u.toString();

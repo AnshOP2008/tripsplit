@@ -31,43 +31,50 @@ export const MIN_SAVING_M = 2_000;
 /** ...and at least this share of the current distance, so tiny gains don't nag the group. */
 export const MIN_SAVING_SHARE = 0.03;
 
+/** Element at an index that is always in range; a miss is a bug, not a case to handle. */
+function nth<T>(xs: readonly T[], i: number): T {
+  const x = xs[i];
+  if (x === undefined) throw new Error(`Index ${i} is out of range`);
+  return x;
+}
+
 /** Total length of visiting `points` in the given order. */
 export function pathLength(points: OrderPoint[], dist: DistanceFn = haversine): number {
   let total = 0;
-  for (let i = 1; i < points.length; i++) total += dist(points[i - 1], points[i]);
+  for (let i = 1; i < points.length; i++) total += dist(nth(points, i - 1), nth(points, i));
   return total;
 }
 
 /** Exact shortest path from points[0] to points[n-1] through every middle point. */
 function heldKarp(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
-  const start = points[0];
-  const end = points[points.length - 1];
+  const start = nth(points, 0);
+  const end = nth(points, points.length - 1);
   const mid = points.slice(1, -1);
   const k = mid.length;
   const full = (1 << k) - 1;
   // cost[mask][j]: shortest path from start visiting exactly `mask`, ending at mid[j].
   const cost: number[][] = Array.from({ length: 1 << k }, () => new Array<number>(k).fill(Infinity));
   const prev: number[][] = Array.from({ length: 1 << k }, () => new Array<number>(k).fill(-1));
-  for (let j = 0; j < k; j++) cost[1 << j][j] = dist(start, mid[j]);
+  for (let j = 0; j < k; j++) nth(cost, 1 << j)[j] = dist(start, nth(mid, j));
   // Extend the best path ending at mid[j] (having visited `mask`) to every unvisited mid[n].
   const extend = (mask: number, j: number) => {
     for (let n = 0; n < k; n++) {
       const next = mask | (1 << n);
-      const c = cost[mask][j] + dist(mid[j], mid[n]);
-      if (next !== mask && c < cost[next][n]) {
-        cost[next][n] = c;
-        prev[next][n] = j;
+      const c = nth(nth(cost, mask), j) + dist(nth(mid, j), nth(mid, n));
+      if (next !== mask && c < nth(nth(cost, next), n)) {
+        nth(cost, next)[n] = c;
+        nth(prev, next)[n] = j;
       }
     }
   };
-  for (let mask = 1; mask <= full; mask++) for (let j = 0; j < k; j++) if (mask & (1 << j) && cost[mask][j] !== Infinity) extend(mask, j);
-  const toEnd = (j: number) => cost[full][j] + dist(mid[j], end);
+  for (let mask = 1; mask <= full; mask++) for (let j = 0; j < k; j++) if (mask & (1 << j) && nth(nth(cost, mask), j) !== Infinity) extend(mask, j);
+  const toEnd = (j: number) => nth(nth(cost, full), j) + dist(nth(mid, j), end);
   let last = 0;
   for (let j = 1; j < k; j++) if (toEnd(j) < toEnd(last)) last = j;
   const order: OrderPoint[] = [];
   for (let mask = full, j = last; j !== -1;) {
-    order.unshift(mid[j]);
-    const p = prev[mask][j];
+    order.unshift(nth(mid, j));
+    const p = nth(nth(prev, mask), j);
     mask &= ~(1 << j);
     j = p;
   }
@@ -84,14 +91,14 @@ function heuristic(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
 /** Greedy route: from the start, always go to the closest stop not yet visited; the end stays last. */
 function nearestNeighbour(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
   const left = points.slice(1, -1);
-  const route = [points[0]];
+  const route = [nth(points, 0)];
   while (left.length) {
-    const here = route[route.length - 1];
+    const here = nth(route, route.length - 1);
     let best = 0;
-    for (let i = 1; i < left.length; i++) if (dist(here, left[i]) < dist(here, left[best])) best = i;
-    route.push(left.splice(best, 1)[0]);
+    for (let i = 1; i < left.length; i++) if (dist(here, nth(left, i)) < dist(here, nth(left, best))) best = i;
+    route.push(nth(left.splice(best, 1), 0));
   }
-  route.push(points[points.length - 1]);
+  route.push(nth(points, points.length - 1));
   return route;
 }
 
@@ -100,8 +107,9 @@ function twoOptPass(route: OrderPoint[], dist: DistanceFn): boolean {
   let improved = false;
   for (let i = 1; i < route.length - 2; i++) {
     for (let j = i + 1; j < route.length - 1; j++) {
-      const before = dist(route[i - 1], route[i]) + dist(route[j], route[j + 1]);
-      const after = dist(route[i - 1], route[j]) + dist(route[i], route[j + 1]);
+      const [a, b, c, d] = [nth(route, i - 1), nth(route, i), nth(route, j), nth(route, j + 1)];
+      const before = dist(a, b) + dist(c, d);
+      const after = dist(a, c) + dist(b, d);
       if (after < before - 1e-9) {
         route.splice(i, j - i + 1, ...route.slice(i, j + 1).reverse());
         improved = true;

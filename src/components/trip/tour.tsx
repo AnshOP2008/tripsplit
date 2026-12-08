@@ -8,6 +8,12 @@ import type { TabKey } from "./shell";
 import { SECTIONS, STEPS, type Step } from "./tour-steps";
 import { useCardDrag } from "./use-card-drag";
 
+const FIRST_STEP = ((): Step => {
+  const first = STEPS[0];
+  if (!first) throw new Error("The tour has no steps");
+  return first;
+})();
+
 const doneKey = (tripId: string) => `tripsplit:tour:${tripId}`;
 
 /** Card width cap, its assumed height for placement, and the gap kept from the screen edges. */
@@ -82,7 +88,7 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const step = STEPS[i];
+  const step = STEPS[i] ?? FIRST_STEP;
   const sectionIdx = SECTIONS.indexOf(step.section);
   const inSection = STEPS.filter((s) => s.section === step.section);
   const posInSection = inSection.indexOf(step);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
+import { at } from "../support/at";
 import { estimateRoute, haversine } from "@/lib/geo";
 import { googleFlights, googleMapsDirections, suggestMode, suggestTimes } from "@/lib/route-suggest";
 
@@ -61,26 +62,26 @@ describe("suggestTimes: rounding, defaults and invalid input", () => {
   it("rounds the first arrival up to the next quarter hour even with a zero-length leg", () => {
     const start = Date.UTC(2026, 0, 1, 9, 7);
     const out = suggestTimes(stops(2), [0], start);
-    expect(out[1].arriveAt).toBe(Date.UTC(2026, 0, 1, 9, 15));
+    expect(at(out, 1).arriveAt).toBe(Date.UTC(2026, 0, 1, 9, 15));
   });
 
   it("treats a missing or negative leg time as zero travel", () => {
     const start = Date.UTC(2026, 0, 1, 9, 0);
-    expect(suggestTimes(stops(2), [null], start)[1].arriveAt).toBe(start);
-    expect(suggestTimes(stops(2), [-3600], start)[1].arriveAt).toBe(start);
-    expect(suggestTimes(stops(2), [], start)[1].arriveAt).toBe(start);
+    expect(at(suggestTimes(stops(2), [null], start), 1).arriveAt).toBe(start);
+    expect(at(suggestTimes(stops(2), [-3600], start), 1).arriveAt).toBe(start);
+    expect(at(suggestTimes(stops(2), [], start), 1).arriveAt).toBe(start);
   });
 
   it("ignores a planned stay whose leave time is not after its arrival and uses the default stay", () => {
     const start = Date.UTC(2026, 0, 1, 9, 0);
     const bad = [{ id: "a" }, { id: "b", arriveAt: 5_000, departAt: 5_000 }, { id: "c" }];
     const out = suggestTimes(bad, [3600, 3600], start, 2);
-    expect(out[1].departAt! - out[1].arriveAt!).toBe(2 * 3_600_000);
+    expect(at(out, 1).departAt! - at(out, 1).arriveAt!).toBe(2 * 3_600_000);
   });
 
   it("keeps the first stop's own arrival and leaves the last stop without a leave time", () => {
     const out = suggestTimes([{ id: "a", arriveAt: 42 }, { id: "b" }, { id: "c" }], [600, 600], Q * 100);
-    expect(out[0]).toEqual({ id: "a", arriveAt: 42, departAt: Q * 100 });
+    expect(at(out, 0)).toEqual({ id: "a", arriveAt: 42, departAt: Q * 100 });
     expect(out.at(-1)!.departAt).toBeNull();
     expect(out.map((x) => x.id)).toEqual(["a", "b", "c"]);
   });
@@ -91,10 +92,10 @@ describe("suggestTimes: rounding, defaults and invalid input", () => {
         const out = suggestTimes(stops(legs.length + 1), legs, start);
         expect(out).toHaveLength(legs.length + 1);
         for (let i = 1; i < out.length; i++) {
-          const prevLeave = out[i - 1].departAt!;
-          expect(out[i].arriveAt! % Q).toBe(0);
-          expect(out[i].arriveAt!).toBeGreaterThanOrEqual(prevLeave + legs[i - 1] * 1000);
-          expect(out[i].arriveAt! - (prevLeave + legs[i - 1] * 1000)).toBeLessThan(Q);
+          const prevLeave = at(out, i - 1).departAt!;
+          expect(at(out, i).arriveAt! % Q).toBe(0);
+          expect(at(out, i).arriveAt!).toBeGreaterThanOrEqual(prevLeave + at(legs, i - 1) * 1000);
+          expect(at(out, i).arriveAt! - (prevLeave + at(legs, i - 1) * 1000)).toBeLessThan(Q);
         }
       }),
     );
@@ -109,7 +110,7 @@ describe("Google Maps and Flights links", () => {
   ];
 
   it("has no waypoints for two points and rounds coordinates to 5 decimals", () => {
-    const u = new URL(googleMapsDirections([pts[0], pts[2]]));
+    const u = new URL(googleMapsDirections([at(pts, 0), at(pts, 2)]));
     expect(u.searchParams.get("origin")).toBe("26.91243,75.78727");
     expect(u.searchParams.get("destination")).toBe("26.48970,74.55110");
     expect(u.searchParams.has("waypoints")).toBe(false);

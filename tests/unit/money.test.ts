@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
+import { at } from "../support/at";
 import {
   allocate,
   buildReport,
@@ -84,16 +85,16 @@ describe("late joiner / early leaver eligibility", () => {
     },
   ];
   it("a Day-4 joiner is not active on Day 2", () => {
-    expect(isActiveAt(members[1], day(2))).toBe(false);
-    expect(isActiveAt(members[1], day(4))).toBe(true);
+    expect(isActiveAt(at(members, 1), day(2))).toBe(false);
+    expect(isActiveAt(at(members, 1), day(4))).toBe(true);
   });
   it("someone who left is not active after leaving (leftAt is exclusive)", () => {
-    expect(isActiveAt(members[2], day(5) - 1)).toBe(true);
-    expect(isActiveAt(members[2], day(5))).toBe(false);
+    expect(isActiveAt(at(members, 2), day(5) - 1)).toBe(true);
+    expect(isActiveAt(at(members, 2), day(5))).toBe(false);
   });
   it("supports leaving and re-joining", () => {
-    expect(isActiveAt(members[3], day(3))).toBe(false);
-    expect(isActiveAt(members[3], day(4, 1))).toBe(true);
+    expect(isActiveAt(at(members, 3), day(3))).toBe(false);
+    expect(isActiveAt(at(members, 3), day(4, 1))).toBe(true);
   });
   it("default participants only include people on the trip at that time", () => {
     expect(defaultParticipants(members, day(2, 1))).toEqual(["aman", "karan"]);
@@ -356,7 +357,7 @@ describe("PDF §9 sample scenario: Rajasthan Trip", () => {
 
   it("Neha is not charged for the Day-2 dinner or the Jaipur hotel", () => {
     expect(explainBalance("neha", members, expenses).map((l) => l.id)).toEqual(["scooter"]);
-    expect(pp.neha.consumed).toBe(300_00);
+    expect(pp.neha?.consumed).toBe(300_00);
   });
   it("per-person totals", () => {
     expect(report.total).toBe(12600_00);

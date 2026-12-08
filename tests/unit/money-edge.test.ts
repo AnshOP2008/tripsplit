@@ -18,6 +18,7 @@ import {
   type ExpenseInput,
   type MemberInfo,
 } from "@/lib/money";
+import { at } from "../support/at";
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1, 4, 30); // 1 Dec 10:00 IST
@@ -45,7 +46,7 @@ describe("allocate: edge cases and invariants", () => {
   it("handles fractional weights and the largest safe integer without losing a unit", () => {
     expect(allocate(100, [0.5, 0.5])).toEqual([50, 50]);
     const big = allocate(Number.MAX_SAFE_INTEGER, [1, 2]);
-    expect(big[0] + big[1]).toBe(Number.MAX_SAFE_INTEGER);
+    expect(at(big, 0) + at(big, 1)).toBe(Number.MAX_SAFE_INTEGER);
   });
 
   it("throws a MoneyError for NaN, infinite or negative weights", () => {
@@ -68,7 +69,7 @@ describe("allocate: edge cases and invariants", () => {
         const parts = allocate(t, w);
         parts.forEach((p, i) => {
           expect(p).toBeGreaterThanOrEqual(0);
-          expect(Math.abs(p - (t * w[i]) / W)).toBeLessThan(1);
+          expect(Math.abs(p - (t * at(w, i)) / W)).toBeLessThan(1);
           if (w[i] === 0) expect(p).toBe(0);
         });
       }),

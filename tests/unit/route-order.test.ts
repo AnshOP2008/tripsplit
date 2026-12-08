@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { EXACT_MAX_MIDDLE, MIN_SAVING_M, pathLength, shortestOrder, suggestShorterOrder, type DistanceFn, type OrderPoint } from "@/lib/route-order";
+import { at } from "../support/at";
 
 /** Flat-plane distance so expected answers are easy to reason about (1 unit = 1 m). */
 const flat: DistanceFn = (a, b) => Math.hypot(a.lat - b.lat, a.lng - b.lng);
@@ -13,7 +14,7 @@ function permutations<T>(xs: T[]): T[][] {
 }
 function bruteForce(points: OrderPoint[], dist: DistanceFn): number {
   const mid = points.slice(1, -1);
-  return Math.min(...permutations(mid).map((m) => pathLength([points[0], ...m, points[points.length - 1]], dist)));
+  return Math.min(...permutations(mid).map((m) => pathLength([at(points, 0), ...m, at(points, points.length - 1)], dist)));
 }
 
 const pointsArb = (min: number, max: number) =>
@@ -110,7 +111,7 @@ describe("suggestShorterOrder", () => {
     ];
     expect(suggestShorterOrder(rajasthan)).toBeNull();
     // Swapping Jaipur and Pushkar is a detour the real-world (haversine) check catches.
-    const detour = [rajasthan[0], rajasthan[3], rajasthan[2], rajasthan[1], rajasthan[4]];
+    const detour = [0, 3, 2, 1, 4].map((i) => at(rajasthan, i));
     expect(suggestShorterOrder(detour)?.order).toEqual(["delhi", "jaipur", "ajmer", "pushkar", "udaipur"]);
   });
 });

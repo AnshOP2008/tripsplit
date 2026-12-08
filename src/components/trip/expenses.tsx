@@ -189,23 +189,27 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
           </EmptyState>
         )}
 
-        {groups.map(([day, list]) => (
-          <section key={day} className="space-y-2">
-            <h3 className="flex items-baseline gap-2">
-              <span className="eyebrow">
-                Day {tripDayNumber(list[0].spentAt, trip.startDate, trip.timeZone)} · {formatDay(list[0].spentAt, trip.timeZone)}
-              </span>
-              <span className="ml-auto text-xs font-semibold text-muted-foreground tabular">
-                <Money minor={sumBase(list)} currency={ctx.currency} />
-              </span>
-            </h3>
-            <ul className="space-y-2.5">
-              {list.map((e) => (
-                <ExpenseRow key={e.id} e={e} onOpen={() => setEditing(e)} />
-              ))}
-            </ul>
-          </section>
-        ))}
+        {groups.map(([day, list]) => {
+          const first = list[0];
+          if (!first) return null;
+          return (
+            <section key={day} className="space-y-2">
+              <h3 className="flex items-baseline gap-2">
+                <span className="eyebrow">
+                  Day {tripDayNumber(first.spentAt, trip.startDate, trip.timeZone)} · {formatDay(first.spentAt, trip.timeZone)}
+                </span>
+                <span className="ml-auto text-xs font-semibold text-muted-foreground tabular">
+                  <Money minor={sumBase(list)} currency={ctx.currency} />
+                </span>
+              </h3>
+              <ul className="space-y-2.5">
+                {list.map((e) => (
+                  <ExpenseRow key={e.id} e={e} onOpen={() => setEditing(e)} />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </div>
 
       <aside className="hidden space-y-4 lg:block">

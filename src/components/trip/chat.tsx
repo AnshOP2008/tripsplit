@@ -71,14 +71,14 @@ export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
         <ConversationList
           sections={sections}
           dms={dms}
-          activeKey={desktopActive.key}
+          activeKey={desktopActive?.key ?? ""}
           counts={counts}
           onOpen={(k) => open(k)}
           onNewSection={() => setNewSection(true)}
         />
       </aside>
       <section className={cn("min-h-0 flex-col", active ? "flex" : "hidden md:flex")} aria-label="Conversation">
-        {ctx.me && (
+        {ctx.me && desktopActive && (
           <ConversationView key={desktopActive.key} me={ctx.me} conv={desktopActive} onBack={() => open(null)} onOpen={open} initialReply={pendingReply} />
         )}
       </section>

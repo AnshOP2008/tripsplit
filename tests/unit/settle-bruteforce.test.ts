@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { simplifyDebts } from "@/lib/money";
+import { at } from "../support/at";
 
 /**
  * Independent check of "fewest possible payments", written without the engine's own helpers.
@@ -13,9 +14,10 @@ function* setPartitions<T>(items: T[]): Generator<T[][]> {
     yield [];
     return;
   }
-  const [first, ...rest] = items;
+  const first = at(items, 0);
+  const rest = items.slice(1);
   for (const part of setPartitions(rest)) {
-    for (let i = 0; i < part.length; i++) yield [...part.slice(0, i), [first, ...part[i]], ...part.slice(i + 1)];
+    for (let i = 0; i < part.length; i++) yield [...part.slice(0, i), [first, ...at(part, i)], ...part.slice(i + 1)];
     yield [[first], ...part];
   }
 }

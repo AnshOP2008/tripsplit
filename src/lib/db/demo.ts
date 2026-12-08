@@ -4,18 +4,8 @@ import { doc, writeBatch } from "firebase/firestore";
 import { generateKeyBetween } from "fractional-indexing";
 import { nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
-import {
-  MEMBER_COLORS,
-  type ChecklistItem,
-  type Expense,
-  type Leg,
-  type Member,
-  type Message,
-  type Settlement,
-  type Stop,
-  type TravelMode,
-} from "@/lib/domain";
-import { createTrip, startOfDay, type Actor } from "./ops";
+import { type ChecklistItem, type Expense, type Leg, type Member, type Message, type Settlement, type Stop, type TravelMode } from "@/lib/domain";
+import { createTrip, memberColor, startOfDay, type Actor } from "./ops";
 
 /**
  * One-click demo = the exact sample scenario from the problem statement (PDF §9).
@@ -60,9 +50,9 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
 
   // Members who are not using the app in the demo (they could claim their spot via the invite link).
   const people: { id: string; name: string; joinedAt: number; color: string }[] = [
-    { id: "m_riya", name: "Riya", joinedAt: at(1, 6), color: MEMBER_COLORS[1] },
-    { id: "m_karan", name: "Karan", joinedAt: at(1, 6), color: MEMBER_COLORS[2] },
-    { id: "m_neha", name: "Neha", joinedAt: at(4, 9, 30), color: MEMBER_COLORS[3] }, // joins on Day 4
+    { id: "m_riya", name: "Riya", joinedAt: at(1, 6), color: memberColor(1) },
+    { id: "m_karan", name: "Karan", joinedAt: at(1, 6), color: memberColor(2) },
+    { id: "m_neha", name: "Neha", joinedAt: at(4, 9, 30), color: memberColor(3) }, // joins on Day 4
   ];
   for (const p of people) {
     const m: Omit<Member, "id"> = {
@@ -150,9 +140,12 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
     batch.set(ref("stops", s.id), st);
   }
   const modes: TravelMode[] = ["train", "car", "car", "bus"];
-  for (let i = 0; i < stops.length - 1; i++) {
-    const l: Omit<Leg, "id"> = { fromId: stops[i].id, toId: stops[i + 1].id, mode: modes[i], updatedAt: now, updatedBy: actor.uid };
-    batch.set(ref("legs", `${stops[i].id}__${stops[i + 1].id}`), l);
+  for (const [i, from] of stops.entries()) {
+    const to = stops[i + 1];
+    const mode = modes[i];
+    if (!to || !mode) continue; // the last stop has no leg after it
+    const l: Omit<Leg, "id"> = { fromId: from.id, toId: to.id, mode, updatedAt: now, updatedBy: actor.uid };
+    batch.set(ref("legs", `${from.id}__${to.id}`), l);
   }
 
   const exp = (
@@ -222,7 +215,7 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
       // Offline friends have no account: their demo messages get a placeholder uid that matches no one.
       authorUid: authorId === me ? me : `demo:${authorId}`,
       authorId,
-      authorName: who[authorId],
+      authorName: who[authorId] ?? authorId,
       at: atMs,
       kind: "text",
       ...m,

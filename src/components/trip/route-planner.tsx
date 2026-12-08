@@ -59,7 +59,7 @@ export function RoutePlanner() {
     }
     try {
       await deleteStop(trip.id, ctx.actor, stops, legs, i);
-      toast.success(`Removed ${stops[i].name}`);
+      toast.success(`Removed ${stops[i]?.name}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
@@ -84,10 +84,14 @@ export function RoutePlanner() {
     toast.success("Calendar file downloaded. Open it to add the stops and journeys to your calendar.");
   }
 
-  const totalDist = stops.slice(0, -1).reduce((s, a, i) => s + (legFor(a, stops[i + 1])?.distanceM ?? 0), 0);
-  const totalTime = stops.slice(0, -1).reduce((s, a, i) => s + (legFor(a, stops[i + 1])?.durationS ?? 0), 0);
+  const journeys = stops.flatMap((a, i) => {
+    const b = stops[i + 1];
+    return b ? [legFor(a, b)] : [];
+  });
+  const totalDist = journeys.reduce((s, leg) => s + (leg?.distanceM ?? 0), 0);
+  const totalTime = journeys.reduce((s, leg) => s + (leg?.durationS ?? 0), 0);
   const located = stops.flatMap((s) => pinOf(s) ?? []);
-  const usedModes = [...new Set(stops.slice(0, -1).map((a, i) => legFor(a, stops[i + 1])?.mode ?? "car"))];
+  const usedModes = [...new Set(journeys.map((leg) => leg?.mode ?? "car"))];
 
   return (
     <div className="grid grid-cols-1 *:min-w-0 gap-4 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-6">
@@ -214,6 +218,7 @@ function useLegGeometry(stops: Stop[], legs: Leg[]) {
       for (let i = 0; i < stops.length - 1; i++) {
         const a = stops[i];
         const b = stops[i + 1];
+        if (!a || !b) continue;
         if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) continue;
         const leg = legs.find((l) => l.fromId === a.id && l.toId === b.id);
         const mode = leg?.mode ?? "car";

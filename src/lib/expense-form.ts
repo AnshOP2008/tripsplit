@@ -48,7 +48,7 @@ export function buildParticipants(members: Member[], rows: Record<string, RowSta
   return members
     .filter((m) => rows[m.id]?.on)
     .map((m) => {
-      const r = rows[m.id];
+      const r = rows[m.id] ?? { value: "", on: true, explicit: false };
       const value =
         splitType === "exact"
           ? toMinor(r.value || "0", currency)

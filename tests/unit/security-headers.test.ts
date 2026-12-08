@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import config from "../../next.config";
+import { at } from "../support/at";
 
 /** Every response gets the security headers; the CSP blocks framing, plugins and foreign form posts. */
 describe("security headers (next.config.ts)", () => {
@@ -28,7 +29,7 @@ describe("security headers (next.config.ts)", () => {
     const apiIndex = rules.findIndex((r) => r.source === "/api/:path*");
     // Next applies matching rules in order, so the API rule must come later to win.
     expect(apiIndex).toBeGreaterThan(pages);
-    const h = Object.fromEntries(rules[apiIndex]!.headers.map((x) => [x.key, x.value]));
+    const h = Object.fromEntries(at(rules, apiIndex).headers.map((x) => [x.key, x.value]));
     expect(h["Content-Security-Policy"]).toMatch(/^default-src 'none'/);
     expect(h["Content-Security-Policy"]).toMatch(/frame-ancestors 'none'/);
     expect(h["Cache-Control"]).toMatch(/no-store/);

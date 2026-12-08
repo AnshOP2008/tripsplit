@@ -6,6 +6,7 @@ import { csvCell, downloadCsv, settlementText } from "@/lib/export";
 import { CURRENCIES, getRate } from "@/lib/fx";
 import { currencyDigits, type ExpenseInput, type MemberInfo } from "@/lib/money";
 import type { TripCtx } from "@/components/trip/context";
+import { at } from "../support/at";
 
 describe("domain constants and their display metadata stay in sync", () => {
   it("every travel mode and category has a label, icon and theme colour", () => {
@@ -122,7 +123,7 @@ describe("settlementText (WhatsApp summary)", () => {
       ...ctx(),
       members: [infos[0], hostile],
       infos: [infos[0], hostile],
-      memberById: new Map([infos[0], hostile].map((m) => [m.id, m])),
+      memberById: new Map([at(infos, 0), hostile].map((m) => [m.id, m])),
       expenses: [{ ...input, category: "stay" }],
     } as unknown as TripCtx;
     downloadCsv(c);

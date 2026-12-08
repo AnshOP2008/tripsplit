@@ -117,10 +117,10 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
   const canSave = amountMinor > 0 && !!paidBy && !preview.error && (currency === trip.baseCurrency || rate > 0) && (ineligibleOn.length === 0 || ctx.isAdmin);
 
   function toggle(id: string) {
-    editRows((r) => ({ ...r, [id]: { ...r[id], on: !r[id]?.on } }));
+    editRows((r) => ({ ...r, [id]: { value: r[id]?.value ?? "", explicit: r[id]?.explicit ?? false, on: !r[id]?.on } }));
   }
   function setVal(id: string, v: string) {
-    editRows((r) => ({ ...r, [id]: { ...r[id], value: v, on: true, explicit: r[id]?.explicit ?? false } }));
+    editRows((r) => ({ ...r, [id]: { value: v, on: true, explicit: r[id]?.explicit ?? false } }));
   }
 
   function applyParsed(p: ParsedExpense) {

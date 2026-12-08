@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
 import { buildReport, resetSettlementCheck, settlementPlan, simplifyDebts, verifySettlement, type Transfer } from "@/lib/money";
+import { at } from "../support/at";
 
 /** Random balances that sum to zero: n−1 free values and one that closes the sum. */
 const balances = (maxPeople: number) =>
@@ -144,7 +145,7 @@ describe("settlementPlan: the checked plan used by the Balances screen and the r
     expect(settlementPlan(nets, broken)).toEqual([{ from: "b", to: "a", amount: 1 }]);
     expect(settlementPlan(nets, broken)).toHaveLength(1);
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(String(spy.mock.calls[0][1])).toContain("a is left with 299");
+    expect(String(at(spy.mock.calls, 0)[1])).toContain("a is left with 299");
   });
 
   it("is skipped in production builds", () => {

@@ -53,7 +53,8 @@ function Fit({ points }: { points: [number, number][] }) {
     return () => ro.disconnect();
   }, [map]);
   useEffect(() => {
-    if (points.length === 1) map.setView(points[0], 10);
+    const [only] = points;
+    if (points.length === 1 && only) map.setView(only, 10);
     else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [34, 34] });
   }, [map, points]);
   return null;
@@ -69,6 +70,7 @@ function mapLines(stops: Stop[], legs: Leg[], timeZone: string | undefined): Map
   for (let i = 0; i < stops.length - 1; i++) {
     const a = stops[i];
     const b = stops[i + 1];
+    if (!a || !b) continue;
     const pa = pinOf(a);
     const pb = pinOf(b);
     if (!pa || !pb) continue;

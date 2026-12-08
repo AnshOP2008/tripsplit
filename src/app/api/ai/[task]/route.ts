@@ -206,7 +206,7 @@ const ChatOut = z.object({ reply: z.string().min(1).max(6000) });
 
 async function chat(body: unknown) {
   const i = ChatIn.parse(body);
-  if (i.messages[i.messages.length - 1].role !== "user") throw new BadRequest("The last message must be a question");
+  if (i.messages.at(-1)?.role !== "user") throw new BadRequest("The last message must be a question");
   const { data, provider } = await chatJSON({
     maxTokens: 900,
     validate: (x) => ChatOut.parse(x),

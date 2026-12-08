@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { at } from "../support/at";
 import { addExpense, createTrip, joinTrip, maybeShot, newUser } from "./helpers";
 
 /** Round 3: reminders, the demo + guided tour, suggested times and the AI trip chat (AI mocked). */
@@ -159,9 +160,9 @@ test("route: suggested times fill every stop; Google Maps links; AI trip chat se
   await chat.getByLabel("Ask the AI").fill("And what about Neha?");
   await chat.getByRole("button", { name: "Send question" }).click();
   await expect(chat).toContainText("Answer 2");
-  expect(sent[0].context).toContain("To settle up: Karan pays Aman (me) ₹2,900");
-  expect(sent[0].context).not.toMatch(/\+91|@upi/);
-  expect(sent[1].messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+  expect(at(sent, 0).context).toContain("To settle up: Karan pays Aman (me) ₹2,900");
+  expect(at(sent, 0).context).not.toMatch(/\+91|@upi/);
+  expect(at(sent, 1).messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
 
   // New chat: suggestions come back; sending one hides them. The first chat stays in the history.
   await chat.getByRole("button", { name: "New chat" }).first().click();
@@ -169,7 +170,7 @@ test("route: suggested times fill every stop; Google Maps links; AI trip chat se
   await chat.getByRole("button", { name: "Make a packing list for this trip" }).click();
   await expect(chat).toContainText("Answer 3");
   await expect(chat.getByRole("list", { name: "Suggested questions" })).toHaveCount(0);
-  expect(sent[2].messages).toHaveLength(1); // a new chat sends no old messages
+  expect(at(sent, 2).messages).toHaveLength(1); // a new chat sends no old messages
   await page.reload();
   const history = page.getByRole("list", { name: "Chat history" });
   await expect(history.getByRole("listitem")).toHaveCount(2);
@@ -188,7 +189,7 @@ test("examples: home lists 4 example trips; a copy is reused, not duplicated; Ov
   ).toHaveCount(4);
   await page.getByRole("button", { name: /: Goa Beach Week$/ }).click();
   await page.waitForURL(/\/trip\//);
-  const goa = page.url().split("?")[0];
+  const goa = at(page.url().split("?"), 0);
   await expect(page.getByTestId("tour-card")).toHaveCount(0); // the tour only starts on the Rajasthan sample
   await expect(page.getByRole("main")).toContainText("Goa");
   await page.goto(`${goa}?tab=chat`);

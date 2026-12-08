@@ -29,7 +29,15 @@ export function simplifyDebts(nets: Map<MemberId, number> | Record<MemberId, num
 
   const groups = entries.length <= EXACT_LIMIT ? maxZeroSumPartition(entries.map(([, v]) => v)) : [entries.map((_, i) => i)];
   const transfers: Transfer[] = [];
-  for (const g of groups) transfers.push(...greedy(g.map((i) => entries[i])));
+  for (const g of groups)
+    transfers.push(
+      ...greedy(
+        g.flatMap((i) => {
+          const entry = entries[i];
+          return entry ? [entry] : [];
+        }),
+      ),
+    );
   return transfers.sort((a, b) => b.amount - a.amount || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
 }
 
@@ -44,12 +52,12 @@ export function maxZeroSumPartition(values: number[]): number[][] {
   for (let mask = 1; mask <= full; mask++) {
     const low = mask & -mask;
     const i = 31 - Math.clz32(low);
-    sum[mask] = sum[mask ^ low] + values[i];
+    sum[mask] = (sum[mask ^ low] ?? 0) + (values[i] ?? 0);
     let best = -1;
     let arg = 0;
     for (let j = 0; j < n; j++) {
       if (mask & (1 << j)) {
-        const v = dp[mask ^ (1 << j)];
+        const v = dp[mask ^ (1 << j)] ?? 0;
         if (v > best) {
           best = v;
           arg = j;
@@ -66,7 +74,7 @@ export function maxZeroSumPartition(values: number[]): number[][] {
   let cur: number[] = [];
   let mask = full;
   while (mask) {
-    const j = removed[mask];
+    const j = removed[mask] ?? 0;
     cur.push(j);
     mask ^= 1 << j;
     if (sum[mask] === 0) {
@@ -88,6 +96,7 @@ function greedy(group: [MemberId, number][]): Transfer[] {
     creditors.sort(order);
     const d = debtors[0];
     const c = creditors[0];
+    if (!d || !c) break;
     const amt = Math.min(d.amt, c.amt);
     out.push({ from: d.id, to: c.id, amount: amt });
     d.amt -= amt;

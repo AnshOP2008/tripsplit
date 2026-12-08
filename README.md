@@ -68,7 +68,7 @@ Every rule below runs in `npm run check` and in CI; a pull request that breaks o
 
 | Standard | Rule | Where it is set |
 |---|---|---|
-| Strict types | `strict` plus `noImplicitReturns`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters` | [`tsconfig.json`](tsconfig.json) |
+| Strict types | `strict` plus `noUncheckedIndexedAccess` (every array or map read may be missing and must be handled), `noImplicitReturns`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters` | [`tsconfig.json`](tsconfig.json) |
 | No escape hatches | **0 `any`, 0 `@ts-ignore`/`@ts-expect-error`, 0 non-null `!` assertions** (all three fail lint); each of the 12 remaining `eslint-disable` comments names its rule and gives a reason, and an unused one fails lint | [`eslint.config.mjs`](eslint.config.mjs) |
 | Checked at the edges | values from URLs, forms, AI replies and old records go through type guards (`isCategory`, `isTravelMode`, `isTabKey`) instead of casts; every Firestore read goes through one documented helper ([`records.ts`](src/lib/db/records.ts)) whose shape the security rules enforce |
 | Bug patterns | SonarJS recommended rules on all app code, plus `eqeqeq`, `no-param-reassign`, `no-else-return`, type-only imports | [`eslint.config.mjs`](eslint.config.mjs) |

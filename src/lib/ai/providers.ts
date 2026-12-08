@@ -132,7 +132,7 @@ export function allow(key: string, limit = 8, windowMs = 60_000): boolean {
   const now = Date.now();
   if (hits.size > MAX_KEYS) {
     // Bounded memory: drop keys whose newest hit is older than a day.
-    for (const [k, list] of hits) if (now - list[list.length - 1] > 86_400_000) hits.delete(k);
+    for (const [k, list] of hits) if (now - (list.at(-1) ?? 0) > 86_400_000) hits.delete(k);
   }
   const list = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
   if (list.length >= limit) return false;

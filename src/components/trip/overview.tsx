@@ -46,6 +46,7 @@ export function upcomingLeg<S extends { id: string; departAt?: number | null }, 
   if (i < 0) return null;
   const a = stops[i];
   const b = stops[i + 1];
+  if (!a || !b) return null;
   return { a, b, leg: legs.find((l) => l.fromId === a.id && l.toId === b.id) };
 }
 
@@ -203,7 +204,7 @@ export function Overview({
         className="flex items-center gap-1.5 overflow-x-auto px-(--card-spacing) pb-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {stops.map((s, i) => {
-          const leg = i < stops.length - 1 ? legs.find((l) => l.fromId === s.id && l.toId === stops[i + 1].id) : null;
+          const leg = i < stops.length - 1 ? legs.find((l) => l.fromId === s.id && l.toId === stops[i + 1]?.id) : null;
           const M = leg ? MODE_META[leg.mode] : null;
           return (
             <li key={s.id} className="flex shrink-0 items-center gap-1.5">
