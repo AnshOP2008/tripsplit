@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 /**
  * Next.js (cacheComponents) keeps a page mounted but hidden after you navigate away, and shows it
@@ -9,8 +9,8 @@ import { useEffect } from "react";
  * hidden, so resetting there brings the button back.
  */
 export function useResetOnLeave(reset: () => void) {
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- run the latest reset only on hide/unmount
-  useEffect(() => () => reset(), []);
+  const onLeave = useEffectEvent(reset);
+  useEffect(() => () => onLeave(), []);
 }
 
 /** Rejects if `p` hasn't settled after `ms` (Firestore writes wait for the server and never time out on their own). */

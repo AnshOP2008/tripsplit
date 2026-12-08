@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useStoredString, writeStored } from "@/lib/use-stored";
 import { CalendarDays, PiggyBank, Plane, TrendingUp, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -92,13 +92,14 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
     }
   };
 
+  const askOnLoad = useEffectEvent(() => void ask());
+
   // Opened from a "Give me insights…" prompt: ask once the numbers are loaded.
   useEffect(() => {
     if (!autoRun || ran.current || !ins || ins.trips.length === 0) return;
     ran.current = true;
     aiRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-    void ask();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once when the data arrives
+    askOnLoad();
   }, [autoRun, ins]);
 
   const cur = ins?.currency ?? FALLBACK_CURRENCY;
