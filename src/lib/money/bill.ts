@@ -18,18 +18,22 @@ export function billShares(
   payer: MemberId,
   remainder: "payer" | "equal",
 ): Map<MemberId, number> {
-  if (!Number.isSafeInteger(total) || total <= 0)
+  if (!Number.isSafeInteger(total) || total <= 0) {
     throw new MoneyError("The bill total must be a positive amount");
+  }
   const live = claims.filter((c) => c.amount > 0);
-  if (live.some((c) => !Number.isSafeInteger(c.amount)))
+  if (live.some((c) => !Number.isSafeInteger(c.amount))) {
     throw new MoneyError("Claims must be whole minor units");
+  }
   const claimed = live.reduce((s, c) => s + c.amount, 0);
-  if (claimed > total)
+  if (claimed > total) {
     throw new MoneyError(
       "People claimed more than the bill total. Ask someone to lower their amount.",
     );
-  if (live.length === 0 && remainder === "equal")
+  }
+  if (live.length === 0 && remainder === "equal") {
     throw new MoneyError("Nobody has claimed anything yet");
+  }
 
   const shares = new Map<MemberId, number>();
   for (const c of live) shares.set(c.memberId, (shares.get(c.memberId) ?? 0) + c.amount);

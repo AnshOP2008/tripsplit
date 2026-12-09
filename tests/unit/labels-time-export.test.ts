@@ -77,8 +77,9 @@ describe("csvCell (expense export)", () => {
   });
 
   it("neutralises text a spreadsheet would run as a formula", () => {
-    for (const evil of ['=HYPERLINK("http://x")', "+1+1", "-2+3", "@SUM(A1)", "\tcmd"])
+    for (const evil of ['=HYPERLINK("http://x")', "+1+1", "-2+3", "@SUM(A1)", "\tcmd"]) {
       expect(csvCell(evil).replace(/^"/, "")).toMatch(/^'/);
+    }
     expect(csvCell("=1,2")).toBe(`"'=1,2"`);
   });
 

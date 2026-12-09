@@ -43,7 +43,7 @@ export function Checklist() {
   const done = items.filter((i) => i.done).length;
   const run = (p: Promise<unknown>) =>
     p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
-  const K = KINDS.find((k) => k.v === kind) ?? PACKING;
+  const kindMeta = KINDS.find((k) => k.v === kind) ?? PACKING;
 
   const add = async () => {
     if (!text.trim()) return;
@@ -92,7 +92,7 @@ export function Checklist() {
           </p>
         </div>
       )}
-      <ul className="divide-y px-(--card-spacing)" aria-label={`${K.label} list`}>
+      <ul className="divide-y px-(--card-spacing)" aria-label={`${kindMeta.label} list`}>
         {items.length === 0 && (
           <li className="py-2 text-xs text-muted-foreground">
             Nothing yet. Add what the group needs to {kind === "packing" ? "pack" : "do"}; everyone
@@ -149,8 +149,8 @@ export function Checklist() {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && add()}
           maxLength={120}
-          placeholder={K.placeholder}
-          aria-label={`Add to ${K.label.toLowerCase()}`}
+          placeholder={kindMeta.placeholder}
+          aria-label={`Add to ${kindMeta.label.toLowerCase()}`}
         />
         <NativeSelect
           value={assignee}

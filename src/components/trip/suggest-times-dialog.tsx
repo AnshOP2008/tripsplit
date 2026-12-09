@@ -60,8 +60,9 @@ export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
     try {
       for (const p of changed) {
         const s = stops.find((x) => x.id === p.id);
-        if (s)
+        if (s) {
           await updateStop(trip.id, ctx.actor, s, { arriveAt: p.arriveAt, departAt: p.departAt });
+        }
       }
       toast.success(`Updated times for ${changed.length} stop${changed.length === 1 ? "" : "s"}`);
       onClose();

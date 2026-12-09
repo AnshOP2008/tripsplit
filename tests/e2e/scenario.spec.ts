@@ -48,11 +48,12 @@ async function addExpense(
   await sheet.locator("#amt").fill(o.amount);
   if (o.category) await sheet.getByRole("radio", { name: o.category }).click();
   await sheet.locator("#title").fill(o.title);
-  if (o.payer)
+  if (o.payer) {
     await sheet
       .getByRole("radiogroup", { name: "Paid by" })
       .getByRole("radio", { name: o.payer })
       .click();
+  }
   for (const n of o.uncheck ?? []) await sheet.getByLabel(`Include ${n}`).uncheck();
   await sheet.getByRole("button", { name: /^Add ₹/ }).click();
   await expect(sheet).toBeHidden();
@@ -76,8 +77,9 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
       .getByRole("dialog")
       .isVisible()
       .catch(() => false)
-  )
+  ) {
     await aman.getByRole("button", { name: "Continue" }).click();
+  }
   await aman.locator("#you").fill("Aman");
   await aman.locator("#tname").fill("Rajasthan Trip");
   await aman.locator("#origin").fill("Delhi");

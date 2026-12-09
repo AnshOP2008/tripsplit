@@ -64,8 +64,9 @@ export function ruleParse(text: string, members: string[], me: string): ParsedEx
     // "450 dinner" has no "for …", so the category word becomes the title.
     out.title ??= capitalise(t.match(category[1])?.[0] ?? category[0]);
   }
-  if (/\byesterday\b/i.test(t))
+  if (/\byesterday\b/i.test(t)) {
     out.date = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
+  }
   // Confident enough to skip AI only if we got an amount and a title.
   return out.title ? out : null;
 }
@@ -156,7 +157,7 @@ export async function parseExpenseText(
   } catch (e) {
     // Last resort: at least take the amount.
     const n = text.match(/\d[\d,]*(?:\.\d+)?/);
-    if (n)
+    if (n) {
       return {
         data: {
           amount: Number(n[0].replace(/,/g, "")),
@@ -164,6 +165,7 @@ export async function parseExpenseText(
         },
         source: "rules",
       };
+    }
     throw e;
   }
 }

@@ -91,8 +91,9 @@ describe("payments: UPI, phone and WhatsApp links", () => {
   });
 
   it("accepts real-looking UPI IDs and rejects malformed ones", () => {
-    for (const ok of ["riya@okhdfc", "riya.k-99@ybl", "9876543210@paytm", "AB@SBI"])
+    for (const ok of ["riya@okhdfc", "riya.k-99@ybl", "9876543210@paytm", "AB@SBI"]) {
       expect(UPI_RE.test(ok)).toBe(true);
+    }
     for (const bad of [
       "r@ok",
       "riya@",
@@ -101,8 +102,9 @@ describe("payments: UPI, phone and WhatsApp links", () => {
       "riya ok@hdfc",
       "riya@@hdfc",
       "riya@h",
-    ])
+    ]) {
       expect(UPI_RE.test(bad)).toBe(false);
+    }
   });
 
   it("normalises formatted numbers and rejects junk", () => {
@@ -110,8 +112,17 @@ describe("payments: UPI, phone and WhatsApp links", () => {
     expect(normalisePhone("(987) 654 3210")).toBe("+919876543210");
     expect(normalisePhone("919876543210")).toBe("+919876543210");
     expect(normalisePhone("+1 (555) 123-4567")).toBe("+15551234567");
-    for (const bad of ["", "   ", "12345", "98765abc10", "1234567890123456", "++919876543210", "+"])
+    for (const bad of [
+      "",
+      "   ",
+      "12345",
+      "98765abc10",
+      "1234567890123456",
+      "++919876543210",
+      "+",
+    ]) {
       expect(normalisePhone(bad)).toBeNull();
+    }
   });
 
   it("builds a WhatsApp link with digits only and an encoded message, or a picker link with no phone", () => {

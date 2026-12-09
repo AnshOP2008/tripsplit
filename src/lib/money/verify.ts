@@ -24,8 +24,9 @@ export function verifySettlement(
 
   transfers.forEach((t, i) => {
     const label = `transfer #${i + 1} (${t.from} → ${t.to}, ${t.amount})`;
-    if (!Number.isInteger(t.amount) || t.amount <= 0)
+    if (!Number.isInteger(t.amount) || t.amount <= 0) {
       problems.push(`${label}: amount must be a positive whole number`);
+    }
     if (t.from === t.to) problems.push(`${label}: pays themselves`);
     for (const id of [t.from, t.to]) {
       if (!start.has(id)) problems.push(`${label}: unknown member ${id}`);
@@ -36,13 +37,15 @@ export function verifySettlement(
     left.set(t.to, (left.get(t.to) ?? 0) - t.amount);
   });
 
-  for (const [id, v] of left)
+  for (const [id, v] of left) {
     if (v !== 0 && start.has(id)) problems.push(`${id} is left with ${v} after the plan`);
+  }
 
   const nonZero = [...start.values()].filter((v) => v !== 0).length;
   const limit = Math.max(0, nonZero - 1);
-  if (transfers.length > limit)
+  if (transfers.length > limit) {
     problems.push(`${transfers.length} transfers is more than the ${limit} needed at most`);
+  }
 
   return problems.length ? { ok: false, problems } : { ok: true };
 }

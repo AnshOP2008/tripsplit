@@ -12,12 +12,13 @@ export function suggestMode(
   b: LatLng,
 ): { mode: TravelMode; durationS: number; reason: string } {
   const km = haversine(a, b) / 1000;
-  if (km < 2)
+  if (km < 2) {
     return {
       mode: "walk",
       durationS: estimateRoute(a, b, "walk").durationS,
       reason: "Close enough to walk",
     };
+  }
   const candidates: TravelMode[] = ["car"];
   let best: TravelMode = "car";
   if (km >= 80) candidates.push("train");

@@ -46,24 +46,20 @@ export function StopCard({
   count: number;
   onEdit: () => void;
   onDelete: () => void;
-  onMove: (d: number) => void;
+  onMove: (direction: number) => void;
 }) {
   const ctx = useTripCtx();
-  const tz = ctx.trip.timeZone;
   const now = useNow(60_000);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: stop.id,
     disabled: ctx.closed,
   });
-  const stay = stop.arriveAt && stop.departAt ? stop.departAt - stop.arriveAt : null;
-  const end = index === 0 || index === count - 1;
+  const isEnd = index === 0 || index === count - 1;
   const role = index === 0 ? "Start" : index === count - 1 ? "End" : null;
   const skippers = (stop.skippedBy ?? []).map((id) => ctx.memberById.get(id)?.name).filter(Boolean);
   const fresh =
     stop.version === 1 && now - stop.updatedAt < 15 * 60_000 && stop.updatedBy !== ctx.actor.uid;
   const addedBy = fresh ? ctx.members.find((m) => m.uid === stop.updatedBy)?.name : null;
-  const time = (t: number) =>
-    formatDateTime(t, tz, { weekday: "short", hour: "numeric", minute: "2-digit" });
   return (
     <div
       ref={setNodeRef}
@@ -74,7 +70,7 @@ export function StopCard({
         <span
           className={cn(
             "grid size-8 place-items-center rounded-full border-2 text-[13px] font-bold",
-            end ? "border-ink bg-primary text-primary-foreground" : "border-primary-text bg-card",
+            isEnd ? "border-ink bg-primary text-primary-foreground" : "border-primary-text bg-card",
           )}
         >
           {index + 1}
@@ -87,42 +83,13 @@ export function StopCard({
         )}
       >
         <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-heading text-[15px] font-bold">
-              {stop.name}
-              {role && <span className="eyebrow">{role}</span>}
-              {addedBy && (
-                <Badge variant="default" className="h-5 text-[10px]">
-                  New · added by {addedBy}
-                </Badge>
-              )}
-            </p>
-            {stop.place && stop.place !== stop.name && (
-              <p className="truncate text-xs text-muted-foreground">{stop.place}</p>
-            )}
-            {stop.lat == null && (
-              <p className="flex items-center gap-1 text-[11px] text-warning">
-                <MapPin className="size-3" /> Pick a place to show it on the map
-              </p>
-            )}
-            {(stop.arriveAt || stop.departAt) && (
-              <p className="mt-1 text-xs text-muted-foreground tabular">
-                {stop.arriveAt ? time(stop.arriveAt) : "—"} →{" "}
-                {stop.departAt ? time(stop.departAt) : "—"}
-                {stay !== null && stay > 0 && (
-                  <span className="ml-2 inline-flex items-center gap-1 font-semibold text-foreground">
-                    <Clock className="size-3" /> {formatDuration(stay / 1000)} stay
-                  </span>
-                )}
-              </p>
-            )}
-            {stop.notes && <p className="mt-1 line-clamp-2 text-xs">{stop.notes}</p>}
-            {skippers.length > 0 && (
-              <p className="mt-1 flex items-center gap-1 text-[11px] text-warning">
-                <UserX className="size-3" /> Skipping: {skippers.join(", ")}
-              </p>
-            )}
-          </div>
+          <StopCardDetails
+            stop={stop}
+            role={role}
+            addedBy={addedBy}
+            skippers={skippers}
+            timeZone={ctx.trip.timeZone}
+          />
           {!ctx.closed && (
             <button
               className="grid size-10 shrink-0 cursor-grab touch-none place-items-center rounded-[8px] text-muted-foreground hover:bg-muted active:cursor-grabbing"
@@ -134,43 +101,130 @@ export function StopCard({
             </button>
           )}
         </div>
-        <div className="mt-1.5 -mb-1 flex items-center gap-0.5 border-t pt-1.5">
-          <Button size="xs" variant="ghost" onClick={onEdit} aria-label={`Edit ${stop.name}`}>
-            <Pencil /> Edit
-          </Button>
-          {!ctx.closed && (
-            <>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                onClick={onDelete}
-                aria-label={`Remove ${stop.name}`}
-              >
-                <Trash2 />
-              </Button>
-              <span className="ml-auto" />
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                disabled={index === 0}
-                onClick={() => onMove(-1)}
-                aria-label={`Move ${stop.name} up`}
-              >
-                <ChevronUp />
-              </Button>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                disabled={index === count - 1}
-                onClick={() => onMove(1)}
-                aria-label={`Move ${stop.name} down`}
-              >
-                <ChevronDown />
-              </Button>
-            </>
-          )}
-        </div>
+        <StopCardActions
+          stop={stop}
+          index={index}
+          count={count}
+          closed={ctx.closed}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onMove={onMove}
+        />
       </div>
+    </div>
+  );
+}
+
+/** Name, place, times, notes and who skips the stop. */
+function StopCardDetails({
+  stop,
+  role,
+  addedBy,
+  skippers,
+  timeZone,
+}: {
+  stop: Stop;
+  role: string | null;
+  addedBy: string | null | undefined;
+  skippers: (string | undefined)[];
+  timeZone: string;
+}) {
+  const stay = stop.arriveAt && stop.departAt ? stop.departAt - stop.arriveAt : null;
+  const time = (timestamp: number) =>
+    formatDateTime(timestamp, timeZone, { weekday: "short", hour: "numeric", minute: "2-digit" });
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-heading text-[15px] font-bold">
+        {stop.name}
+        {role && <span className="eyebrow">{role}</span>}
+        {addedBy && (
+          <Badge variant="default" className="h-5 text-[10px]">
+            New · added by {addedBy}
+          </Badge>
+        )}
+      </p>
+      {stop.place && stop.place !== stop.name && (
+        <p className="truncate text-xs text-muted-foreground">{stop.place}</p>
+      )}
+      {stop.lat == null && (
+        <p className="flex items-center gap-1 text-[11px] text-warning">
+          <MapPin className="size-3" /> Pick a place to show it on the map
+        </p>
+      )}
+      {(stop.arriveAt || stop.departAt) && (
+        <p className="mt-1 text-xs text-muted-foreground tabular">
+          {stop.arriveAt ? time(stop.arriveAt) : "—"} → {stop.departAt ? time(stop.departAt) : "—"}
+          {stay !== null && stay > 0 && (
+            <span className="ml-2 inline-flex items-center gap-1 font-semibold text-foreground">
+              <Clock className="size-3" /> {formatDuration(stay / 1000)} stay
+            </span>
+          )}
+        </p>
+      )}
+      {stop.notes && <p className="mt-1 line-clamp-2 text-xs">{stop.notes}</p>}
+      {skippers.length > 0 && (
+        <p className="mt-1 flex items-center gap-1 text-[11px] text-warning">
+          <UserX className="size-3" /> Skipping: {skippers.join(", ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Edit, remove and move up/down buttons under a stop. */
+function StopCardActions({
+  stop,
+  index,
+  count,
+  closed,
+  onEdit,
+  onDelete,
+  onMove,
+}: {
+  stop: Stop;
+  index: number;
+  count: number;
+  closed: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+  onMove: (direction: number) => void;
+}) {
+  return (
+    <div className="mt-1.5 -mb-1 flex items-center gap-0.5 border-t pt-1.5">
+      <Button size="xs" variant="ghost" onClick={onEdit} aria-label={`Edit ${stop.name}`}>
+        <Pencil /> Edit
+      </Button>
+      {!closed && (
+        <>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            onClick={onDelete}
+            aria-label={`Remove ${stop.name}`}
+          >
+            <Trash2 />
+          </Button>
+          <span className="ml-auto" />
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            disabled={index === 0}
+            onClick={() => onMove(-1)}
+            aria-label={`Move ${stop.name} up`}
+          >
+            <ChevronUp />
+          </Button>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            disabled={index === count - 1}
+            onClick={() => onMove(1)}
+            aria-label={`Move ${stop.name} down`}
+          >
+            <ChevronDown />
+          </Button>
+        </>
+      )}
     </div>
   );
 }
@@ -185,23 +239,26 @@ export function LegRow({
   from: Stop;
   to: Stop;
   leg?: Leg;
-  onMode: (m: TravelMode) => void;
+  onMode: (mode: TravelMode) => void;
   onInsert: () => void;
 }) {
   const ctx = useTripCtx();
   const mode = leg?.mode ?? "car";
-  const M = MODE_META[mode];
+  const modeMeta = MODE_META[mode];
   return (
     <div className="flex items-stretch gap-3">
       <div className="flex w-8 shrink-0 justify-center" aria-hidden>
-        <span className="w-0 border-l-[3px] border-dashed" style={{ borderColor: M.color }} />
+        <span
+          className="w-0 border-l-[3px] border-dashed"
+          style={{ borderColor: modeMeta.color }}
+        />
       </div>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-2.5">
         <label
           className="relative inline-flex h-9 items-center rounded-[8px] border-2 border-ink bg-card pr-7 pl-2 text-[13px] font-semibold"
-          style={{ color: M.color, background: tint(M.color, 12) }}
+          style={{ color: modeMeta.color, background: tint(modeMeta.color, 12) }}
         >
-          <M.icon className="pointer-events-none size-4 shrink-0" aria-hidden />
+          <modeMeta.icon className="pointer-events-none size-4 shrink-0" aria-hidden />
           <select
             className="absolute inset-0 cursor-pointer appearance-none bg-transparent pr-7 pl-7 text-[13px] font-semibold text-foreground disabled:cursor-default"
             value={mode}
@@ -209,14 +266,14 @@ export function LegRow({
             disabled={ctx.closed}
             aria-label={`Travel mode from ${from.name} to ${to.name}`}
           >
-            {TRAVEL_MODES.map((m) => (
-              <option key={m} value={m}>
-                {MODE_META[m].label}
+            {TRAVEL_MODES.map((option) => (
+              <option key={option} value={option}>
+                {MODE_META[option].label}
               </option>
             ))}
           </select>
           <span className="invisible pl-1.5 text-foreground" aria-hidden>
-            {M.label}
+            {modeMeta.label}
           </span>
           <ChevronDown
             className="pointer-events-none absolute right-1.5 size-4 text-foreground"
@@ -259,17 +316,19 @@ export function LegHelp({
   from: Stop;
   to: Stop;
   mode: TravelMode;
-  onMode: (m: TravelMode) => void;
+  onMode: (mode: TravelMode) => void;
 }) {
   const ctx = useTripCtx();
-  const a = pinOf(from);
-  const b = pinOf(to);
-  if (!a || !b) return null;
-  const best = suggestMode(a, b);
-  const current = estimateRoute(a, b, mode).durationS;
+  const fromPin = pinOf(from);
+  const toPin = pinOf(to);
+  if (!fromPin || !toPin) return null;
+  const best = suggestMode(fromPin, toPin);
+  const current = estimateRoute(fromPin, toPin, mode).durationS;
   const faster = best.mode !== mode && best.durationS < current * 0.8;
   const href =
-    mode === "flight" ? googleFlights(from.name, to.name) : googleMapsDirections([a, b], mode);
+    mode === "flight"
+      ? googleFlights(from.name, to.name)
+      : googleMapsDirections([fromPin, toPin], mode);
   return (
     <>
       <Button

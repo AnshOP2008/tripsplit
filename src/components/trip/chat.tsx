@@ -63,12 +63,13 @@ export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
   // Desktop shows #general when nothing is picked; phones show the list first.
   const desktopActive = active ?? sections[0];
 
-  if (!ctx.me)
+  if (!ctx.me) {
     return (
       <EmptyState icon={MessageCircle} title="Join the trip to chat">
         Only trip members can read and send messages.
       </EmptyState>
     );
+  }
 
   return (
     // Phones: the chat fills the whole screen like a messenger app (the trip's sections are behind the

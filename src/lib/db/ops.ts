@@ -308,8 +308,9 @@ export async function updateMember(
 
 export async function setRole(trip: Trip, actor: Actor, member: Member, role: "admin" | "member") {
   if (!member.uid) throw new Error("Only people using the app can be admins.");
-  if (role === "member" && trip.adminUids.length <= 1 && trip.adminUids.includes(member.uid))
+  if (role === "member" && trip.adminUids.length <= 1 && trip.adminUids.includes(member.uid)) {
     throw new Error("A trip needs at least one admin.");
+  }
   const batch = writeBatch(firestore());
   batch.update(subDoc(trip.id, "members", member.id), { role });
   batch.update(tripRef(trip.id), {

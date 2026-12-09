@@ -215,8 +215,9 @@ export async function createExampleTrip(actor: Actor, key: string): Promise<stri
   for (const [i, mode] of x.modes.entries()) {
     const from = x.stops[i];
     const to = x.stops[i + 1];
-    if (!from || !to)
+    if (!from || !to) {
       throw new Error(`Example "${x.name}" has a travel mode with no stops to join`);
+    }
     const l: Omit<Leg, "id"> = {
       fromId: from.id,
       toId: to.id,

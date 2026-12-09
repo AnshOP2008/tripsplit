@@ -32,8 +32,9 @@ let app: FirebaseApp | undefined;
 let db: Firestore | undefined;
 
 export function firebaseApp(): FirebaseApp {
-  if (!firebaseConfigured)
+  if (!firebaseConfigured) {
     throw new Error("Firebase is not configured. Copy .env.example to .env.local and fill it in.");
+  }
   if (!app) app = getApps().length ? getApp() : initializeApp(config);
   return app;
 }
@@ -42,8 +43,9 @@ let authInstance: Auth | undefined;
 export function auth(): Auth {
   if (authInstance) return authInstance;
   authInstance = getAuth(firebaseApp());
-  if (useEmulators && typeof window !== "undefined")
+  if (useEmulators && typeof window !== "undefined") {
     connectAuthEmulator(authInstance, "http://127.0.0.1:9099", { disableWarnings: true });
+  }
   return authInstance;
 }
 
@@ -64,8 +66,9 @@ export function firestore(): Firestore {
               : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
             ignoreUndefinedProperties: true,
           });
-    if (useEmulators && typeof window !== "undefined")
+    if (useEmulators && typeof window !== "undefined") {
       connectFirestoreEmulator(db, "127.0.0.1", 8080);
+    }
   } catch {
     db = getFirestore(a); // already initialised (hot reload)
   }

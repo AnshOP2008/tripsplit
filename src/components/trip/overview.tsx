@@ -30,16 +30,16 @@ const RouteMap = dynamic(() => import("./route-map"), {
 });
 
 /** "Tomorrow 07:00", "Today 18:30", "Sat 14 Dec 09:00" in the trip's time zone. */
-function whenLabel(t: number, now: number, tz: string) {
-  const day = (x: number) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(x));
+function whenLabel(time: number, now: number, timeZone: string) {
+  const day = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(ms));
   const hm = new Intl.DateTimeFormat("en-GB", {
-    timeZone: tz,
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(t));
-  if (day(t) === day(now)) return `Today ${hm}`;
-  if (day(t) === day(now + DAY_MS)) return `Tomorrow ${hm}`;
-  return formatDateTime(t, tz, {
+  }).format(new Date(time));
+  if (day(time) === day(now)) return `Today ${hm}`;
+  if (day(time) === day(now + DAY_MS)) return `Tomorrow ${hm}`;
+  return formatDateTime(time, timeZone, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -54,13 +54,15 @@ export function upcomingLeg<
   S extends { id: string; departAt?: number | null },
   L extends { fromId: string; toId: string },
 >(stops: S[], legs: L[], now: number) {
-  let i = stops.findIndex((s, k) => k < stops.length - 1 && (s.departAt ?? 0) > now);
-  if (i < 0 && stops.length > 1 && !stops.some((s) => s.departAt)) i = 0;
-  if (i < 0) return null;
-  const a = stops[i];
-  const b = stops[i + 1];
+  let fromIndex = stops.findIndex(
+    (stop, index) => index < stops.length - 1 && (stop.departAt ?? 0) > now,
+  );
+  if (fromIndex < 0 && stops.length > 1 && !stops.some((stop) => stop.departAt)) fromIndex = 0;
+  if (fromIndex < 0) return null;
+  const a = stops[fromIndex];
+  const b = stops[fromIndex + 1];
   if (!a || !b) return null;
-  return { a, b, leg: legs.find((l) => l.fromId === a.id && l.toId === b.id) };
+  return { a, b, leg: legs.find((leg) => leg.fromId === a.id && leg.toId === b.id) };
 }
 
 /** "You (Asha) are owed" when I'm a member; the group's total spend otherwise. */
@@ -99,33 +101,14 @@ function Presence({ others }: { others: Member[] }) {
   );
 }
 
-/** Trip home: balance hero, stats, next leg, route strip, members, latest expenses and activity. */
-export function Overview({
-  onAdd,
-  go,
-  onInvite,
-  others,
-  askAi,
-}: {
-  onAdd: () => void;
-  go: (k: TabKey) => void;
-  onInvite: () => void;
-  others: Member[];
-  askAi: (prompt: string) => void;
-}) {
+/** Balance hero: what I am owed or owe, trip total and the budget bar. */
+function BalanceHero({ go }: { go: (tab: TabKey) => void }) {
   const ctx = useTripCtx();
   const trip = ctx.trip;
-  const now = useNow(NOW_TICK_MS);
-  const total = ctx.expenses.reduce((s, e) => s + baseAmount(e), 0);
+  const total = ctx.expenses.reduce((sum, expense) => sum + baseAmount(expense), 0);
   const mine = ctx.me ? ctx.balances.get(ctx.me.id) : undefined;
-  const myName = ctx.me?.name ?? "you";
-
-  const { stops, legs } = ctx;
-  const nextLeg = upcomingLeg(stops, legs, now);
-  const heroLabel = heroTitle(mine?.net, myName);
-  const presence = others.length > 0 && <Presence others={others} />;
-
-  const hero = (
+  const heroLabel = heroTitle(mine?.net, ctx.me?.name ?? "you");
+  return (
     <section
       className="rounded-[10px] border-2 border-ink bg-primary p-4 text-primary-foreground shadow-card md:p-5"
       aria-label="Your balance"
@@ -176,32 +159,20 @@ export function Overview({
       ) : null}
     </section>
   );
+}
 
-  const stats = (
-    <div className="grid grid-cols-3 gap-3">
-      <StatCard
-        icon={Receipt}
-        value={ctx.expenses.length}
-        label="Expenses"
-        onClick={() => go("expenses")}
-      />
-      <StatCard icon={MapPin} value={stops.length} label="Stops" onClick={() => go("route")} />
-      <StatCard
-        icon={Users}
-        value={ctx.members.length}
-        label="Members"
-        onClick={() => go("people")}
-      />
-    </div>
-  );
-
-  const nextLegCard = nextLeg && (
+function NextLegCard({ now }: { now: number }) {
+  const ctx = useTripCtx();
+  const nextLeg = upcomingLeg(ctx.stops, ctx.legs, now);
+  const timeZone = ctx.trip.timeZone;
+  if (!nextLeg) return null;
+  return (
     <Card className="gap-2">
       <div className="flex items-center justify-between gap-2 px-(--card-spacing)">
         <p className="eyebrow">Next leg</p>
         {nextLeg.a.departAt ? (
           <Badge variant="secondary" className="tabular">
-            <Clock /> {whenLabel(nextLeg.a.departAt, now, trip.timeZone)}
+            <Clock /> {whenLabel(nextLeg.a.departAt, now, timeZone)}
           </Badge>
         ) : null}
       </div>
@@ -214,14 +185,17 @@ export function Overview({
         <p className="px-(--card-spacing) text-xs text-muted-foreground tabular">
           {formatDuration(nextLeg.leg.durationS ?? 0)} · {formatDistance(nextLeg.leg.distanceM)}
           {nextLeg.a.departAt && nextLeg.leg.durationS
-            ? ` · arrives ${whenLabel(nextLeg.a.departAt + nextLeg.leg.durationS * 1000, now, trip.timeZone).replace(/^(Today|Tomorrow) /, "")}`
+            ? ` · arrives ${whenLabel(nextLeg.a.departAt + nextLeg.leg.durationS * 1000, now, timeZone).replace(/^(Today|Tomorrow) /, "")}`
             : ""}
         </p>
       ) : null}
     </Card>
   );
+}
 
-  const routeStrip = (
+function RouteStrip({ go }: { go: (tab: TabKey) => void }) {
+  const { stops, legs } = useTripCtx();
+  return (
     <Card className="gap-3">
       <div className="flex items-center justify-between px-(--card-spacing)">
         <h2 className="font-heading text-base font-bold">Route</h2>
@@ -235,22 +209,32 @@ export function Overview({
         aria-label="Route stops and travel modes"
         className="flex items-center gap-1.5 overflow-x-auto px-(--card-spacing) pb-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {stops.map((s, i) => {
+        {stops.map((stop, i) => {
           const leg =
             i < stops.length - 1
-              ? legs.find((l) => l.fromId === s.id && l.toId === stops[i + 1]?.id)
+              ? legs.find((leg) => leg.fromId === stop.id && leg.toId === stops[i + 1]?.id)
               : null;
-          const M = leg ? MODE_META[leg.mode] : null;
+          const meta = leg ? MODE_META[leg.mode] : null;
           return (
-            <li key={s.id} className="flex shrink-0 items-center gap-1.5">
+            <li key={stop.id} className="flex shrink-0 items-center gap-1.5">
               <span className="rounded-full border-[1.5px] border-ink bg-card px-2.5 py-1 font-semibold">
-                {s.name}
+                {stop.name}
               </span>
-              {M && (
-                <span className="flex items-center" title={M.label} style={{ color: M.color }}>
-                  <span className="w-3 border-t-2 border-dashed" style={{ borderColor: M.color }} />
-                  <M.icon className="size-4" aria-label={M.label} />
-                  <span className="w-3 border-t-2 border-dashed" style={{ borderColor: M.color }} />
+              {meta && (
+                <span
+                  className="flex items-center"
+                  title={meta.label}
+                  style={{ color: meta.color }}
+                >
+                  <span
+                    className="w-3 border-t-2 border-dashed"
+                    style={{ borderColor: meta.color }}
+                  />
+                  <meta.icon className="size-4" aria-label={meta.label} />
+                  <span
+                    className="w-3 border-t-2 border-dashed"
+                    style={{ borderColor: meta.color }}
+                  />
                 </span>
               )}
             </li>
@@ -259,10 +243,11 @@ export function Overview({
       </ol>
     </Card>
   );
+}
 
-  const members = <MembersCard others={others} now={now} onInvite={onInvite} />;
-
-  const latest = (
+function LatestExpenses({ go, onAdd }: { go: (tab: TabKey) => void; onAdd: () => void }) {
+  const ctx = useTripCtx();
+  return (
     <Card className="gap-2">
       <div className="flex items-center justify-between px-(--card-spacing)">
         <h2 className="font-heading text-base font-bold">Latest expenses</h2>
@@ -293,23 +278,27 @@ export function Overview({
         </div>
       ) : (
         <ul className="divide-y px-(--card-spacing)">
-          {ctx.expenses.slice(0, LATEST_EXPENSES_LIMIT).map((e) => {
-            const M = CATEGORY_META[e.category] ?? CATEGORY_META.other;
+          {ctx.expenses.slice(0, LATEST_EXPENSES_LIMIT).map((expense) => {
+            const meta = CATEGORY_META[expense.category] ?? CATEGORY_META.other;
             return (
-              <li key={e.id} className="flex items-center gap-3 py-2">
-                <M.icon
+              <li key={expense.id} className="flex items-center gap-3 py-2">
+                <meta.icon
                   className="size-[18px] shrink-0"
-                  style={{ color: M.color }}
-                  aria-label={M.label}
+                  style={{ color: meta.color }}
+                  aria-label={meta.label}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{e.title}</p>
+                  <p className="truncate text-sm font-medium">{expense.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {ctx.memberById.get(e.paidBy)?.name} paid ·{" "}
-                    {formatDateTime(e.spentAt, trip.timeZone)}
+                    {ctx.memberById.get(expense.paidBy)?.name} paid ·{" "}
+                    {formatDateTime(expense.spentAt, ctx.trip.timeZone)}
                   </p>
                 </div>
-                <Money minor={e.amount} currency={e.currency} className="text-sm font-bold" />
+                <Money
+                  minor={expense.amount}
+                  currency={expense.currency}
+                  className="text-sm font-bold"
+                />
               </li>
             );
           })}
@@ -317,10 +306,51 @@ export function Overview({
       )}
     </Card>
   );
+}
 
-  const map = stops.some((s) => s.lat != null) && (
+/** Trip home: balance hero, stats, next leg, route strip, members, latest expenses and activity. */
+export function Overview({
+  onAdd,
+  go,
+  onInvite,
+  others,
+  askAi,
+}: {
+  onAdd: () => void;
+  go: (tab: TabKey) => void;
+  onInvite: () => void;
+  others: Member[];
+  askAi: (prompt: string) => void;
+}) {
+  const ctx = useTripCtx();
+  const now = useNow(NOW_TICK_MS);
+  const { stops, legs } = ctx;
+  const nextLegCard = <NextLegCard now={now} />;
+  const presence = others.length > 0 && <Presence others={others} />;
+
+  const stats = (
+    <div className="grid grid-cols-3 gap-3">
+      <StatCard
+        icon={Receipt}
+        value={ctx.expenses.length}
+        label="Expenses"
+        onClick={() => go("expenses")}
+      />
+      <StatCard icon={MapPin} value={stops.length} label="Stops" onClick={() => go("route")} />
+      <StatCard
+        icon={Users}
+        value={ctx.members.length}
+        label="Members"
+        onClick={() => go("people")}
+      />
+    </div>
+  );
+
+  const members = <MembersCard others={others} now={now} onInvite={onInvite} />;
+
+  const map = stops.some((stop) => stop.lat != null) && (
     <div className="h-64 overflow-hidden rounded-[10px] border-2 border-ink bg-card shadow-card">
-      <RouteMap stops={stops} legs={legs} showLabels={false} timeZone={trip.timeZone} />
+      <RouteMap stops={stops} legs={legs} showLabels={false} timeZone={ctx.trip.timeZone} />
     </div>
   );
 
@@ -329,18 +359,18 @@ export function Overview({
       {presence}
       <div className="grid grid-cols-1 gap-3.5 *:min-w-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-5">
         <div className="space-y-3.5">
-          {hero}
+          <BalanceHero go={go} />
           {stats}
           <AiCard askAi={askAi} />
           <div className="lg:hidden">{nextLegCard}</div>
-          {routeStrip}
+          <RouteStrip go={go} />
           {members}
           <Checklist />
         </div>
         <div className="space-y-3.5">
           <div className="hidden lg:block">{nextLegCard}</div>
           <div className="hidden lg:block">{map}</div>
-          {latest}
+          <LatestExpenses go={go} onAdd={onAdd} />
           <ActivityFeed />
         </div>
       </div>

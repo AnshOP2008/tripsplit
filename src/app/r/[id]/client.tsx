@@ -20,7 +20,7 @@ export default function PublicReportClient() {
     loadPublicReport(id).then(setData, () => setError(true));
   }, [id]);
 
-  if (error)
+  if (error) {
     return (
       <Centered>
         <EmptyState icon={WifiOff} title="Couldn't load this summary">
@@ -28,7 +28,8 @@ export default function PublicReportClient() {
         </EmptyState>
       </Centered>
     );
-  if (data === undefined)
+  }
+  if (data === undefined) {
     return (
       <div
         className="mx-auto max-w-3xl space-y-4 p-4"
@@ -40,7 +41,8 @@ export default function PublicReportClient() {
         <Skeleton className="h-64" />
       </div>
     );
-  if (data === null)
+  }
+  if (data === null) {
     return (
       <Centered>
         <EmptyState
@@ -56,15 +58,19 @@ export default function PublicReportClient() {
         </EmptyState>
       </Centered>
     );
+  }
 
-  const r = data.report;
+  const report = data.report;
   const cur = data.currency;
   const person = (mid: string) => data.members.find((m) => m.id === mid);
-  const maxCat = Math.max(1, ...r.byCategory.map((c) => c.amount));
-  const maxDay = Math.max(1, ...r.byDay.map((d) => d.amount));
-  const maxPC = Math.max(1, ...r.perPerson.map((p) => Math.max(p.paid, p.consumed)));
-  const fmtDay = (d: string) =>
-    new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const maxCategoryAmount = Math.max(1, ...report.byCategory.map((row) => row.amount));
+  const maxDayAmount = Math.max(1, ...report.byDay.map((day) => day.amount));
+  const maxPaidOrConsumed = Math.max(
+    1,
+    ...report.perPerson.map((entry) => Math.max(entry.paid, entry.consumed)),
+  );
+  const formatDay = (dayKey: string) =>
+    new Date(dayKey + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
   return (
     <div className="mx-auto max-w-4xl space-y-4 px-4 py-5 md:py-8">
@@ -85,13 +91,13 @@ export default function PublicReportClient() {
 
       <section className="rounded-[12px] border-2 border-ink bg-primary p-5 text-primary-foreground shadow-card">
         <p className="text-sm font-semibold">
-          {data.emoji} {data.tripName} · {fmtDay(data.startDate)} – {fmtDay(data.endDate)}
+          {data.emoji} {data.tripName} · {formatDay(data.startDate)} – {formatDay(data.endDate)}
         </p>
         <p className="money-big mt-2 text-[40px]">
-          <Money minor={r.total} currency={cur} />
+          <Money minor={report.total} currency={cur} />
         </p>
         <p className="mt-1 text-[13px]">
-          Total trip cost · {r.expenseCount} expenses · {data.members.length} people
+          Total trip cost · {report.expenseCount} expenses · {data.members.length} people
         </p>
         {data.route.length > 0 && (
           <p className="mt-2 text-[13px] font-semibold">{data.route.join(" → ")}</p>
@@ -101,7 +107,7 @@ export default function PublicReportClient() {
       <div className="grid grid-cols-1 gap-4 *:min-w-0 md:grid-cols-2">
         <Panel title="Who paid vs. what they consumed">
           <ul className="space-y-3">
-            {r.perPerson.map((p) => {
+            {report.perPerson.map((p) => {
               const m = person(p.memberId);
               return (
                 <li key={p.memberId} className="space-y-1">
@@ -110,11 +116,17 @@ export default function PublicReportClient() {
                     <span className="min-w-0 flex-1 truncate font-semibold">{m?.name}</span>
                     <Money minor={p.net} currency={cur} sign colored className="font-bold" />
                   </div>
-                  <Bar label="Paid" value={p.paid} max={maxPC} cur={cur} className="bg-positive" />
+                  <Bar
+                    label="Paid"
+                    value={p.paid}
+                    max={maxPaidOrConsumed}
+                    cur={cur}
+                    className="bg-positive"
+                  />
                   <Bar
                     label="Consumed"
                     value={p.consumed}
-                    max={maxPC}
+                    max={maxPaidOrConsumed}
                     cur={cur}
                     className="bg-negative"
                   />
@@ -125,11 +137,11 @@ export default function PublicReportClient() {
         </Panel>
 
         <Panel title="Settle up (fewest payments)">
-          {r.transfers.length === 0 ? (
+          {report.transfers.length === 0 ? (
             <p className="text-sm font-semibold text-positive">Everyone is settled up.</p>
           ) : (
             <ul className="space-y-2">
-              {r.transfers.map((t) => (
+              {report.transfers.map((t) => (
                 <li
                   key={`${t.from}-${t.to}`}
                   className="flex items-center gap-2 rounded-[8px] border-2 border-ink p-2.5 text-sm"
@@ -145,14 +157,14 @@ export default function PublicReportClient() {
             </ul>
           )}
           <p className="mt-2 text-xs text-muted-foreground">
-            {r.transfers.length} payment{r.transfers.length === 1 ? "" : "s"} instead of{" "}
-            {Math.max(r.unsimplifiedCount, r.transfers.length)}.
+            {report.transfers.length} payment{report.transfers.length === 1 ? "" : "s"} instead of{" "}
+            {Math.max(report.unsimplifiedCount, report.transfers.length)}.
           </p>
         </Panel>
 
         <Panel title="By category">
           <ul className="space-y-2">
-            {r.byCategory.map((c) => {
+            {report.byCategory.map((c) => {
               const meta = categoryMeta(c.category);
               return (
                 <li key={c.category} className="text-sm">
@@ -164,7 +176,7 @@ export default function PublicReportClient() {
                     <div
                       className="h-full rounded-full"
                       style={{
-                        width: `${(c.amount / maxCat) * 100}%`,
+                        width: `${(c.amount / maxCategoryAmount) * 100}%`,
                         background: meta?.color ?? "#94a3b8",
                       }}
                     />
@@ -177,21 +189,21 @@ export default function PublicReportClient() {
 
         <Panel title="Day by day">
           <div className="flex h-40 items-end gap-1.5" role="img" aria-label="Spending per day">
-            {r.byDay.map((d) => (
+            {report.byDay.map((d) => (
               <div key={d.day} className="flex flex-1 flex-col items-center gap-1">
                 <div
                   className="w-full rounded-t-[4px] border-2 border-b-0 border-ink bg-primary"
-                  style={{ height: `${Math.max(4, (d.amount / maxDay) * 120)}px` }}
-                  title={`${fmtDay(d.day)}: ${d.amount}`}
+                  style={{ height: `${Math.max(4, (d.amount / maxDayAmount) * 120)}px` }}
+                  title={`${formatDay(d.day)}: ${d.amount}`}
                 />
-                <span className="text-[10px] text-muted-foreground">{fmtDay(d.day)}</span>
+                <span className="text-[10px] text-muted-foreground">{formatDay(d.day)}</span>
               </div>
             ))}
           </div>
           <ul className="mt-2 space-y-0.5 text-xs">
-            {r.byDay.map((d) => (
+            {report.byDay.map((d) => (
               <li key={d.day} className="flex justify-between">
-                <span>{fmtDay(d.day)}</span>
+                <span>{formatDay(d.day)}</span>
                 <Money minor={d.amount} currency={cur} />
               </li>
             ))}

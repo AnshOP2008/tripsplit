@@ -228,8 +228,8 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
           {turns.length === 0 && !busy && (
             <EmptyChat tripName={trip.name} prompts={TRIP_PROMPTS} onPick={send} />
           )}
-          {turns.map((t, k) => (
-            <ChatBubble key={k} turn={t} />
+          {turns.map((turn, index) => (
+            <ChatBubble key={index} turn={turn} />
           ))}
           {busy && <ThinkingBubble />}
           {error && (

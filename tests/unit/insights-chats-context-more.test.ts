@@ -222,8 +222,9 @@ describe("AI chat threads: more state rules", () => {
 
   it("keeps only the last MAX_TURNS messages of a long chat", () => {
     let s = withNewChat(emptyStore(), 1, "a");
-    for (let i = 0; i < MAX_TURNS + 5; i++)
+    for (let i = 0; i < MAX_TURNS + 5; i++) {
       s = withTurn(s, "a", { role: "user", content: `q${i}` }, i);
+    }
     expect(at(s.chats, 0).turns).toHaveLength(MAX_TURNS);
     expect(at(at(s.chats, 0).turns, 0).content).toBe("q5");
     expect(at(s.chats, 0).title).toBe("q0");

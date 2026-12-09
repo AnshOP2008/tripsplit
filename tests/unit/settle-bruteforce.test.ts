@@ -17,8 +17,9 @@ function* setPartitions<T>(items: T[]): Generator<T[][]> {
   const first = at(items, 0);
   const rest = items.slice(1);
   for (const part of setPartitions(rest)) {
-    for (let i = 0; i < part.length; i++)
+    for (let i = 0; i < part.length; i++) {
       yield [...part.slice(0, i), [first, ...at(part, i)], ...part.slice(i + 1)];
+    }
     yield [[first], ...part];
   }
 }
@@ -28,8 +29,9 @@ function bruteForceMinPayments(balances: number[]): number {
   if (nonZero.length === 0) return 0;
   let bestGroups = 0;
   for (const p of setPartitions(nonZero)) {
-    if (p.every((g) => g.reduce((s, x) => s + x, 0) === 0))
+    if (p.every((g) => g.reduce((s, x) => s + x, 0) === 0)) {
       bestGroups = Math.max(bestGroups, p.length);
+    }
   }
   return nonZero.length - bestGroups;
 }
@@ -42,8 +44,9 @@ const balancesArb = fc
 describe("simplifyDebts against an independent brute force", () => {
   it("setPartitions enumerates the Bell numbers (sanity check of the oracle)", () => {
     const bell = [1, 1, 2, 5, 15, 52, 203, 877];
-    for (let n = 0; n <= 7; n++)
+    for (let n = 0; n <= 7; n++) {
       expect([...setPartitions(Array.from({ length: n }, (_, i) => i))].length).toBe(bell[n]);
+    }
   });
 
   it("property: the payment count equals the brute-force minimum for up to 7 people", () => {

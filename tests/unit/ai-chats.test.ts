@@ -26,8 +26,9 @@ describe("AI chat threads", () => {
 
   it("keeps at most MAX_CHATS chats and picks another when the current one is deleted", () => {
     let s = emptyStore();
-    for (let i = 0; i < MAX_CHATS + 5; i++)
+    for (let i = 0; i < MAX_CHATS + 5; i++) {
       s = withTurn(withNewChat(s, i, `c${i}`), `c${i}`, { role: "user", content: `q${i}` }, i);
+    }
     expect(s.chats).toHaveLength(MAX_CHATS);
     const d = withoutChat(s, s.current!);
     expect(d.current).toBe(d.chats[0]?.id);

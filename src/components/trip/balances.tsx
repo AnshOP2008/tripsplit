@@ -58,7 +58,11 @@ export function BalancesTab() {
   const max = Math.max(1, ...[...balances.values()].map((b) => Math.abs(b.net)));
   const next = whoPaysNext(
     ctx.balances,
-    new Set(ctx.members.filter((m) => m.periods.some((p) => p.leftAt === null)).map((m) => m.id)),
+    new Set(
+      ctx.members
+        .filter((member) => member.periods.some((period) => period.leftAt === null))
+        .map((member) => member.id),
+    ),
   );
 
   // Inline "Why does X owe?" card (desktop): defaults to whoever owes the most.
@@ -70,7 +74,7 @@ export function BalancesTab() {
   );
   const dayNow = asOf === null ? null : tripDayNumber(asOf, trip.startDate, trip.timeZone);
 
-  if (ctx.expenses.length === 0 && ctx.settlements.length === 0)
+  if (ctx.expenses.length === 0 && ctx.settlements.length === 0) {
     return (
       <div className="mx-auto max-w-md pt-6">
         <EmptyState icon={Scale} title="Everyone's even">
@@ -78,6 +82,7 @@ export function BalancesTab() {
         </EmptyState>
       </div>
     );
+  }
 
   return (
     <div className="grid grid-cols-1 *:min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">

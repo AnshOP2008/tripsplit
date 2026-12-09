@@ -30,7 +30,7 @@ const TIME_FORMAT: Intl.DateTimeFormatOptions = {
 
 /** One chat message: avatar, name and time (unless grouped with the previous one), bubble and actions menu. */
 export function MessageRow({
-  m,
+  m: message,
   prev,
   conv,
   onReply,
@@ -43,23 +43,30 @@ export function MessageRow({
   onOpen: (k: string, reply?: Message["replyTo"]) => void;
 }) {
   const ctx = useTripCtx();
-  const mine = m.authorId === ctx.me?.id;
-  const author = ctx.memberById.get(m.authorId);
+  const mine = message.authorId === ctx.me?.id;
+  const author = ctx.memberById.get(message.authorId);
   const grouped =
-    prev && prev.authorId === m.authorId && m.at - prev.at < GROUP_WINDOW_MS && !m.replyTo;
+    prev &&
+    prev.authorId === message.authorId &&
+    message.at - prev.at < GROUP_WINDOW_MS &&
+    !message.replyTo;
   const canDm = !mine && conv.target.scope === "group" && !!author?.uid;
-  const tz = ctx.trip.timeZone;
+  const openPrivateChat = () => onOpen(`dm:${message.authorId}`);
 
   return (
-    <li id={`msg-${m.id}`} className={cn("group flex gap-2", mine && "flex-row-reverse")}>
+    <li id={`msg-${message.id}`} className={cn("group flex gap-2", mine && "flex-row-reverse")}>
       <div className="w-8 shrink-0">
         {!grouped && !mine && (
           <button
-            onClick={() => canDm && onOpen(`dm:${m.authorId}`)}
+            onClick={() => canDm && openPrivateChat()}
             disabled={!canDm}
-            aria-label={canDm ? `Message ${m.authorName} privately` : m.authorName}
+            aria-label={canDm ? `Message ${message.authorName} privately` : message.authorName}
           >
-            <Avatar name={m.authorName} color={author?.color ?? "var(--cat-other)"} size={32} />
+            <Avatar
+              name={message.authorName}
+              color={author?.color ?? "var(--cat-other)"}
+              size={32}
+            />
           </button>
         )}
       </div>
@@ -70,58 +77,96 @@ export function MessageRow({
         )}
       >
         {!grouped && (
-          <p
-            className={cn(
-              "flex items-baseline gap-1.5 px-1 text-[11px] text-muted-foreground",
-              mine && "flex-row-reverse",
-            )}
-          >
-            {canDm ? (
-              <button
-                className="font-semibold text-foreground hover:underline"
-                onClick={() => onOpen(`dm:${m.authorId}`)}
-                title={`Message ${m.authorName} privately`}
-              >
-                {m.authorName}
-              </button>
-            ) : (
-              <span className="font-semibold text-foreground">{mine ? "You" : m.authorName}</span>
-            )}
-            <time dateTime={new Date(m.at).toISOString()}>
-              {formatDateTime(m.at, tz, TIME_FORMAT)}
-            </time>
-            {m.pinned && <Pin className="size-3 text-primary-text" aria-label="Pinned" />}
-          </p>
+          <MessageByline
+            message={message}
+            mine={mine}
+            canDm={canDm}
+            onOpenPrivateChat={openPrivateChat}
+          />
         )}
         <div className={cn("flex items-start gap-1", mine && "flex-row-reverse")}>
-          <div
-            className={cn(
-              "min-w-0 rounded-[12px] border-2 border-ink px-3 py-2 text-sm",
-              mine ? "rounded-tr-[4px] bg-primary/20" : "rounded-tl-[4px] bg-muted/50",
-              m.deleted && "border-dashed bg-transparent text-muted-foreground italic",
-            )}
-          >
-            {m.replyTo && !m.deleted && (
-              <QuotedReply
-                reply={m.replyTo}
-                fromGroup={m.replyTo.scope === "group" && conv.target.scope === "dm"}
-              />
-            )}
-            {m.deleted ? "This message was deleted" : <MessageCard m={m} />}
-          </div>
-          {!m.deleted && (
+          <MessageBubble message={message} mine={mine} conv={conv} />
+          {!message.deleted && (
             <MessageMenu
-              m={m}
+              m={message}
               mine={mine}
               canDm={canDm}
               onReply={onReply}
-              onReplyPrivately={() => onOpen(`dm:${m.authorId}`, replyRef(m, conv))}
+              onReplyPrivately={() => onOpen(`dm:${message.authorId}`, replyRef(message, conv))}
               group={conv.target.scope === "group"}
             />
           )}
         </div>
       </div>
     </li>
+  );
+}
+
+/** The message body in its bubble, with the quoted reply on top; deleted messages show a placeholder. */
+function MessageBubble({
+  message,
+  mine,
+  conv,
+}: {
+  message: Message;
+  mine: boolean;
+  conv: Conversation;
+}) {
+  return (
+    <div
+      className={cn(
+        "min-w-0 rounded-[12px] border-2 border-ink px-3 py-2 text-sm",
+        mine ? "rounded-tr-[4px] bg-primary/20" : "rounded-tl-[4px] bg-muted/50",
+        message.deleted && "border-dashed bg-transparent text-muted-foreground italic",
+      )}
+    >
+      {message.replyTo && !message.deleted && (
+        <QuotedReply
+          reply={message.replyTo}
+          fromGroup={message.replyTo.scope === "group" && conv.target.scope === "dm"}
+        />
+      )}
+      {message.deleted ? "This message was deleted" : <MessageCard m={message} />}
+    </div>
+  );
+}
+
+/** Author name, time and pin marker above a message bubble. */
+function MessageByline({
+  message,
+  mine,
+  canDm,
+  onOpenPrivateChat,
+}: {
+  message: Message;
+  mine: boolean;
+  canDm: boolean;
+  onOpenPrivateChat: () => void;
+}) {
+  const ctx = useTripCtx();
+  return (
+    <p
+      className={cn(
+        "flex items-baseline gap-1.5 px-1 text-[11px] text-muted-foreground",
+        mine && "flex-row-reverse",
+      )}
+    >
+      {canDm ? (
+        <button
+          className="font-semibold text-foreground hover:underline"
+          onClick={onOpenPrivateChat}
+          title={`Message ${message.authorName} privately`}
+        >
+          {message.authorName}
+        </button>
+      ) : (
+        <span className="font-semibold text-foreground">{mine ? "You" : message.authorName}</span>
+      )}
+      <time dateTime={new Date(message.at).toISOString()}>
+        {formatDateTime(message.at, ctx.trip.timeZone, TIME_FORMAT)}
+      </time>
+      {message.pinned && <Pin className="size-3 text-primary-text" aria-label="Pinned" />}
+    </p>
   );
 }
 
@@ -163,8 +208,8 @@ function MessageMenu({
 }) {
   const ctx = useTripCtx();
   const tripId = ctx.trip.id;
-  const run = (p: Promise<unknown>) =>
-    p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
+  const run = (action: Promise<unknown>) =>
+    action.catch((error) => toast.error(error instanceof Error ? error.message : String(error)));
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

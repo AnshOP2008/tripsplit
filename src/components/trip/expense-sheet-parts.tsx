@@ -28,11 +28,12 @@ export function previewSplit({
   spentAt: number;
   splitType: SplitType;
 }): SplitPreview {
-  if (!isPositive(amountMinor) || participants.length === 0)
+  if (!isPositive(amountMinor) || participants.length === 0) {
     return {
       shares: null,
       error: participants.length === 0 ? "Pick at least one person to split with" : null,
     };
+  }
   try {
     return {
       shares: computeShares({

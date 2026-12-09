@@ -78,7 +78,7 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
   })).filter((x) => x.v > 0);
   const fixed = ctx.expenses.filter((e) => e.isFixed);
 
-  if (ctx.expenses.length === 0)
+  if (ctx.expenses.length === 0) {
     return (
       <div className="mx-auto max-w-md pt-6">
         <EmptyState
@@ -98,6 +98,7 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
         </EmptyState>
       </div>
     );
+  }
 
   return (
     <div className="grid grid-cols-1 gap-5 *:min-w-0 lg:grid-cols-[minmax(0,1fr)_300px]">

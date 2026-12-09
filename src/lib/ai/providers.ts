@@ -124,8 +124,9 @@ async function askProvider<T>(
       return { error: "rate limited" };
     }
     if (!res.ok) {
-      if (res.status >= 500 || res.status === 401 || res.status === 403)
+      if (res.status >= 500 || res.status === 401 || res.status === 403) {
         cooldown.set(p.name, Date.now() + 60_000);
+      }
       return { error: `HTTP ${res.status}` };
     }
     const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };

@@ -124,8 +124,9 @@ function legPath(a: LatLng, b: LatLng, leg: Leg | undefined, mode: TravelMode): 
 
 /** "≈ 2 h 10 min · 120 km": the leg's routed time, or an estimate for its mode when it has none. */
 function legSummary(a: LatLng, b: LatLng, leg: Leg | undefined, mode: TravelMode): string {
-  if (leg?.durationS)
+  if (leg?.durationS) {
     return `${leg.estimated ? "≈ " : ""}${formatDuration(leg.durationS)} · ${formatDistance(leg.distanceM ?? 0)}`;
+  }
   const e = estimateRoute(a, b, mode);
   return `≈ ${formatDuration(e.durationS)} · ${formatDistance(e.distanceM)} (estimate)`;
 }
@@ -151,7 +152,7 @@ export default function RouteMap({
   const [attempt, setAttempt] = useState(0);
   const lines = useMemo(() => mapLines(stops, legs, timeZone), [stops, legs, timeZone]);
 
-  if (failures > 6)
+  if (failures > 6) {
     return (
       <div
         className="grid h-full min-h-56 place-items-center bg-muted/60 p-6 text-center"
@@ -176,6 +177,7 @@ export default function RouteMap({
         </div>
       </div>
     );
+  }
 
   return (
     <MapContainer

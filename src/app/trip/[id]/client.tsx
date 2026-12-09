@@ -30,13 +30,14 @@ export default function TripClient() {
   if (isAdmin !== adminHint) setAdminHint(isAdmin);
 
   useEffect(() => {
-    if (data.trip)
+    if (data.trip) {
       rememberTrip({
         id: data.trip.id,
         name: data.trip.name + (data.trip.isDemo ? " (demo)" : ""),
         emoji: data.trip.coverEmoji,
         at: Date.now(),
       });
+    }
   }, [data.trip, user]);
 
   useEffect(() => {
@@ -51,7 +52,7 @@ export default function TripClient() {
   }, []);
 
   if (!ready || !user || data.status === "loading") return <TripSkeleton />;
-  if (data.status === "denied")
+  if (data.status === "denied") {
     return (
       <Centered>
         <EmptyState
@@ -63,7 +64,8 @@ export default function TripClient() {
         </EmptyState>
       </Centered>
     );
-  if (data.status === "missing" || data.status === "error" || !data.trip)
+  }
+  if (data.status === "missing" || data.status === "error" || !data.trip) {
     return (
       <Centered>
         <EmptyState
@@ -77,6 +79,7 @@ export default function TripClient() {
         </EmptyState>
       </Centered>
     );
+  }
 
   const requested = search.get("tab");
   const tab: TabKey = isTabKey(requested) ? requested : "overview";

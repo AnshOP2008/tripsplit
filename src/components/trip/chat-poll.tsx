@@ -32,7 +32,9 @@ export function PollCard({ m }: { m: PollMessage }) {
   const mine = votes[uid];
   const top = Math.max(
     0,
-    ...m.poll.options.map((o) => Object.values(votes).filter((v) => v === o.id).length),
+    ...m.poll.options.map(
+      (option) => Object.values(votes).filter((choice) => choice === option.id).length,
+    ),
   );
   return (
     <div className="w-[min(320px,calc(100vw-180px))] space-y-2">
@@ -136,11 +138,13 @@ export function PollDialog({
           />
         </Field>
         <div className="space-y-2">
-          {opts.map((o, i) => (
+          {opts.map((optionText, i) => (
             <div key={i} className="flex gap-2">
               <Input
-                value={o}
-                onChange={(e) => setOpts(opts.map((x, j) => (j === i ? e.target.value : x)))}
+                value={optionText}
+                onChange={(e) =>
+                  setOpts(opts.map((existing, j) => (j === i ? e.target.value : existing)))
+                }
                 maxLength={60}
                 placeholder={`Option ${i + 1}`}
                 aria-label={`Option ${i + 1}`}

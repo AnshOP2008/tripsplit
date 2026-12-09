@@ -14,16 +14,16 @@ export function initialRows(
   e: Expense | null | undefined,
   at: number,
 ): Record<string, RowState> {
-  const r: Record<string, RowState> = {};
-  for (const m of members) {
-    const p = e?.participants.find((x) => x.memberId === m.id);
-    r[m.id] = {
-      on: e ? !!p : isActiveAt(m, at),
-      value: rowValue(e, p),
-      explicit: !!p?.explicit,
+  const rowsByMember: Record<string, RowState> = {};
+  for (const member of members) {
+    const participant = e?.participants.find((entry) => entry.memberId === member.id);
+    rowsByMember[member.id] = {
+      on: e ? !!participant : isActiveAt(member, at),
+      value: rowValue(e, participant),
+      explicit: !!participant?.explicit,
     };
   }
-  return r;
+  return rowsByMember;
 }
 
 /** A saved participant's value as the form shows it: exact amounts in major units, shares and percents as typed. */
@@ -43,12 +43,13 @@ export function defaultSelection(
   skippedBy: readonly string[] | undefined,
 ): Record<string, RowState> {
   const next: Record<string, RowState> = { ...rows };
-  for (const m of members)
+  for (const m of members) {
     next[m.id] = {
       value: rows[m.id]?.value ?? "",
       on: isActiveAt(m, spentAt) && !skippedBy?.includes(m.id),
       explicit: false,
     };
+  }
   return next;
 }
 
@@ -82,19 +83,19 @@ export function buildParticipants(
 }
 
 /**
- * Member named `n` ("me" means `me`), case-insensitively. An exact name wins over a prefix,
+ * Member named `name` ("me" means `me`), case-insensitively. An exact name wins over a prefix,
  * so "Ankit" finds Ankit even when Ankita comes first. A blank name matches nobody.
  */
 export function memberByName(
   members: Member[],
   me: Member | null,
-  n: string,
+  name: string,
 ): Member | null | undefined {
-  const q = n.trim().toLowerCase();
-  if (!q) return undefined;
-  if (q === "me") return me;
+  const query = name.trim().toLowerCase();
+  if (!query) return undefined;
+  if (query === "me") return me;
   return (
-    members.find((m) => m.name.toLowerCase() === q) ??
-    members.find((m) => m.name.toLowerCase().startsWith(q))
+    members.find((member) => member.name.toLowerCase() === query) ??
+    members.find((member) => member.name.toLowerCase().startsWith(query))
   );
 }

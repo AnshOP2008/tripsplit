@@ -6,11 +6,11 @@ import { formatDateTime } from "@/lib/time";
 
 function save(name: string, content: string, type: string) {
   const blob = new Blob([content], { type });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 /**
@@ -18,10 +18,10 @@ function save(name: string, content: string, type: string) {
  * carriage return, e.g. a trip member named "=HYPERLINK(...)") gets a leading apostrophe, so
  * Excel and Sheets show it as text (OWASP "CSV injection"). Numbers are written as they are.
  */
-export const csvCell = (v: unknown) => {
-  const raw = String(v ?? "");
-  const s = typeof v === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+export const csvCell = (value: unknown) => {
+  const raw = String(value ?? "");
+  const text = typeof value === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
 /** One row per expense with every member's share, in base currency. Opens in Excel / Sheets. */

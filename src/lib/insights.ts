@@ -53,8 +53,8 @@ export interface Insights {
   notes: string[];
 }
 
-const dayCount = (a: string, b: string) =>
-  Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) + 1);
+const dayCount = (startDate: string, endDate: string) =>
+  Math.max(1, Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86_400_000) + 1);
 
 export function tripStat(t: TripInput): TripStat {
   const bal = computeBalances(t.members, t.expenses, t.settlements).get(t.me);
@@ -63,7 +63,7 @@ export function tripStat(t: TripInput): TripStat {
   let total = 0;
   for (const e of t.expenses) {
     const shares = computeBaseShares(e, t.members);
-    for (const v of shares.values()) total += v;
+    for (const share of shares.values()) total += share;
     const mine = shares.get(t.me) ?? 0;
     if (mine > 0) {
       cats.set(e.category ?? "other", (cats.get(e.category ?? "other") ?? 0) + mine);
@@ -122,8 +122,9 @@ export function buildInsights(trips: TripInput[]): Insights {
   const totalShare = same.reduce((s, t) => s + t.myShare, 0);
   const totalDays = same.reduce((s, t) => s + t.days, 0);
   const cats = new Map<string, number>();
-  for (const t of same)
+  for (const t of same) {
     for (const c of t.byCategory) cats.set(c.category, (cats.get(c.category) ?? 0) + c.amount);
+  }
   const groupAvgSum = same.reduce((s, t) => s + t.groupAvg, 0);
   const notes = trips.flatMap(myNotes);
   return {
@@ -171,9 +172,9 @@ export function aiPayload(i: Insights, toMajor: (minor: number, cur: string) => 
 }
 
 /** Stable hash so the same data never triggers a second AI call. */
-export function payloadHash(x: unknown): string {
-  const s = JSON.stringify(x);
-  let h = 5381;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
+export function payloadHash(payload: unknown): string {
+  const json = JSON.stringify(payload);
+  let hash = 5381;
+  for (let i = 0; i < json.length; i++) hash = ((hash << 5) + hash + json.charCodeAt(i)) | 0;
+  return (hash >>> 0).toString(36);
 }

@@ -46,11 +46,12 @@ export async function addExpense(
   const sheet = page.getByRole("dialog");
   await sheet.locator("#amt").fill(o.amount);
   await sheet.locator("#title").fill(o.title);
-  if (o.payer)
+  if (o.payer) {
     await sheet
       .getByRole("radiogroup", { name: "Paid by" })
       .getByRole("radio", { name: o.payer })
       .click();
+  }
   for (const n of o.uncheck ?? []) await sheet.getByLabel(`Include ${n}`).uncheck();
   await sheet.getByRole("button", { name: /^Add ₹/ }).click();
   await expect(sheet).toBeHidden();

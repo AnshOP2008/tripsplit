@@ -72,8 +72,9 @@ describe("POST /api/ai/[task]", () => {
 
   it("rate-limits each user to 8 requests a minute (429)", async () => {
     const statuses: number[] = [];
-    for (let i = 0; i < 10; i++)
+    for (let i = 0; i < 10; i++) {
       statuses.push((await call("parse", { text: "" }, token("u-rate"))).status);
+    }
     expect(statuses.slice(0, 8).every((s) => s === 400)).toBe(true);
     expect(statuses.slice(8)).toEqual([429, 429]);
   });

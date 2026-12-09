@@ -86,8 +86,9 @@ describe("messagesIn", () => {
 
   it("expense comments never leak into a chat section", () => {
     const { sections } = conversations(ctx({ messages }));
-    for (const s of sections)
+    for (const s of sections) {
       expect(messagesIn(ctx({ messages }), s).some((m) => m.id === "4")).toBe(false);
+    }
   });
 });
 

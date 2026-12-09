@@ -65,8 +65,9 @@ export default function NewTripClient() {
     if (!form.destination.trim()) errs.destination = "Where does it end?";
     if (form.endDate < form.startDate) errs.endDate = "End date is before the start date";
     const budget = form.budget ? toMinor(form.budget, form.currency) : null;
-    if (form.budget && (!Number.isFinite(budget) || (budget ?? 0) <= 0))
+    if (form.budget && (!Number.isFinite(budget) || (budget ?? 0) <= 0)) {
       errs.budget = "Enter a positive amount";
+    }
     setErrors(errs);
     if (Object.keys(errs).length) return;
 

@@ -73,8 +73,9 @@ function cardPosition(box: Box | null, vw: number, vh: number, cardW: number): R
   const centredLeft = (vw - cardW) / 2;
   if (!box) return { left: centredLeft, top: Math.max(EDGE, (vh - CARD_EST_H) / 2) };
   const left = Math.min(Math.max(EDGE, box.left), vw - cardW - EDGE);
-  if (box.top + box.height + CARD_EST_H + EDGE < vh)
+  if (box.top + box.height + CARD_EST_H + EDGE < vh) {
     return { left, top: box.top + box.height + 10 };
+  }
   if (box.top - CARD_EST_H - EDGE > 0) return { left, top: box.top - CARD_EST_H - 10 };
   return { left: centredLeft, bottom: EDGE };
 }
@@ -131,8 +132,9 @@ export function Tour({
       if (!scrolled) {
         scrolled = true;
         const r0 = el.getBoundingClientRect();
-        if (r0.top < SCROLL_IF_ABOVE_PX || r0.top > window.innerHeight * SCROLL_IF_BELOW_FRACTION)
+        if (r0.top < SCROLL_IF_ABOVE_PX || r0.top > window.innerHeight * SCROLL_IF_BELOW_FRACTION) {
           el.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+        }
       }
       setBox(highlightBox(el.getBoundingClientRect()));
     };

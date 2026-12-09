@@ -129,8 +129,9 @@ export function TripShell({
         !TYPING_TAGS.includes(t.tagName) &&
         !t.isContentEditable &&
         !ctx.closed
-      )
+      ) {
         setAdding(true);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

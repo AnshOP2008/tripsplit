@@ -144,8 +144,9 @@ const ex = (o: Partial<ExpenseInput>): ExpenseInput => ({
 
 describe("computeShares: rejected inputs and fairness", () => {
   it("rejects zero, negative, fractional, NaN and unsafe amounts with a MoneyError", () => {
-    for (const amount of [0, -100, 10.5, NaN, Infinity, 2 ** 53])
+    for (const amount of [0, -100, 10.5, NaN, Infinity, 2 ** 53]) {
       expect(() => computeShares(ex({ amount }))).toThrow(MoneyError);
+    }
   });
 
   it("rejects negative or fractional exact amounts even when they add up", () => {
@@ -244,8 +245,9 @@ describe("computeShares: rejected inputs and fairness", () => {
 
 describe("baseAmount and computeBaseShares", () => {
   it("rejects a zero, negative or missing exchange rate", () => {
-    for (const fxRate of [0, -1, NaN])
+    for (const fxRate of [0, -1, NaN]) {
       expect(() => baseAmount({ amount: 100, fxRate })).toThrow(/Exchange rate/);
+    }
   });
 
   it("rounds the converted total half away from zero", () => {

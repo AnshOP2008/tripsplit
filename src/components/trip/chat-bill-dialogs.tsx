@@ -137,8 +137,9 @@ export function AddBillDialog({ m, open, onOpenChange }: BillDialogProps) {
       return mem && !isActiveAt(mem, bill.spentAt);
     }),
   );
-  if (!error && offTrip.size > 0 && !ctx.isAdmin)
+  if (!error && offTrip.size > 0 && !ctx.isAdmin) {
     error = `${[...offTrip].map((id) => ctx.memberById.get(id)?.name).join(", ")} wasn't on the trip at that time. Only an admin can include them.`;
+  }
 
   const submit = async () => {
     if (!shares) return;

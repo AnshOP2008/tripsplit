@@ -30,8 +30,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ task: stri
   // Limit per signed-in user and per network address (Vercel sets x-forwarded-for; spoofed values
   // still hit the per-user limit, and a new anonymous account per request is itself rate-limited by Firebase).
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!withinLimits(uid, ip))
+  if (!withinLimits(uid, ip)) {
     return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
+  }
 
   let body: unknown;
   try {
@@ -59,11 +60,12 @@ function withinLimits(uid: string, ip: string): boolean {
 
 /** Bad input is the caller's fault (400) and says which field; provider failures say only "busy" (503). */
 function failure(e: unknown) {
-  if (e instanceof z.ZodError)
+  if (e instanceof z.ZodError) {
     return NextResponse.json(
       { error: "Invalid request", fields: e.issues.map((i) => i.path.join(".")) },
       { status: 400 },
     );
+  }
   if (e instanceof BadRequest) return NextResponse.json({ error: e.message }, { status: 400 });
   return NextResponse.json(
     { error: "AI is busy right now. The rest of the app works without it." },
@@ -235,8 +237,9 @@ const ChatOut = z.object({ reply: z.string().min(1).max(6000) });
 
 async function chat(body: unknown) {
   const i = ChatIn.parse(body);
-  if (i.messages.at(-1)?.role !== "user")
+  if (i.messages.at(-1)?.role !== "user") {
     throw new BadRequest("The last message must be a question");
+  }
   const { data, provider } = await chatJSON({
     maxTokens: 900,
     validate: (x) => ChatOut.parse(x),

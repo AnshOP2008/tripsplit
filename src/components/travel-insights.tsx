@@ -120,13 +120,14 @@ export function TravelInsights({
 
   const cur = ins?.currency ?? FALLBACK_CURRENCY;
 
-  if (error)
+  if (error) {
     return (
       <EmptyState icon={TrendingUp} title="Couldn't load insights">
         {error}
       </EmptyState>
     );
-  if (!ins)
+  }
+  if (!ins) {
     return (
       <div className="space-y-3" aria-busy="true" aria-label="Loading insights">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -137,7 +138,8 @@ export function TravelInsights({
         <Skeleton className="h-56" />
       </div>
     );
-  if (ins.trips.length === 0)
+  }
+  if (ins.trips.length === 0) {
     return (
       <EmptyState
         icon={Plane}
@@ -151,6 +153,7 @@ export function TravelInsights({
         Insights appear once a trip on this device has expenses you were part of.
       </EmptyState>
     );
+  }
 
   return (
     <div className="space-y-4">

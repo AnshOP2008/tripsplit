@@ -47,7 +47,7 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
   const name = (id: string) => ctx.memberById.get(id)?.name ?? "?";
   const cur = ctx.currency;
 
-  if (!report || report.expenseCount === 0)
+  if (!report || report.expenseCount === 0) {
     return (
       <div className="mx-auto max-w-2xl space-y-4 pt-6">
         <EmptyState icon={BarChart3} title="No spending to analyse yet">
@@ -56,6 +56,7 @@ export function ReportTab({ askAi }: { askAi: (prompt: string) => void }) {
         <AskAiCard onAsk={askAi} />
       </div>
     );
+  }
 
   const people = report.perPerson.map((p) => ({
     ...p,

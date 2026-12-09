@@ -264,8 +264,9 @@ describe("money format: parsing and display edge cases", () => {
   });
 
   it("returns NaN for malformed input", () => {
-    for (const s of ["", ".", "-", "1.2.3", "12a", "1e5"])
+    for (const s of ["", ".", "-", "1.2.3", "12a", "1e5"]) {
       expect(Number.isNaN(toMinor(s, "INR"))).toBe(true);
+    }
   });
 
   it("property: formatting minor units to major and parsing back is lossless", () => {

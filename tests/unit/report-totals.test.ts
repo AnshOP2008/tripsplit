@@ -96,12 +96,14 @@ describe("buildReport: totals agree with each other", () => {
     fc.assert(
       fc.property(expenses, (es) => {
         const r = buildReport(members, es);
-        for (let i = 1; i < r.byCategory.length; i++)
+        for (let i = 1; i < r.byCategory.length; i++) {
           expect(at(r.byCategory, i - 1).amount).toBeGreaterThanOrEqual(at(r.byCategory, i).amount);
+        }
         expect(r.topCategory).toBe(r.byCategory[0]?.category ?? null);
         const maxDay = Math.max(0, ...r.byDay.map((d) => d.amount));
-        if (r.priciestDay)
+        if (r.priciestDay) {
           expect(r.byDay.find((d) => d.day === r.priciestDay)?.amount).toBe(maxDay);
+        }
       }),
       { numRuns: 100 },
     );

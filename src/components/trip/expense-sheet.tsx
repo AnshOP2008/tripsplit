@@ -3,34 +3,24 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { ExpenseComments } from "./chat-cards";
-import { isCategory, type Category, type Expense } from "@/lib/domain";
-import { CURRENCIES } from "@/lib/fx";
+import type { Category, Expense } from "@/lib/domain";
 import { CATEGORY_META } from "@/lib/labels";
 import { addExpense, ConflictError, deleteExpense, updateExpense } from "@/lib/db/ops";
-import {
-  findDuplicate,
-  formatMoney,
-  fromMinor,
-  isActiveAt,
-  toMinor,
-  type SplitType,
-} from "@/lib/money";
+import { findDuplicate, formatMoney, isActiveAt, toMinor, type SplitType } from "@/lib/money";
 import { fromLocalInput, toLocalInput } from "@/lib/time";
-import {
-  buildParticipants,
-  defaultSelection,
-  initialRows,
-  memberByName,
-  type RowState,
-} from "@/lib/expense-form";
+import { buildParticipants, defaultSelection, type RowState } from "@/lib/expense-form";
 import { useExchangeRate } from "@/lib/use-exchange-rate";
 import { useTripCtx } from "./context";
 import { parseExpenseText, scanReceipt, type ParsedExpense } from "@/lib/ai-client";
-import { ExpenseAiFill } from "./expense-ai-fill";
-import { CategoryPicker, ExpenseAmountField, ExpenseFxRow } from "./expense-form-parts";
-import { DuplicateWarning, StopFixedNotesFields, TitleWhenFields } from "./expense-detail-fields";
-import { ExpenseSplitPicker } from "./expense-split-picker";
+import { ExpenseLeftColumn, ExpenseRightColumn } from "./expense-sheet-columns";
+import {
+  applyParsedExpense,
+  errorMessage,
+  initialExpenseFields,
+  onlyRowsOn,
+  toggledRows,
+  valuedRows,
+} from "./expense-sheet-actions";
 import {
   ExpenseSheetFooter,
   ExpenseSheetHeader,
@@ -54,7 +44,7 @@ export function ExpenseSheet({
   expense,
 }: {
   open: boolean;
-  onOpenChange: (o: boolean) => void;
+  onOpenChange: (isOpen: boolean) => void;
   expense?: Expense | null;
 }) {
   return (
@@ -72,23 +62,22 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
   const tz = trip.timeZone;
   const editing = expense !== null;
   const [openedAt] = useState(() => expense?.spentAt ?? Date.now());
+  const [initial] = useState(() =>
+    initialExpenseFields(expense, trip, ctx.members, ctx.me, openedAt),
+  );
 
-  const [amount, setAmount] = useState(() =>
-    expense ? String(fromMinor(expense.amount, expense.currency)) : "",
-  );
+  const [amount, setAmount] = useState(initial.amount);
   const [aiOpen, setAiOpen] = useState(false);
-  const [currency, setCurrency] = useState(expense?.currency ?? trip.baseCurrency);
-  const [title, setTitle] = useState(expense?.title ?? "");
-  const [category, setCategory] = useState<Category>(expense?.category ?? "food");
+  const [currency, setCurrency] = useState(initial.currency);
+  const [title, setTitle] = useState(initial.title);
+  const [category, setCategory] = useState<Category>(initial.category);
   const [when, setWhen] = useState(() => toLocalInput(openedAt, tz));
-  const [paidBy, setPaidBy] = useState(expense?.paidBy ?? ctx.me?.id ?? ctx.members[0]?.id ?? "");
-  const [splitType, setSplitType] = useState<SplitType>(expense?.splitType ?? "equal");
-  const [savedRows, setRows] = useState<Record<string, RowState>>(() =>
-    initialRows(ctx.members, expense, openedAt),
-  );
-  const [stopId, setStopId] = useState(expense?.stopId ?? "");
-  const [isFixed, setIsFixed] = useState(expense?.isFixed ?? false);
-  const [notes, setNotes] = useState(expense?.notes ?? "");
+  const [paidBy, setPaidBy] = useState(initial.paidBy);
+  const [splitType, setSplitType] = useState<SplitType>(initial.splitType);
+  const [savedRows, setRows] = useState<Record<string, RowState>>(initial.rows);
+  const [stopId, setStopId] = useState(initial.stopId);
+  const [isFixed, setIsFixed] = useState(initial.isFixed);
+  const [notes, setNotes] = useState(initial.notes);
   const [saving, setSaving] = useState(false);
   const [touchedSplit, setTouchedSplit] = useState(editing);
   const [aiText, setAiText] = useState("");
@@ -103,14 +92,14 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
   );
 
   // Late-joiner rule: until the user changes the split by hand, who shares it follows the date and the tagged stop.
-  const skippedAtStop = ctx.stops.find((s) => s.id === stopId)?.skippedBy;
+  const skippedAtStop = ctx.stops.find((stop) => stop.id === stopId)?.skippedBy;
   const rows = useMemo(
     () =>
       touchedSplit ? savedRows : defaultSelection(ctx.members, savedRows, spentAt, skippedAtStop),
     [touchedSplit, savedRows, ctx.members, spentAt, skippedAtStop],
   );
   /** Applies a hand edit to the split; from then on the selection no longer follows the date. */
-  function editRows(update: (r: Record<string, RowState>) => Record<string, RowState>) {
+  function editRows(update: (current: Record<string, RowState>) => Record<string, RowState>) {
     setTouchedSplit(true);
     setRows(update(rows));
   }
@@ -143,67 +132,47 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
       ? findDuplicate({ title, amount: amountMinor, currency, paidBy, spentAt }, ctx.expenses)
       : null;
   const rate = Number(fxRate);
+  const isBaseCurrency = currency === trip.baseCurrency;
   const canSave =
     amountMinor > 0 &&
     !!paidBy &&
     !preview.error &&
-    (currency === trip.baseCurrency || rate > 0) &&
+    (isBaseCurrency || rate > 0) &&
     (ineligibleOn.length === 0 || ctx.isAdmin);
 
-  function toggle(id: string) {
-    editRows((r) => ({
-      ...r,
-      [id]: { value: r[id]?.value ?? "", explicit: r[id]?.explicit ?? false, on: !r[id]?.on },
-    }));
-  }
-  function setVal(id: string, v: string) {
-    editRows((r) => ({ ...r, [id]: { value: v, on: true, explicit: r[id]?.explicit ?? false } }));
-  }
-
-  function applyParsed(p: ParsedExpense) {
-    if (p.amount) setAmount(String(p.amount));
-    if (p.currency && CURRENCIES.includes(p.currency)) setCurrency(p.currency);
-    if (p.title) setTitle(p.title);
-    if (isCategory(p.category)) setCategory(p.category);
-    if (p.date) {
-      setWhen(`${p.date}T${when.slice(11, 16) || "12:00"}`);
-      setExactAt(null);
-    }
-    if (p.paidBy) {
-      const m = memberByName(ctx.members, ctx.me, p.paidBy);
-      if (m) setPaidBy(m.id);
-    }
-    if (p.splitWith && p.splitWith.length && !p.splitWith.includes("all")) {
-      const ids = new Set(
-        p.splitWith.flatMap((n) => memberByName(ctx.members, ctx.me, n)?.id ?? []),
-      );
-      if (ids.size)
-        editRows((r) =>
-          Object.fromEntries(Object.entries(r).map(([id, v]) => [id, { ...v, on: ids.has(id) }])),
-        );
-    }
+  function applyParsed(parsed: ParsedExpense) {
+    applyParsedExpense(parsed, ctx.members, ctx.me, {
+      setAmount,
+      setCurrency,
+      setTitle,
+      setCategory,
+      setPaidBy,
+      setWhenFromDate: (date) => {
+        setWhen(`${date}T${when.slice(11, 16) || "12:00"}`);
+        setExactAt(null);
+      },
+      selectOnly: (ids) => editRows((current) => onlyRowsOn(current, ids)),
+    });
   }
 
   async function runText() {
     if (!aiText.trim()) return;
     setAiBusy("text");
     try {
-      const r = await parseExpenseText(
+      const result = await parseExpenseText(
         aiText,
         ctx.members.map((m) => m.name),
         trip.baseCurrency,
         ctx.me?.name ?? "",
       );
-      applyParsed(r.data);
+      applyParsed(result.data);
       toast.success(
-        r.source === "rules"
+        result.source === "rules"
           ? "Filled in from your text"
-          : `Filled in by AI (${r.source}). Check it before saving.`,
+          : `Filled in by AI (${result.source}). Check it before saving.`,
       );
-    } catch (e) {
-      toast.error("Couldn't understand that", {
-        description: e instanceof Error ? e.message : String(e),
-      });
+    } catch (error) {
+      toast.error("Couldn't understand that", { description: errorMessage(error) });
     } finally {
       setAiBusy(null);
     }
@@ -212,15 +181,15 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
   async function runScan(file: File) {
     setAiBusy("scan");
     try {
-      const r = await scanReceipt(file, trip.baseCurrency);
-      applyParsed(r.data);
-      if (r.data.notes) setNotes(r.data.notes);
+      const result = await scanReceipt(file, trip.baseCurrency);
+      applyParsed(result.data);
+      if (result.data.notes) setNotes(result.data.notes);
       toast.success(
-        `Receipt read${r.source === "ocr" ? " on your device" : ` by AI (${r.source})`}. Check the amount before saving.`,
+        `Receipt read${result.source === "ocr" ? " on your device" : ` by AI (${result.source})`}. Check the amount before saving.`,
       );
-    } catch (e) {
+    } catch (error) {
       toast.error("Couldn't read that receipt", {
-        description: e instanceof Error ? e.message : "Try a clearer photo, or type the amount.",
+        description: errorMessage(error, "Try a clearer photo, or type the amount."),
       });
     } finally {
       setAiBusy(null);
@@ -234,7 +203,7 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
       title: finalTitle,
       amount: amountMinor,
       currency,
-      fxRate: currency === trip.baseCurrency ? 1 : rate,
+      fxRate: isBaseCurrency ? 1 : rate,
       category,
       spentAt,
       paidBy,
@@ -254,13 +223,14 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
           : `Added ${formatMoney(amountMinor, currency)} · ${draft.title}`,
       );
       onDone();
-    } catch (e) {
-      if (e instanceof ConflictError)
+    } catch (error) {
+      if (error instanceof ConflictError) {
         toast.error("Someone edited this expense at the same time", {
           description: "Their change is shown now. Re-open it to apply yours.",
         });
-      else
-        toast.error("Couldn't save", { description: e instanceof Error ? e.message : String(e) });
+      } else {
+        toast.error("Couldn't save", { description: errorMessage(error) });
+      }
     } finally {
       setSaving(false);
     }
@@ -274,8 +244,8 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
         description: "You can restore it from the Expenses tab.",
       });
       onDone();
-    } catch (e) {
-      toast.error("Couldn't delete", { description: e instanceof Error ? e.message : String(e) });
+    } catch (error) {
+      toast.error("Couldn't delete", { description: errorMessage(error) });
     }
   }
 
@@ -289,96 +259,73 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
       <ExpenseSheetHeader editing={editing} steps={steps} />
 
       <div className="grid grid-cols-1 gap-5 px-4 pb-4 *:min-w-0 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-7 md:px-6">
-        {/* ---- left: amount, AI fill, category ---- */}
-        <div className="space-y-4">
-          <ExpenseAmountField
-            amount={amount}
-            onAmount={setAmount}
-            currency={currency}
-            onCurrency={setCurrency}
-            autoFocus={!editing}
-            hint={splitHint({
-              splitType,
-              participantCount: participants.length,
-              amountMinor,
-              currency,
-            })}
-          />
-          {currency !== trip.baseCurrency && (
-            <ExpenseFxRow
-              currency={currency}
-              baseCurrency={trip.baseCurrency}
-              fxRate={fxRate}
-              onFxRate={setFxRate}
-              fxState={fxState}
-              amountMinor={amountMinor}
-            />
-          )}
+        <ExpenseLeftColumn
+          editing={editing}
+          amount={amount}
+          onAmount={setAmount}
+          currency={currency}
+          onCurrency={setCurrency}
+          baseCurrency={trip.baseCurrency}
+          amountHint={splitHint({
+            splitType,
+            participantCount: participants.length,
+            amountMinor,
+            currency,
+          })}
+          amountMinor={amountMinor}
+          fxRate={fxRate}
+          onFxRate={setFxRate}
+          fxState={fxState}
+          ai={{
+            open: aiOpen,
+            onToggleOpen: () => setAiOpen((isOpen) => !isOpen),
+            text: aiText,
+            onText: setAiText,
+            busy: aiBusy,
+            onSubmitText: runText,
+            onScan: runScan,
+          }}
+          category={category}
+          onCategory={setCategory}
+          title={title}
+          onTitle={setTitle}
+          when={when}
+          onWhen={(value) => {
+            setWhen(value);
+            setExactAt(null);
+          }}
+        />
 
-          {!editing && (
-            <ExpenseAiFill
-              open={aiOpen}
-              onToggleOpen={() => setAiOpen((v) => !v)}
-              text={aiText}
-              onText={setAiText}
-              busy={aiBusy}
-              onSubmitText={runText}
-              onScan={runScan}
-            />
-          )}
-
-          <CategoryPicker value={category} onChange={setCategory} />
-
-          <TitleWhenFields
-            title={title}
-            onTitle={setTitle}
-            category={category}
-            when={when}
-            onWhen={(v) => {
-              setWhen(v);
-              setExactAt(null);
-            }}
-          />
-        </div>
-
-        {/* ---- right: paid by, split ---- */}
-        <div className="space-y-4">
-          <ExpenseSplitPicker
-            members={ctx.members}
-            meId={ctx.me?.id}
-            isAdmin={ctx.isAdmin}
-            paidBy={paidBy}
-            onPaidBy={setPaidBy}
-            splitType={splitType}
-            onSplitType={(s) => {
-              setSplitType(s);
-              editRows((r) => r);
-            }}
-            rows={rows}
-            onToggle={toggle}
-            onValue={setVal}
-            participants={participants}
-            spentAt={spentAt}
-            currency={currency}
-            amountMinor={amountMinor}
-            preview={preview}
-            hasIneligible={ineligibleOn.length > 0}
-          />
-
-          <StopFixedNotesFields
-            stops={ctx.stops}
-            stopId={stopId}
-            onStopId={setStopId}
-            isFixed={isFixed}
-            onFixed={setIsFixed}
-            notes={notes}
-            onNotes={setNotes}
-          />
-
-          {expense && <ExpenseComments expenseId={expense.id} />}
-
-          {duplicate && <DuplicateWarning title={duplicate.title} />}
-        </div>
+        <ExpenseRightColumn
+          members={ctx.members}
+          meId={ctx.me?.id}
+          isAdmin={ctx.isAdmin}
+          stops={ctx.stops}
+          expense={expense}
+          duplicateTitle={duplicate ? duplicate.title : null}
+          paidBy={paidBy}
+          onPaidBy={setPaidBy}
+          splitType={splitType}
+          onSplitType={(type) => {
+            setSplitType(type);
+            editRows((current) => current);
+          }}
+          rows={rows}
+          onToggle={(id) => editRows((current) => toggledRows(current, id))}
+          onValue={(id, value) => editRows((current) => valuedRows(current, id, value))}
+          participants={participants}
+          spentAt={spentAt}
+          currency={currency}
+          amountMinor={amountMinor}
+          preview={preview}
+          hasIneligible={ineligibleOn.length > 0}
+          stopId={stopId}
+          onStopId={setStopId}
+          isFixed={isFixed}
+          onFixed={setIsFixed}
+          notes={notes}
+          onNotes={setNotes}
+        />
       </div>
 
       <ExpenseSheetFooter

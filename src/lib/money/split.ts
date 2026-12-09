@@ -13,8 +13,9 @@ export function computeShares(expense: ExpenseInput, members?: MemberInfo[]): Sh
   const parts =
     members && members.length > 0 ? chargeableParticipants(members, expense) : expense.participants;
   if (parts.length === 0) throw new MoneyError(`"${expense.title}" has no one to split between`);
-  if (!Number.isSafeInteger(expense.amount) || expense.amount <= 0)
+  if (!Number.isSafeInteger(expense.amount) || expense.amount <= 0) {
     throw new MoneyError("Amount must be a positive whole number of minor units");
+  }
 
   // Stable order so rounding is deterministic no matter how the client ordered people.
   const sorted = [...parts].sort((a, b) =>
@@ -33,13 +34,15 @@ export function computeShares(expense: ExpenseInput, members?: MemberInfo[]): Sh
       break;
     case "exact": {
       amounts = sorted.map((p) => p.value ?? 0);
-      if (amounts.some((a) => !Number.isSafeInteger(a) || a < 0))
+      if (amounts.some((a) => !Number.isSafeInteger(a) || a < 0)) {
         throw new MoneyError("Exact amounts must be non-negative whole minor units");
+      }
       const sum = amounts.reduce((a, b) => a + b, 0);
-      if (sum !== expense.amount)
+      if (sum !== expense.amount) {
         throw new MoneyError(
           `Exact amounts add up to ${sum}, but the expense total is ${expense.amount}`,
         );
+      }
       break;
     }
     case "shares":
@@ -51,8 +54,9 @@ export function computeShares(expense: ExpenseInput, members?: MemberInfo[]): Sh
     case "percent": {
       const pct = sorted.map((p) => p.value ?? 0);
       const sum = pct.reduce((a, b) => a + b, 0);
-      if (Math.abs(sum - 100) > 0.01)
+      if (Math.abs(sum - 100) > 0.01) {
         throw new MoneyError(`Percentages add up to ${round2(sum)}%, not 100%`);
+      }
       amounts = allocate(expense.amount, pct);
       break;
     }

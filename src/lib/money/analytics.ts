@@ -52,8 +52,9 @@ export function buildReport(
     const d = dayKey(e.spentAt, timeZone);
     day.set(d, (day.get(d) ?? 0) + amt);
     if (!biggest || amt > biggest.amount) biggest = { id: e.id, title: e.title, amount: amt };
-    for (const [id, share] of computeBaseShares(e, members))
+    for (const [id, share] of computeBaseShares(e, members)) {
       if (id !== e.paidBy && share > 0) pairs.add(`${id}->${e.paidBy}`);
+    }
   }
 
   const byCategory = [...cat.entries()]

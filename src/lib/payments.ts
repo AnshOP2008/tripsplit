@@ -58,8 +58,9 @@ export function upiLink(opts: {
   note?: string;
 }): string {
   const p = new URLSearchParams({ pa: opts.upiId, pn: opts.name });
-  if (opts.amountMinor && opts.amountMinor > 0)
+  if (opts.amountMinor && opts.amountMinor > 0) {
     p.set("am", fromMinor(opts.amountMinor, "INR").toFixed(2));
+  }
   p.set("cu", "INR");
   if (opts.note) p.set("tn", opts.note.slice(0, 50));
   return `upi://pay?${p.toString().replace(/\+/g, "%20")}`;

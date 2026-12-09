@@ -26,10 +26,37 @@ import {
   updateMember,
   updateTrip,
 } from "@/lib/db/ops";
-import type { JoinPolicy } from "@/lib/domain";
+import type { JoinPolicy, Member } from "@/lib/domain";
 import { fromMinor, isPositive, toMinor } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
+
+/** Toasts the problem and returns null when the UPI ID or phone number is malformed. */
+function validateContact(upi: string, phone: string): { phone: string | null } | null {
+  if (upi && !UPI_RE.test(upi.trim())) {
+    toast.error("That doesn't look like a UPI ID (name@bank)");
+    return null;
+  }
+  const normalised = phone.trim() ? normalisePhone(phone) : null;
+  if (phone.trim() && !normalised) {
+    toast.error("That doesn't look like a phone number");
+    return null;
+  }
+  return { phone: normalised };
+}
+
+function isProfileDirty(
+  me: Member,
+  draft: { name: string; upi: string; phone: string; phonePublic: boolean },
+  loaded: { phone: string; phonePublic: boolean } | null,
+): boolean {
+  return (
+    draft.name !== me.name ||
+    draft.upi !== (me.upiId ?? "") ||
+    draft.phone !== (loaded?.phone ?? me.phone ?? "") ||
+    draft.phonePublic !== (loaded?.phonePublic ?? !!me.phone)
+  );
+}
 
 export function ProfileCard() {
   const ctx = useTripCtx();
@@ -41,18 +68,21 @@ export function ProfileCard() {
   const [loaded, setLoaded] = useState<{ phone: string; phonePublic: boolean } | null>(null);
   const uid = ctx.actor.uid;
 
-  const applyPrivate = useEffectEvent((p: PrivateProfile) => {
-    const v = { phone: p.phone ?? me?.phone ?? "", phonePublic: p.phonePublic ?? !!me?.phone };
-    setLoaded(v);
-    setPhone(v.phone);
-    setPhonePublic(v.phonePublic);
+  const applyPrivate = useEffectEvent((profile: PrivateProfile) => {
+    const resolved = {
+      phone: profile.phone ?? me?.phone ?? "",
+      phonePublic: profile.phonePublic ?? !!me?.phone,
+    };
+    setLoaded(resolved);
+    setPhone(resolved.phone);
+    setPhonePublic(resolved.phonePublic);
   });
 
   // A hidden phone number lives only in the private users/{uid} doc that nobody else can read.
   useEffect(() => {
     let alive = true;
-    getPrivateProfile(uid).then((p) => {
-      if (alive) applyPrivate(p);
+    getPrivateProfile(uid).then((profile) => {
+      if (alive) applyPrivate(profile);
     });
     return () => {
       alive = false;
@@ -60,11 +90,7 @@ export function ProfileCard() {
   }, [uid]);
 
   if (!me) return null;
-  const dirty =
-    name !== me.name ||
-    upi !== (me.upiId ?? "") ||
-    phone !== (loaded?.phone ?? me.phone ?? "") ||
-    phonePublic !== (loaded?.phonePublic ?? !!me.phone);
+  const dirty = isProfileDirty(me, { name, upi, phone, phonePublic }, loaded);
   return (
     <Card className="gap-3 px-(--card-spacing)">
       <div className="flex items-center justify-between gap-2">
@@ -113,7 +139,7 @@ export function ProfileCard() {
         </span>
         <Switch
           checked={phonePublic}
-          onCheckedChange={(v) => setPhonePublic(!!v)}
+          onCheckedChange={(checked) => setPhonePublic(!!checked)}
           aria-label="Show my phone number to the group"
         />
       </label>
@@ -121,26 +147,24 @@ export function ProfileCard() {
         variant="outline"
         disabled={!name.trim() || !dirty}
         onClick={async () => {
-          if (upi && !UPI_RE.test(upi.trim())) {
-            toast.error("That doesn't look like a UPI ID (name@bank)");
-            return;
-          }
-          const p = phone.trim() ? normalisePhone(phone) : null;
-          if (phone.trim() && !p) {
-            toast.error("That doesn't look like a phone number");
-            return;
-          }
+          const normalised = validateContact(upi, phone);
+          if (normalised === null) return;
+          const savedPhone = normalised.phone;
           try {
-            await savePrivateProfile(uid, { phone: p, phonePublic });
+            await savePrivateProfile(uid, { phone: savedPhone, phonePublic });
             await updateMember(
               ctx.trip.id,
               ctx.actor,
               me,
-              { name: name.trim(), upiId: upi.trim() || null, phone: phonePublic ? p : null },
+              {
+                name: name.trim(),
+                upiId: upi.trim() || null,
+                phone: phonePublic ? savedPhone : null,
+              },
               "updated their profile",
             );
-            setLoaded({ phone: p ?? "", phonePublic });
-            setPhone(p ?? "");
+            setLoaded({ phone: savedPhone ?? "", phonePublic });
+            setPhone(savedPhone ?? "");
             toast.success("Saved");
           } catch (e) {
             toast.error(e instanceof Error ? e.message : String(e));

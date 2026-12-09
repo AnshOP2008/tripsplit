@@ -35,7 +35,8 @@ export interface PayTarget {
 const NOTE_MAX = 120;
 
 /** Identifies one payment, so the form resets when a different one is opened. */
-const paymentKey = (t: PayTarget | null) => (t ? `${t.from}>${t.to}>${t.amount}` : "");
+const paymentKey = (payment: PayTarget | null) =>
+  payment ? `${payment.from}>${payment.to}>${payment.amount}` : "";
 
 /**
  * "Pay Riya ₹1,700": the payee's payment details (UPI ID, phone if public), buttons that open a UPI
@@ -66,28 +67,20 @@ export function PayDialog({
   if (key !== lastKey) {
     // Reset the form whenever a different payment is opened (PayeeDetails resets via its `key`).
     setLastKey(key);
-    setNote(target?.label ? `For ${target.label}` : "");
+    setNote(defaultNote(target));
     setMethod("upi");
   }
 
   const from = target ? ctx.memberById.get(target.from) : undefined;
   const to = target ? ctx.memberById.get(target.to) : undefined;
-  const meId = ctx.me?.id ?? null;
-  const iAmPayer = !!target && meId === target.from;
-  const iAmReceiver = !!target && meId === target.to;
-  const canRecord = iAmPayer || iAmReceiver || ctx.isAdmin;
-  const inr = trip.baseCurrency === "INR";
+  const { iAmPayer, iAmReceiver, canRecord } = viewerRole(target, ctx.me?.id ?? null, ctx.isAdmin);
   const amountText = target ? formatMoney(target.amount, ctx.currency) : "";
-  const upiWithAmount =
-    target && to?.upiId && inr
-      ? upiLink({
-          upiId: to.upiId,
-          name: to.name,
-          amountMinor: target.amount,
-          note: `TripSplit: ${trip.name}`,
-        })
-      : null;
-  const upiOpen = to?.upiId ? upiLink({ upiId: to.upiId, name: to.name }) : null;
+  const { upiWithAmount, upiOpen } = payeeUpiLinks(
+    target,
+    to,
+    trip.baseCurrency === "INR",
+    trip.name,
+  );
   const copy = payCopy(
     payRole(iAmPayer, iAmReceiver, canRecord),
     from?.name ?? "",
@@ -99,40 +92,24 @@ export function PayDialog({
     if (!target || !from || !to) return;
     setBusy(true);
     try {
-      const immediate = confirmsImmediately({
-        actorMemberId: meId,
-        isAdmin: ctx.isAdmin,
-        from: target.from,
-        to: target.to,
-        receiverHasAccount: !!to.uid,
+      const immediate = await recordPayment({
+        ctx,
+        target,
+        payer: from.name,
+        payee: to,
+        method,
+        note,
+        amountText,
+        iAmReceiver,
       });
-      const now = Date.now();
-      await recordSettlement(
-        trip.id,
-        ctx.actor,
-        {
-          from: target.from,
-          to: target.to,
-          amount: target.amount,
-          paidAt: now,
-          method,
-          status: immediate ? "confirmed" : "pending",
-          payerNote: iAmReceiver ? null : note.trim() || null,
-          receiverNote: iAmReceiver ? note.trim() || null : null,
-          confirmedAt: immediate ? now : null,
-          confirmedBy: immediate ? ctx.actor.uid : null,
-          billMessageId: target.billMessageId ?? null,
-        },
-        { from: from.name, to: to.name, amount: amountText },
-      );
       toast.success(
         immediate
           ? `Recorded: ${from.name} paid ${to.name} ${amountText}`
           : `Sent to ${to.name} to confirm. It counts once they tap “Received”.`,
       );
       onOpenChange(false);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
@@ -148,19 +125,7 @@ export function PayDialog({
 
         {target && from && to && (
           <div className="space-y-4">
-            <div className="flex items-center gap-3 rounded-[10px] border-2 border-ink bg-muted/40 p-3">
-              <Avatar name={to.name} color={to.color} size={44} />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted-foreground">
-                  {from.name} → {to.name}
-                </p>
-                <Money
-                  minor={target.amount}
-                  currency={ctx.currency}
-                  className="font-heading text-2xl font-bold"
-                />
-              </div>
-            </div>
+            <PaymentSummary target={target} fromName={from.name} to={to} />
 
             {!iAmReceiver && (
               <PayeeDetails
@@ -174,32 +139,169 @@ export function PayDialog({
             )}
 
             {canRecord && (
-              <section
-                className="space-y-2 border-t-2 border-dashed pt-3"
-                aria-label="Record the payment"
-              >
-                <p className="eyebrow">{copy.eyebrow}</p>
-                <MethodPicker value={method} onChange={setMethod} />
-                <label htmlFor="paynote" className="block text-sm font-semibold">
-                  {copy.noteLabel}{" "}
-                  <span className="font-normal text-muted-foreground">· optional</span>
-                </label>
-                <Input
-                  id="paynote"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  maxLength={NOTE_MAX}
-                  placeholder={copy.placeholder}
-                />
-                <Button className="w-full" disabled={busy} onClick={submit}>
-                  <CheckCircle2 /> {copy.button}
-                </Button>
-              </section>
+              <RecordPaymentSection
+                copy={copy}
+                method={method}
+                onMethodChange={setMethod}
+                note={note}
+                onNoteChange={setNote}
+                busy={busy}
+                onSubmit={submit}
+              />
             )}
           </div>
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The note prefilled for a payment, e.g. "For Dinner" when it pays back a bill. */
+const defaultNote = (target: PayTarget | null) => (target?.label ? `For ${target.label}` : "");
+
+/** Whether the viewer is the payer or the receiver of this payment, and whether they may record it. */
+function viewerRole(target: PayTarget | null, meId: string | null, isAdmin: boolean) {
+  const iAmPayer = !!target && meId === target.from;
+  const iAmReceiver = !!target && meId === target.to;
+  return { iAmPayer, iAmReceiver, canRecord: iAmPayer || iAmReceiver || isAdmin };
+}
+
+/** Saves the payment; resolves to true when it counts straight away, false when the receiver must confirm. */
+async function recordPayment({
+  ctx,
+  target,
+  payer,
+  payee,
+  method,
+  note,
+  amountText,
+  iAmReceiver,
+}: {
+  ctx: ReturnType<typeof useTripCtx>;
+  target: PayTarget;
+  payer: string;
+  payee: { name: string; uid?: string | null };
+  method: PayMethod;
+  note: string;
+  amountText: string;
+  iAmReceiver: boolean;
+}): Promise<boolean> {
+  const immediate = confirmsImmediately({
+    actorMemberId: ctx.me?.id ?? null,
+    isAdmin: ctx.isAdmin,
+    from: target.from,
+    to: target.to,
+    receiverHasAccount: !!payee.uid,
+  });
+  const now = Date.now();
+  const trimmedNote = note.trim() || null;
+  await recordSettlement(
+    ctx.trip.id,
+    ctx.actor,
+    {
+      from: target.from,
+      to: target.to,
+      amount: target.amount,
+      paidAt: now,
+      method,
+      status: immediate ? "confirmed" : "pending",
+      payerNote: iAmReceiver ? null : trimmedNote,
+      receiverNote: iAmReceiver ? trimmedNote : null,
+      confirmedAt: immediate ? now : null,
+      confirmedBy: immediate ? ctx.actor.uid : null,
+      billMessageId: target.billMessageId ?? null,
+    },
+    { from: payer, to: payee.name, amount: amountText },
+  );
+  return immediate;
+}
+
+/** Who is paying whom, and how much. */
+function PaymentSummary({
+  target,
+  fromName,
+  to,
+}: {
+  target: PayTarget;
+  fromName: string;
+  to: { name: string; color: string };
+}) {
+  const ctx = useTripCtx();
+  return (
+    <div className="flex items-center gap-3 rounded-[10px] border-2 border-ink bg-muted/40 p-3">
+      <Avatar name={to.name} color={to.color} size={44} />
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-muted-foreground">
+          {fromName} → {to.name}
+        </p>
+        <Money
+          minor={target.amount}
+          currency={ctx.currency}
+          className="font-heading text-2xl font-bold"
+        />
+      </div>
+    </div>
+  );
+}
+
+/** UPI deep links for the payee: one with the amount filled in (INR trips only) and one that just opens the app. */
+function payeeUpiLinks(
+  target: PayTarget | null,
+  payee: { upiId?: string | null; name: string } | undefined,
+  isRupeeTrip: boolean,
+  tripName: string,
+) {
+  const upiId = payee?.upiId;
+  if (!payee || !upiId) return { upiWithAmount: null, upiOpen: null };
+  const upiOpen = upiLink({ upiId, name: payee.name });
+  const upiWithAmount =
+    target && isRupeeTrip
+      ? upiLink({
+          upiId,
+          name: payee.name,
+          amountMinor: target.amount,
+          note: `TripSplit: ${tripName}`,
+        })
+      : null;
+  return { upiWithAmount, upiOpen };
+}
+
+/** The "record the payment" part of the dialog: method, note and the confirm button. */
+function RecordPaymentSection({
+  copy,
+  method,
+  onMethodChange,
+  note,
+  onNoteChange,
+  busy,
+  onSubmit,
+}: {
+  copy: ReturnType<typeof payCopy>;
+  method: PayMethod;
+  onMethodChange: (method: PayMethod) => void;
+  note: string;
+  onNoteChange: (note: string) => void;
+  busy: boolean;
+  onSubmit: () => void;
+}) {
+  return (
+    <section className="space-y-2 border-t-2 border-dashed pt-3" aria-label="Record the payment">
+      <p className="eyebrow">{copy.eyebrow}</p>
+      <MethodPicker value={method} onChange={onMethodChange} />
+      <label htmlFor="paynote" className="block text-sm font-semibold">
+        {copy.noteLabel} <span className="font-normal text-muted-foreground">· optional</span>
+      </label>
+      <Input
+        id="paynote"
+        value={note}
+        onChange={(e) => onNoteChange(e.target.value)}
+        maxLength={NOTE_MAX}
+        placeholder={copy.placeholder}
+      />
+      <Button className="w-full" disabled={busy} onClick={onSubmit}>
+        <CheckCircle2 /> {copy.button}
+      </Button>
+    </section>
   );
 }
 
@@ -239,23 +341,23 @@ export function payCopy(role: PayRole, from: string, to: string, amountText: str
 }
 
 /** Confirm / decline a pending payment, with the receiver's own note. */
-export function AnswerPayment({ s, compact }: { s: Settlement; compact?: boolean }) {
+export function AnswerPayment({ s: settlement, compact }: { s: Settlement; compact?: boolean }) {
   const ctx = useTripCtx();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const from = ctx.memberById.get(s.from)?.name ?? "?";
-  const amount = formatMoney(s.amount, ctx.currency);
-  const go = async (accept: boolean) => {
+  const from = ctx.memberById.get(settlement.from)?.name ?? "?";
+  const amount = formatMoney(settlement.amount, ctx.currency);
+  const answer = async (accept: boolean) => {
     setBusy(true);
     try {
-      await answerPayment(ctx.trip.id, ctx.actor, s, accept, note, { from, amount });
+      await answerPayment(ctx.trip.id, ctx.actor, settlement, accept, note, { from, amount });
       toast.success(
         accept
           ? `Confirmed. ${from}'s ${amount} now counts.`
           : `Marked as not received. ${from} has been told.`,
       );
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
@@ -276,10 +378,10 @@ export function AnswerPayment({ s, compact }: { s: Settlement; compact?: boolean
         className="h-9"
       />
       <div className="flex gap-2">
-        <Button size="sm" disabled={busy} onClick={() => go(true)}>
+        <Button size="sm" disabled={busy} onClick={() => answer(true)}>
           <CheckCircle2 /> Received
         </Button>
-        <Button size="sm" variant="ghost" disabled={busy} onClick={() => go(false)}>
+        <Button size="sm" variant="ghost" disabled={busy} onClick={() => answer(false)}>
           <XCircle /> Didn&apos;t get it
         </Button>
       </div>

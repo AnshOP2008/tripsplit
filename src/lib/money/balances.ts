@@ -96,7 +96,7 @@ export function explainBalance(
     });
   }
   for (const s of settlements) {
-    if (s.from === memberId)
+    if (s.from === memberId) {
       lines.push({
         kind: "settlement",
         id: s.id,
@@ -106,7 +106,7 @@ export function explainBalance(
         share: 0,
         delta: s.amount,
       });
-    else if (s.to === memberId)
+    } else if (s.to === memberId) {
       lines.push({
         kind: "settlement",
         id: s.id,
@@ -116,6 +116,7 @@ export function explainBalance(
         share: s.amount,
         delta: -s.amount,
       });
+    }
   }
   lines.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
   let running = 0;

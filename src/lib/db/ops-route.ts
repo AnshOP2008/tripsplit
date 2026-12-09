@@ -1,11 +1,48 @@
 "use client";
 
-import { setDoc, writeBatch } from "firebase/firestore";
+import { setDoc, writeBatch, type WriteBatch } from "firebase/firestore";
 import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
 import { type Leg, type Stop, type TravelMode } from "@/lib/domain";
 import { type Actor, log, stripId, subDoc, versionedUpdate } from "./ops-core";
+
+/** The old leg before→after is split in two; both inherit its travel mode. */
+function setSplitLegs(
+  batch: WriteBatch,
+  split: {
+    tripId: string;
+    actor: Actor;
+    legs: Leg[];
+    before: Stop | null;
+    after: Stop | null;
+    id: string;
+    now: number;
+  },
+) {
+  const { tripId, actor, legs, before, after, id, now } = split;
+  const oldLeg =
+    before && after
+      ? legs.find((leg) => leg.fromId === before.id && leg.toId === after.id)
+      : undefined;
+  const mode: TravelMode = oldLeg?.mode ?? "car";
+  const base = { mode, updatedAt: now, updatedBy: actor.uid };
+  if (before) {
+    batch.set(subDoc(tripId, "legs", `${before.id}__${id}`), {
+      fromId: before.id,
+      toId: id,
+      ...base,
+    });
+  }
+  if (after) {
+    batch.set(subDoc(tripId, "legs", `${id}__${after.id}`), {
+      fromId: id,
+      toId: after.id,
+      ...base,
+    });
+  }
+  if (oldLeg) batch.delete(subDoc(tripId, "legs", oldLeg.id)); // replaced by the two legs above
+}
 
 export async function addStop(
   tripId: string,
@@ -44,27 +81,7 @@ export async function addStop(
     updatedAt: now,
     updatedBy: actor.uid,
   } satisfies Omit<Stop, "id">);
-  // The old leg before→after is split in two; both inherit its travel mode.
-  const oldLeg =
-    before && after ? legs.find((l) => l.fromId === before.id && l.toId === after.id) : undefined;
-  const mode: TravelMode = oldLeg?.mode ?? "car";
-  if (before)
-    batch.set(subDoc(tripId, "legs", `${before.id}__${id}`), {
-      fromId: before.id,
-      toId: id,
-      mode,
-      updatedAt: now,
-      updatedBy: actor.uid,
-    });
-  if (after)
-    batch.set(subDoc(tripId, "legs", `${id}__${after.id}`), {
-      fromId: id,
-      toId: after.id,
-      mode,
-      updatedAt: now,
-      updatedBy: actor.uid,
-    });
-  if (oldLeg) batch.delete(subDoc(tripId, "legs", oldLeg.id)); // replaced by the two legs above
+  setSplitLegs(batch, { tripId, actor, legs, before, after, id, now });
   await batch.commit();
   await log(
     tripId,
@@ -134,8 +151,9 @@ export async function reorderStops(
   orderedIds: string[],
 ) {
   const byId = new Map(stops.map((s) => [s.id, s]));
-  if (orderedIds.length !== stops.length || orderedIds.some((id) => !byId.has(id)))
+  if (orderedIds.length !== stops.length || orderedIds.some((id) => !byId.has(id))) {
     throw new Error("The route changed. Try again.");
+  }
   const positions = generateNKeysBetween(null, null, orderedIds.length);
   const batch = writeBatch(firestore());
   const now = Date.now();
@@ -166,8 +184,9 @@ export async function deleteStop(
   const next = stops[index + 1];
   const batch = writeBatch(firestore());
   batch.delete(subDoc(tripId, "stops", s.id));
-  for (const l of legs)
+  for (const l of legs) {
     if (l.fromId === s.id || l.toId === s.id) batch.delete(subDoc(tripId, "legs", l.id));
+  }
   if (prev && next) {
     const keep = legs.find((l) => l.fromId === prev.id && l.toId === s.id);
     batch.set(subDoc(tripId, "legs", `${prev.id}__${next.id}`), {

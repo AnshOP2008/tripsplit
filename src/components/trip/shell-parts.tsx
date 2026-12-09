@@ -106,10 +106,10 @@ export function messageInboxItems(ctx: ReturnType<typeof useTripCtx>): InboxItem
   if (!me) return [];
   const out: InboxItem[] = [];
   const { sections, dms } = conversations(ctx);
-  for (const c of dms)
+  for (const c of dms) {
     for (const m of messagesIn(ctx, c)
       .filter((x) => x.authorId !== me && !x.deleted)
-      .slice(-5))
+      .slice(-5)) {
       out.push({
         id: `m-${m.id}`,
         at: m.at,
@@ -123,10 +123,12 @@ export function messageInboxItems(ctx: ReturnType<typeof useTripCtx>): InboxItem
         note: snippet(m),
         go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` },
       });
+    }
+  }
   const byId = new Map(ctx.messages.map((m) => [m.id, m]));
-  for (const c of sections)
-    for (const m of messagesIn(ctx, c))
-      if (m.authorId !== me && m.replyTo && byId.get(m.replyTo.id)?.authorId === me && !m.deleted)
+  for (const c of sections) {
+    for (const m of messagesIn(ctx, c)) {
+      if (m.authorId !== me && m.replyTo && byId.get(m.replyTo.id)?.authorId === me && !m.deleted) {
         out.push({
           id: `m-${m.id}`,
           at: m.at,
@@ -140,5 +142,8 @@ export function messageInboxItems(ctx: ReturnType<typeof useTripCtx>): InboxItem
           note: snippet(m),
           go: { tab: "chat", extra: `&c=${encodeURIComponent(c.key)}` },
         });
+      }
+    }
+  }
   return out;
 }

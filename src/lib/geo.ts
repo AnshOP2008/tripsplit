@@ -12,15 +12,18 @@ export interface Place {
   lng: number;
 }
 
-async function fetchJson<T>(url: string, ms = 6000): Promise<T> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), ms);
+async function fetchJson<T>(url: string, timeoutMs = 6000): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: "application/json" } });
-    if (!r.ok) throw new Error(`${r.status}`);
-    return (await r.json()) as T;
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) throw new Error(`${response.status}`);
+    return (await response.json()) as T;
   } finally {
-    clearTimeout(t);
+    clearTimeout(timer);
   }
 }
 
@@ -35,31 +38,41 @@ export async function searchPlaces(q: string): Promise<Place[]> {
         properties: { name?: string; city?: string; state?: string; country?: string };
       }[];
     };
-    const d = await fetchJson<Photon>(
+    const photon = await fetchJson<Photon>(
       `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6&lang=en`,
     );
-    const out = d.features.map((f) => {
-      const p = f.properties;
-      const name = p.name ?? p.city ?? query;
-      const label = [name, p.city && p.city !== name ? p.city : null, p.state, p.country]
+    const places = photon.features.map((feature) => {
+      const props = feature.properties;
+      const name = props.name ?? props.city ?? query;
+      const label = [
+        name,
+        props.city && props.city !== name ? props.city : null,
+        props.state,
+        props.country,
+      ]
         .filter(Boolean)
         .join(", ");
-      return { name, label, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
+      return {
+        name,
+        label,
+        lat: feature.geometry.coordinates[1],
+        lng: feature.geometry.coordinates[0],
+      };
     });
-    if (out.length) return dedupe(out);
+    if (places.length) return dedupe(places);
   } catch {
     /* fall through */
   }
   try {
     type Nom = { display_name: string; name?: string; lat: string; lon: string }[];
-    const d = await fetchJson<Nom>(
+    const results = await fetchJson<Nom>(
       `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(query)}`,
     );
-    return d.map((x) => ({
-      name: x.name || x.display_name.split(",")[0] || "",
-      label: x.display_name.split(",").slice(0, 3).join(","),
-      lat: +x.lat,
-      lng: +x.lon,
+    return results.map((result) => ({
+      name: result.name || result.display_name.split(",")[0] || "",
+      label: result.display_name.split(",").slice(0, 3).join(","),
+      lat: +result.lat,
+      lng: +result.lon,
     }));
   } catch {
     return [];
@@ -68,7 +81,7 @@ export async function searchPlaces(q: string): Promise<Place[]> {
 
 function dedupe(list: Place[]) {
   const seen = new Set<string>();
-  return list.filter((p) => (seen.has(p.label) ? false : (seen.add(p.label), true)));
+  return list.filter((place) => (seen.has(place.label) ? false : (seen.add(place.label), true)));
 }
 
 /** Great-circle distance in metres. */
@@ -77,7 +90,7 @@ export function haversine(
   b: { lat: number; lng: number },
 ): number {
   const R = 6371e3;
-  const toRad = (x: number) => (x * Math.PI) / 180;
+  const toRad = (degrees: number) => (degrees * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
   const h =
@@ -145,21 +158,21 @@ async function roadRoute(
     routes: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[];
   };
   const url = `https://routing.openstreetmap.de/${profile}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=simplified&geometries=geojson`;
-  const r = (await fetchJson<Osrm>(url, 8000)).routes[0];
-  if (!r) return null;
+  const route = (await fetchJson<Osrm>(url, 8000)).routes[0];
+  if (!route) return null;
   return {
-    distanceM: r.distance,
-    durationS: roadDuration(mode, r.distance, r.duration),
+    distanceM: route.distance,
+    durationS: roadDuration(mode, route.distance, route.duration),
     estimated: false,
-    path: thin(r.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number])),
+    path: thin(route.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number])),
   };
 }
 
 /** Bus and two-wheeler use the road network but at their own pace; car and walk keep OSRM's time. */
 function roadDuration(mode: TravelMode, distanceM: number, osrmSeconds: number): number {
-  const p = MODE_PROFILE[mode];
-  const atOwnPace = (distanceM / 1000 / p.kmh) * 3600;
-  if (mode === "bus") return atOwnPace + p.overheadMin * 60;
+  const profile = MODE_PROFILE[mode];
+  const atOwnPace = (distanceM / 1000 / profile.kmh) * 3600;
+  if (mode === "bus") return atOwnPace + profile.overheadMin * 60;
   if (mode === "bike") return atOwnPace;
   return osrmSeconds;
 }
@@ -169,11 +182,11 @@ export function estimateRoute(
   b: { lat: number; lng: number },
   mode: TravelMode,
 ): RouteResult {
-  const p = MODE_PROFILE[mode];
-  const distanceM = haversine(a, b) * p.detour;
+  const profile = MODE_PROFILE[mode];
+  const distanceM = haversine(a, b) * profile.detour;
   return {
     distanceM,
-    durationS: (distanceM / 1000 / p.kmh) * 3600 + p.overheadMin * 60,
+    durationS: (distanceM / 1000 / profile.kmh) * 3600 + profile.overheadMin * 60,
     estimated: true,
     path:
       mode === "flight"
@@ -220,10 +233,10 @@ export function formatDistance(m: number) {
       ? `${(m / 1000).toFixed(1)} km`
       : `${Math.round(m)} m`;
 }
-export function formatDuration(s: number) {
-  const mins = Math.round(s / 60);
-  if (mins < 60) return `${mins} min`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+export function formatDuration(seconds: number) {
+  const totalMinutes = Math.round(seconds / 60);
+  if (totalMinutes < 60) return `${totalMinutes} min`;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return minutes ? `${hours} h ${minutes} min` : `${hours} h`;
 }

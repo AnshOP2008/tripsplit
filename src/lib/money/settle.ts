@@ -32,7 +32,7 @@ export function simplifyDebts(nets: Map<MemberId, number> | Record<MemberId, num
       ? maxZeroSumPartition(entries.map(([, v]) => v))
       : [entries.map((_, i) => i)];
   const transfers: Transfer[] = [];
-  for (const g of groups)
+  for (const g of groups) {
     transfers.push(
       ...greedy(
         g.flatMap((i) => {
@@ -41,6 +41,7 @@ export function simplifyDebts(nets: Map<MemberId, number> | Record<MemberId, num
         }),
       ),
     );
+  }
   return transfers.sort(
     (a, b) => b.amount - a.amount || a.from.localeCompare(b.from) || a.to.localeCompare(b.to),
   );

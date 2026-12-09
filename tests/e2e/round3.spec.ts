@@ -314,8 +314,9 @@ test("route: a detour triggers the shortest-order hint; one tap puts the stops b
   await page.getByTestId("tour-card").getByRole("button", { name: "Skip the tour" }).click();
   await page.goto(`${page.url().split("?")[0]}?tab=route`);
   const stops = page.locator('[data-tour="route-stops"]').getByRole("button", { name: /^Edit / });
-  for (const [i, n] of ["Delhi", "Jaipur", "Ajmer", "Pushkar", "Udaipur"].entries())
+  for (const [i, n] of ["Delhi", "Jaipur", "Ajmer", "Pushkar", "Udaipur"].entries()) {
     await expect(stops.nth(i)).toHaveAccessibleName(`Edit ${n}`);
+  }
   // The sample route is already sensible, so no hint.
   await expect(page.getByTestId("route-order-hint")).toHaveCount(0);
 

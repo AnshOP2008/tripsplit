@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     files: ["src/**/*.{ts,tsx}"],
     rules: {
       "sonarjs/cognitive-complexity": ["error", 15],
+      // Branch count per function (cyclomatic), alongside the cognitive limit above.
+      complexity: ["error", 20],
       // JSX status labels pick one of three strings inline; Prettier puts each branch on its own line.
       "sonarjs/no-nested-conditional": "off",
       // Class names and messages are built with small template literals inside template literals.
@@ -32,6 +34,8 @@ const eslintConfig = defineConfig([
       "no-param-reassign": "error",
       "object-shorthand": "error",
       eqeqeq: ["error", "always", { null: "ignore" }],
+      // Multi-line if/else bodies always get braces.
+      curly: ["error", "multi-line"],
       "no-console": ["error", { allow: ["warn", "error"] }],
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-non-null-assertion": "error",

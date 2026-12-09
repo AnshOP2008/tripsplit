@@ -103,7 +103,7 @@ function paymentItem(
   const amount = <Money minor={s.amount} currency={ctx.currency} className="font-bold" />;
   const a = formatMoney(s.amount, ctx.currency);
   if (s.to === me) {
-    if (st === "pending")
+    if (st === "pending") {
       return {
         id: `p-${s.id}`,
         at: s.paidAt,
@@ -119,7 +119,7 @@ function paymentItem(
         plain: `${name(s.from)} says they paid you ${a}. Did you get it?`,
         go: { tab: "balances" },
       };
-    else if (st === "confirmed")
+    } else if (st === "confirmed") {
       return {
         id: `r-${s.id}`,
         at: s.confirmedAt ?? s.paidAt,
@@ -133,8 +133,9 @@ function paymentItem(
         plain: `You received ${a} from ${name(s.from)}`,
         go: { tab: "balances" },
       };
+    }
   } else if (s.from === me) {
-    if (st === "pending")
+    if (st === "pending") {
       return {
         id: `w-${s.id}`,
         at: s.paidAt,
@@ -147,7 +148,7 @@ function paymentItem(
         ),
         go: { tab: "balances" },
       };
-    else if (st === "confirmed")
+    } else if (st === "confirmed") {
       return {
         id: `c-${s.id}`,
         at: s.confirmedAt ?? s.paidAt,
@@ -161,6 +162,7 @@ function paymentItem(
         plain: `${name(s.to)} confirmed your ${a}`,
         go: { tab: "balances" },
       };
+    }
     return {
       id: `d-${s.id}`,
       at: s.confirmedAt ?? s.paidAt,
@@ -236,9 +238,9 @@ export function useInboxNotifications(items: InboxItem[], tripName: string, onOp
     last.current = Math.max(...fresh.map((i) => i.at));
     localStorage.setItem(key, String(last.current));
     for (const i of fresh.slice(-3)) {
-      if (document.visibilityState === "visible")
+      if (document.visibilityState === "visible") {
         toast(i.plain, { icon: "🔔", action: { label: "Open", onClick: () => openRef.current() } });
-      else if ("Notification" in window && Notification.permission === "granted") {
+      } else if ("Notification" in window && Notification.permission === "granted") {
         try {
           const n = new Notification(`TripSplit · ${tripName}`, {
             body: i.plain,
@@ -273,20 +275,22 @@ function NotifyToggle() {
   );
   const [answered, setPerm] = useState<NotificationPermission | null>(null);
   const perm = answered ?? current;
-  if (perm === "granted")
+  if (perm === "granted") {
     return (
       <p className="text-xs text-positive">
         🔔 Notifications are on: you&apos;ll get one when TripSplit is open in the background.
       </p>
     );
+  }
   if (perm === "unsupported") return null;
-  if (perm === "denied")
+  if (perm === "denied") {
     return (
       <p className="text-xs text-muted-foreground">
         Notifications are blocked for this site. Allow them in your browser&apos;s site settings to
         get reminders.
       </p>
     );
+  }
   return (
     <Button
       size="sm"
