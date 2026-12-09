@@ -33,21 +33,175 @@ import { useTripCtx } from "./context";
 import { useNow } from "@/lib/use-now";
 import { ProfileCard, SettingsCard } from "./people-settings";
 
+async function run(promise: Promise<unknown>, success: string) {
+  try {
+    await promise;
+    toast.success(success);
+  } catch (failure) {
+    toast.error(failure instanceof Error ? failure.message : String(failure));
+  }
+}
+
+function JoinRequestsCard() {
+  const ctx = useTripCtx();
+  const trip = ctx.trip;
+  return (
+    <Card className="gap-2">
+      <div className="flex items-center justify-between px-(--card-spacing)">
+        <h2 className="font-heading text-base font-bold">Join requests</h2>
+        {ctx.joinRequests.length > 0 && (
+          <Badge variant="accent">{ctx.joinRequests.length} pending</Badge>
+        )}
+      </div>
+      {ctx.joinRequests.length === 0 ? (
+        <p className="px-(--card-spacing) text-xs text-muted-foreground">
+          {trip.joinPolicy === "approval"
+            ? "No one is waiting. New requests show up here live."
+            : "Turn on “Require approval” to review each person before they join."}
+        </p>
+      ) : (
+        <ul className="divide-y px-(--card-spacing)">
+          {ctx.joinRequests.map((request) => (
+            <li key={request.id} className="flex items-center gap-3 py-2">
+              <Avatar name={request.name} color="var(--cat-other)" size={34} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{request.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  Asked {timeAgo(request.at)} via link
+                </p>
+              </div>
+              <Button
+                size="sm"
+                onClick={() =>
+                  run(
+                    approveJoin(trip, ctx.actor, request, ctx.members.length),
+                    `${request.name} joined the trip`,
+                  )
+                }
+              >
+                <Check /> Approve
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  run(rejectJoin(trip, ctx.actor, request), `Declined ${request.name}`)
+                }
+                aria-label={`Decline ${request.name}`}
+              >
+                Deny
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {ctx.joinRequests.length > 0 && (
+        <p className="px-(--card-spacing) text-xs text-muted-foreground">
+          Their join time is recorded when you approve, so they aren’t charged for earlier expenses.
+        </p>
+      )}
+    </Card>
+  );
+}
+
+function MemberRow({
+  member,
+  now,
+  onLeave,
+}: {
+  member: Member;
+  now: number;
+  onLeave: (member: Member) => void;
+}) {
+  const ctx = useTripCtx();
+  const trip = ctx.trip;
+  const active = isActiveAt(member, now);
+  const last = member.periods[member.periods.length - 1];
+  if (!last) return null;
+  const balance = ctx.balances.get(member.id);
+  return (
+    <li className="flex flex-wrap items-center gap-3 py-3">
+      <Avatar name={member.name} color={member.color} size={36} />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
+          {member.name}
+          {member.id === ctx.me?.id && (
+            <span className="text-xs font-normal text-muted-foreground">(you)</span>
+          )}
+          {member.role === "admin" && (
+            <Badge variant="secondary" className="h-5 text-[10px]">
+              <Crown /> Admin
+            </Badge>
+          )}
+          {!active && (
+            <Badge variant="warning" className="h-5 text-[10px]">
+              {last.leftAt && last.leftAt <= now ? "left" : "not joined yet"}
+            </Badge>
+          )}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {member.periods.map((period, index) => (
+            <span key={index}>
+              {index > 0 && " · "}Joined Day{" "}
+              {Math.max(1, tripDayNumber(period.joinedAt, trip.startDate, trip.timeZone))} ·{" "}
+              {formatDateTime(period.joinedAt, trip.timeZone)}
+              {period.leftAt && ` → left ${formatDateTime(period.leftAt, trip.timeZone)}`}
+            </span>
+          ))}
+        </p>
+      </div>
+      {balance && <BalanceChip minor={balance.net} currency={ctx.currency} />}
+      {ctx.isAdmin && !ctx.closed && (
+        <div className="flex w-full flex-wrap gap-1 pl-12">
+          {member.uid && member.role === "member" && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() =>
+                run(setRole(trip, ctx.actor, member, "admin"), `${member.name} is now an admin`)
+              }
+            >
+              <Crown /> Make admin
+            </Button>
+          )}
+          {member.role === "admin" && trip.adminUids.length > 1 && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() =>
+                run(setRole(trip, ctx.actor, member, "member"), `${member.name} is now a member`)
+              }
+            >
+              Remove admin
+            </Button>
+          )}
+          {last.leftAt === null ? (
+            <Button size="xs" variant="ghost" onClick={() => onLeave(member)}>
+              <LogOut /> Mark as left
+            </Button>
+          ) : (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() =>
+                run(rejoin(trip.id, ctx.actor, member), `${member.name} is back on the trip`)
+              }
+            >
+              <LogIn /> Re-join
+            </Button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
 export function PeopleTab() {
   const ctx = useTripCtx();
   const trip = ctx.trip;
   const [leaving, setLeaving] = useState<Member | null>(null);
   const [adding, setAdding] = useState(false);
   const now = useNow();
-
-  const run = async (p: Promise<unknown>, ok: string) => {
-    try {
-      await p;
-      toast.success(ok);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-  };
 
   return (
     <div className="grid grid-cols-1 *:min-w-0 gap-5 lg:grid-cols-2">
@@ -63,62 +217,7 @@ export function PeopleTab() {
       </div>
 
       <div className="space-y-4">
-        {ctx.isAdmin && (
-          <Card className="gap-2">
-            <div className="flex items-center justify-between px-(--card-spacing)">
-              <h2 className="font-heading text-base font-bold">Join requests</h2>
-              {ctx.joinRequests.length > 0 && (
-                <Badge variant="accent">{ctx.joinRequests.length} pending</Badge>
-              )}
-            </div>
-            {ctx.joinRequests.length === 0 ? (
-              <p className="px-(--card-spacing) text-xs text-muted-foreground">
-                {trip.joinPolicy === "approval"
-                  ? "No one is waiting. New requests show up here live."
-                  : "Turn on “Require approval” to review each person before they join."}
-              </p>
-            ) : (
-              <ul className="divide-y px-(--card-spacing)">
-                {ctx.joinRequests.map((r) => (
-                  <li key={r.id} className="flex items-center gap-3 py-2">
-                    <Avatar name={r.name} color="var(--cat-other)" size={34} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{r.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Asked {timeAgo(r.at)} via link
-                      </p>
-                    </div>
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        run(
-                          approveJoin(trip, ctx.actor, r, ctx.members.length),
-                          `${r.name} joined the trip`,
-                        )
-                      }
-                    >
-                      <Check /> Approve
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => run(rejectJoin(trip, ctx.actor, r), `Declined ${r.name}`)}
-                      aria-label={`Decline ${r.name}`}
-                    >
-                      Deny
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {ctx.joinRequests.length > 0 && (
-              <p className="px-(--card-spacing) text-xs text-muted-foreground">
-                Their join time is recorded when you approve, so they aren’t charged for earlier
-                expenses.
-              </p>
-            )}
-          </Card>
-        )}
+        {ctx.isAdmin && <JoinRequestsCard />}
 
         <Card className="gap-2">
           <div className="flex items-center justify-between px-(--card-spacing)">
@@ -135,87 +234,9 @@ export function PeopleTab() {
             )}
           </div>
           <ul className="divide-y px-(--card-spacing)">
-            {ctx.members.map((m) => {
-              const active = isActiveAt(m, now);
-              const last = m.periods[m.periods.length - 1];
-              if (!last) return null;
-              const bal = ctx.balances.get(m.id);
-              return (
-                <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <Avatar name={m.name} color={m.color} size={36} />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-                      {m.name}
-                      {m.id === ctx.me?.id && (
-                        <span className="text-xs font-normal text-muted-foreground">(you)</span>
-                      )}
-                      {m.role === "admin" && (
-                        <Badge variant="secondary" className="h-5 text-[10px]">
-                          <Crown /> Admin
-                        </Badge>
-                      )}
-                      {!active && (
-                        <Badge variant="warning" className="h-5 text-[10px]">
-                          {last.leftAt && last.leftAt <= now ? "left" : "not joined yet"}
-                        </Badge>
-                      )}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {m.periods.map((p, i) => (
-                        <span key={i}>
-                          {i > 0 && " · "}Joined Day{" "}
-                          {Math.max(1, tripDayNumber(p.joinedAt, trip.startDate, trip.timeZone))} ·{" "}
-                          {formatDateTime(p.joinedAt, trip.timeZone)}
-                          {p.leftAt && ` → left ${formatDateTime(p.leftAt, trip.timeZone)}`}
-                        </span>
-                      ))}
-                    </p>
-                  </div>
-                  {bal && <BalanceChip minor={bal.net} currency={ctx.currency} />}
-                  {ctx.isAdmin && !ctx.closed && (
-                    <div className="flex w-full flex-wrap gap-1 pl-12">
-                      {m.uid && m.role === "member" && (
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          onClick={() =>
-                            run(setRole(trip, ctx.actor, m, "admin"), `${m.name} is now an admin`)
-                          }
-                        >
-                          <Crown /> Make admin
-                        </Button>
-                      )}
-                      {m.role === "admin" && trip.adminUids.length > 1 && (
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          onClick={() =>
-                            run(setRole(trip, ctx.actor, m, "member"), `${m.name} is now a member`)
-                          }
-                        >
-                          Remove admin
-                        </Button>
-                      )}
-                      {last.leftAt === null ? (
-                        <Button size="xs" variant="ghost" onClick={() => setLeaving(m)}>
-                          <LogOut /> Mark as left
-                        </Button>
-                      ) : (
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          onClick={() =>
-                            run(rejoin(trip.id, ctx.actor, m), `${m.name} is back on the trip`)
-                          }
-                        >
-                          <LogIn /> Re-join
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+            {ctx.members.map((member) => (
+              <MemberRow key={member.id} member={member} now={now} onLeave={setLeaving} />
+            ))}
           </ul>
           <p className="px-(--card-spacing) text-xs text-muted-foreground">
             People who leave aren’t charged for expenses after they leave. Their earlier share
@@ -229,15 +250,21 @@ export function PeopleTab() {
               <RotateCcw className="size-4" /> Deleted expenses
             </h2>
             <ul className="divide-y px-(--card-spacing)">
-              {ctx.deletedExpenses.map((e) => (
-                <li key={e.id} className="flex items-center gap-2 py-2 text-sm">
-                  <span className="flex-1 truncate">{e.title}</span>
-                  <Money minor={e.amount} currency={e.currency} className="text-muted-foreground" />
+              {ctx.deletedExpenses.map((expense) => (
+                <li key={expense.id} className="flex items-center gap-2 py-2 text-sm">
+                  <span className="flex-1 truncate">{expense.title}</span>
+                  <Money
+                    minor={expense.amount}
+                    currency={expense.currency}
+                    className="text-muted-foreground"
+                  />
                   {!ctx.closed && (
                     <Button
                       size="xs"
                       variant="outline"
-                      onClick={() => run(restoreExpense(trip.id, ctx.actor, e), "Expense restored")}
+                      onClick={() =>
+                        run(restoreExpense(trip.id, ctx.actor, expense), "Expense restored")
+                      }
                     >
                       <Undo2 /> Restore
                     </Button>
@@ -260,7 +287,7 @@ function LeaveDialog({ member, onClose }: { member: Member | null; onClose: () =
   const tz = ctx.trip.timeZone;
   const [when, setWhen] = useState(() => toLocalInput(Date.now(), tz));
   return (
-    <Dialog open={!!member} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!member} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Mark {member?.name} as left</DialogTitle>
@@ -274,7 +301,7 @@ function LeaveDialog({ member, onClose }: { member: Member | null; onClose: () =
             id="leftat"
             type="datetime-local"
             value={when}
-            onChange={(e) => setWhen(e.target.value)}
+            onChange={(event) => setWhen(event.target.value)}
           />
         </Field>
         <DialogFooter>
@@ -285,8 +312,8 @@ function LeaveDialog({ member, onClose }: { member: Member | null; onClose: () =
                 await markLeft(ctx.trip.id, ctx.actor, member, fromLocalInput(when, tz));
                 toast.success(`${member.name} marked as left`);
                 onClose();
-              } catch (e) {
-                toast.error(e instanceof Error ? e.message : String(e));
+              } catch (failure) {
+                toast.error(failure instanceof Error ? failure.message : String(failure));
               }
             }}
           >
@@ -304,7 +331,7 @@ function AddMemberDialog({ open, onClose }: { open: boolean; onClose: () => void
   const [name, setName] = useState("");
   const [when, setWhen] = useState(() => toLocalInput(Date.now(), tz));
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add someone who isn’t using the app</DialogTitle>
@@ -317,7 +344,7 @@ function AddMemberDialog({ open, onClose }: { open: boolean; onClose: () => void
           <Input
             id="mname"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(event) => setName(event.target.value)}
             maxLength={40}
             autoFocus
           />
@@ -331,7 +358,7 @@ function AddMemberDialog({ open, onClose }: { open: boolean; onClose: () => void
             id="mjoin"
             type="datetime-local"
             value={when}
-            onChange={(e) => setWhen(e.target.value)}
+            onChange={(event) => setWhen(event.target.value)}
           />
         </Field>
         <DialogFooter>
@@ -349,8 +376,8 @@ function AddMemberDialog({ open, onClose }: { open: boolean; onClose: () => void
                 toast.success(`${name.trim()} added`);
                 setName("");
                 onClose();
-              } catch (e) {
-                toast.error(e instanceof Error ? e.message : String(e));
+              } catch (failure) {
+                toast.error(failure instanceof Error ? failure.message : String(failure));
               }
             }}
           >

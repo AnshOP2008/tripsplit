@@ -34,7 +34,7 @@ export default function TripClient() {
       rememberTrip({
         id: data.trip.id,
         name: data.trip.name + (data.trip.isDemo ? " (demo)" : ""),
-        emoji: data.trip.coverEmoji,
+        ...(data.trip.coverEmoji !== undefined && { emoji: data.trip.coverEmoji }),
         at: Date.now(),
       });
     }
@@ -81,6 +81,8 @@ export default function TripClient() {
     );
   }
 
+  const queryParam = search.get("q");
+  const askParam = search.get("ask");
   const requested = search.get("tab");
   const tab: TabKey = isTabKey(requested) ? requested : "overview";
   return (
@@ -89,8 +91,8 @@ export default function TripClient() {
         tab={tab}
         online={online}
         justCreated={search.get("created") === "1"}
-        query={search.get("q") ?? undefined}
-        ask={search.get("ask") ?? undefined}
+        {...(queryParam !== null && { query: queryParam })}
+        {...(askParam !== null && { ask: askParam })}
         run={search.get("run") === "1"}
       />
     </TripProvider>

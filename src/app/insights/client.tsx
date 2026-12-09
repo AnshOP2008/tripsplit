@@ -39,11 +39,10 @@ export default function InsightsClient() {
       </div>
       <TravelInsights
         uid={user?.uid}
-        onAsk={
-          lastTrip
-            ? (p) => router.push(`/trip/${lastTrip}?tab=ai&ask=${encodeURIComponent(p)}`)
-            : undefined
-        }
+        {...(lastTrip && {
+          onAsk: (prompt: string) =>
+            router.push(`/trip/${lastTrip}?tab=ai&ask=${encodeURIComponent(prompt)}`),
+        })}
       />
     </div>
   );

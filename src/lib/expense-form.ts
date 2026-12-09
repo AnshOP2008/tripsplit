@@ -53,6 +53,12 @@ export function defaultSelection(
   return next;
 }
 
+function splitValue(splitType: SplitType, typed: string, currency: string): number | undefined {
+  if (splitType === "exact") return toMinor(typed || "0", currency);
+  if (splitType === "shares") return Number(typed || "1");
+  return splitType === "percent" ? Number(typed || "0") : undefined;
+}
+
 /** Participants as saved, from the ticked rows and their typed values. */
 export function buildParticipants(
   members: Member[],
@@ -65,14 +71,7 @@ export function buildParticipants(
     .filter((m) => rows[m.id]?.on)
     .map((m) => {
       const r = rows[m.id] ?? { value: "", on: true, explicit: false };
-      const value =
-        splitType === "exact"
-          ? toMinor(r.value || "0", currency)
-          : splitType === "shares"
-            ? Number(r.value || "1")
-            : splitType === "percent"
-              ? Number(r.value || "0")
-              : undefined;
+      const value = splitValue(splitType, r.value, currency);
       const explicit = !isActiveAt(m, spentAt) || r.explicit ? true : undefined;
       return {
         memberId: m.id,

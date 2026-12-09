@@ -31,15 +31,13 @@ export function suggestMode(
       bestS = s;
     }
   }
-  const reason =
-    best === "flight"
-      ? "Fastest for this distance, even with airport time"
-      : best === "train"
-        ? "Faster than the road for a long leg, and the group can rest"
-        : km < 25
-          ? "Short hop: a cab or auto is quickest"
-          : "Quickest door to door";
-  return { mode: best, durationS: bestS, reason };
+  return { mode: best, durationS: bestS, reason: bestReason(best, km) };
+}
+
+function bestReason(best: TravelMode, km: number): string {
+  if (best === "flight") return "Fastest for this distance, even with airport time";
+  if (best === "train") return "Faster than the road for a long leg, and the group can rest";
+  return km < 25 ? "Short hop: a cab or auto is quickest" : "Quickest door to door";
 }
 
 const QUARTER = 15 * 60_000;
@@ -84,12 +82,11 @@ export function suggestTimes(
   return out;
 }
 
-const gmMode = (m: TravelMode) =>
-  m === "walk"
-    ? "walking"
-    : m === "bus" || m === "train" || m === "metro" || m === "ferry"
-      ? "transit"
-      : "driving";
+const TRANSIT_MODES: TravelMode[] = ["bus", "train", "metro", "ferry"];
+const gmMode = (m: TravelMode) => {
+  if (m === "walk") return "walking";
+  return TRANSIT_MODES.includes(m) ? "transit" : "driving";
+};
 
 /** Free Google Maps directions link (no API key): opens the Maps app on phones. */
 export function googleMapsDirections(points: LatLng[], mode: TravelMode = "car"): string {

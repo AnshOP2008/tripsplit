@@ -1,4 +1,10 @@
-import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
+import {
+  getApp,
+  type FirebaseOptions,
+  getApps,
+  initializeApp,
+  type FirebaseApp,
+} from "firebase/app";
 import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
 import {
   connectFirestoreEmulator,
@@ -26,6 +32,20 @@ const config = {
 /** Local testing against the Firebase emulators (`npm run dev:emu`): nothing touches the live project. */
 const useEmulators = process.env.NEXT_PUBLIC_USE_EMULATORS === "1";
 
+/** Only the values that are set: FirebaseOptions does not accept explicit undefined. */
+function firebaseOptions(): FirebaseOptions {
+  return {
+    ...(config.apiKey !== undefined && { apiKey: config.apiKey }),
+    ...(config.authDomain !== undefined && { authDomain: config.authDomain }),
+    ...(config.projectId !== undefined && { projectId: config.projectId }),
+    ...(config.storageBucket !== undefined && { storageBucket: config.storageBucket }),
+    ...(config.messagingSenderId !== undefined && {
+      messagingSenderId: config.messagingSenderId,
+    }),
+    ...(config.appId !== undefined && { appId: config.appId }),
+  };
+}
+
 export const firebaseConfigured = Boolean(config.apiKey && config.projectId);
 
 let app: FirebaseApp | undefined;
@@ -35,7 +55,7 @@ export function firebaseApp(): FirebaseApp {
   if (!firebaseConfigured) {
     throw new Error("Firebase is not configured. Copy .env.example to .env.local and fill it in.");
   }
-  if (!app) app = getApps().length ? getApp() : initializeApp(config);
+  if (!app) app = getApps().length ? getApp() : initializeApp(firebaseOptions());
   return app;
 }
 

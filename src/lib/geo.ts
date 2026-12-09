@@ -227,11 +227,9 @@ function thin(path: [number, number][], max = 150): [number, number][] {
 const round5 = (x: number) => Math.round(x * 1e5) / 1e5;
 
 export function formatDistance(m: number) {
-  return m >= 10_000
-    ? `${Math.round(m / 1000)} km`
-    : m >= 1000
-      ? `${(m / 1000).toFixed(1)} km`
-      : `${Math.round(m)} m`;
+  if (m >= 10_000) return `${Math.round(m / 1000)} km`;
+  if (m >= 1000) return `${(m / 1000).toFixed(1)} km`;
+  return `${Math.round(m)} m`;
 }
 export function formatDuration(seconds: number) {
   const totalMinutes = Math.round(seconds / 60);

@@ -80,6 +80,118 @@ function cardPosition(box: Box | null, vw: number, vh: number, cardW: number): R
   return { left: centredLeft, bottom: EDGE };
 }
 
+function TourHeader({
+  section,
+  sectionIdx,
+  sectionSteps,
+  posInSection,
+  onJump,
+  onEnd,
+}: {
+  section: string;
+  sectionIdx: number;
+  sectionSteps: number;
+  posInSection: number;
+  onJump: (section: string) => void;
+  onEnd: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <label className="sr-only" htmlFor="tour-section">
+        Jump to section
+      </label>
+      <select
+        id="tour-section"
+        value={section}
+        onChange={(event) => onJump(event.target.value)}
+        className="h-7 min-w-0 rounded-[6px] border-2 border-ink bg-background px-1.5 text-xs font-semibold"
+      >
+        {SECTIONS.map((name, index) => (
+          <option key={name} value={name}>
+            {index + 1}. {name}
+          </option>
+        ))}
+      </select>
+      <span className="text-[11px] text-muted-foreground">
+        Section {sectionIdx + 1}/{SECTIONS.length}
+        {sectionSteps > 1 && ` · ${posInSection + 1}/${sectionSteps}`}
+      </span>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="ml-auto"
+        onClick={onEnd}
+        aria-label="End tour"
+      >
+        <X />
+      </Button>
+    </div>
+  );
+}
+
+function progressColor(index: number, current: number): string {
+  if (index < current) return "bg-primary";
+  return index === current ? "bg-ink" : "bg-muted";
+}
+
+function SectionProgress({ sectionIdx }: { sectionIdx: number }) {
+  return (
+    <div className="mt-3 flex gap-1" aria-hidden>
+      {SECTIONS.map((name, index) => (
+        <span
+          key={name}
+          className={cn("h-1.5 flex-1 rounded-full", progressColor(index, sectionIdx))}
+        />
+      ))}
+    </div>
+  );
+}
+
+function nextLabel(index: number): string {
+  if (index === STEPS.length - 1) return "Finish";
+  return index === 0 ? "Start the tour" : "Next";
+}
+
+function TourFooter({
+  section,
+  index,
+  onSkipSection,
+  onEnd,
+  onBack,
+  onNext,
+}: {
+  section: string;
+  index: number;
+  onSkipSection: () => void;
+  onEnd: () => void;
+  onBack: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      {section !== "Done" && section !== "Welcome" && (
+        <Button variant="ghost" size="sm" onClick={onSkipSection}>
+          <SkipForward /> Skip section
+        </Button>
+      )}
+      {section === "Welcome" && (
+        <Button variant="ghost" size="sm" onClick={onEnd}>
+          Skip the tour
+        </Button>
+      )}
+      <span className="flex-1" />
+      {index > 0 && (
+        <Button variant="outline" size="sm" onClick={onBack}>
+          <ChevronLeft /> Back
+        </Button>
+      )}
+      <Button size="sm" onClick={onNext}>
+        {nextLabel(index)} {index < STEPS.length - 1 && <ChevronRight />}
+      </Button>
+    </div>
+  );
+}
+
 /**
  * Guided tour: a highlight box over the real UI plus a card that explains it.
  * Steps are grouped in sections; you can go back, skip a section, jump to any section or end it.
@@ -94,7 +206,7 @@ export function Tour({
 }: {
   tripId: string;
   tab: TabKey;
-  go: (k: TabKey) => void;
+  go: (tabKey: TabKey) => void;
   onClose: () => void;
 }) {
   const [i, setI] = useState(0);
@@ -102,7 +214,7 @@ export function Tour({
   const cardRef = useRef<HTMLDivElement>(null);
   const step = STEPS[i] ?? FIRST_STEP;
   const sectionIdx = SECTIONS.indexOf(step.section);
-  const inSection = STEPS.filter((s) => s.section === step.section);
+  const inSection = STEPS.filter((candidate) => candidate.section === step.section);
   const posInSection = inSection.indexOf(step);
 
   const end = useCallback(() => {
@@ -131,37 +243,43 @@ export function Tour({
       if (!el) return setBox(null);
       if (!scrolled) {
         scrolled = true;
-        const r0 = el.getBoundingClientRect();
-        if (r0.top < SCROLL_IF_ABOVE_PX || r0.top > window.innerHeight * SCROLL_IF_BELOW_FRACTION) {
+        const rect = el.getBoundingClientRect();
+        if (
+          rect.top < SCROLL_IF_ABOVE_PX ||
+          rect.top > window.innerHeight * SCROLL_IF_BELOW_FRACTION
+        ) {
           el.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
         }
       }
       setBox(highlightBox(el.getBoundingClientRect()));
     };
     measure();
-    const t = setInterval(measure, REMEASURE_MS);
+    const timer = setInterval(measure, REMEASURE_MS);
     window.addEventListener("resize", measure);
     return () => {
-      clearInterval(t);
+      clearInterval(timer);
       window.removeEventListener("resize", measure);
     };
   }, [step]);
 
   const next = useCallback(() => (i < STEPS.length - 1 ? setI(i + 1) : end()), [i, end]);
-  const back = useCallback(() => setI((v) => Math.max(0, v - 1)), []);
-  const jump = (section: string) => setI(STEPS.findIndex((s) => s.section === section));
+  const back = useCallback(() => setI((value) => Math.max(0, value - 1)), []);
+  const jump = (section: string) =>
+    setI(STEPS.findIndex((candidate) => candidate.section === section));
   const skipSection = () => {
-    const nextIdx = STEPS.findIndex((s, k) => k > i && s.section !== step.section);
+    const nextIdx = STEPS.findIndex(
+      (candidate, index) => index > i && candidate.section !== step.section,
+    );
     if (nextIdx < 0) end();
     else setI(nextIdx);
   };
 
   // Keys only steer the tour while the card has focus, so typing or using the page is never hijacked.
-  const onCardKey = (e: React.KeyboardEvent) => {
-    if ((e.target as HTMLElement).tagName === "SELECT") return;
-    if (e.key === "Escape") end();
-    else if (e.key === "ArrowRight") next();
-    else if (e.key === "ArrowLeft") back();
+  const onCardKey = (event: React.KeyboardEvent) => {
+    if (event.target instanceof HTMLSelectElement) return;
+    if (event.key === "Escape") end();
+    else if (event.key === "ArrowRight") next();
+    else if (event.key === "ArrowLeft") back();
   };
 
   useEffect(() => {
@@ -220,71 +338,25 @@ export function Tour({
         >
           <GripHorizontal className="size-5" />
         </div>
-        <div className="flex items-center gap-2">
-          <label className="sr-only" htmlFor="tour-section">
-            Jump to section
-          </label>
-          <select
-            id="tour-section"
-            value={step.section}
-            onChange={(e) => jump(e.target.value)}
-            className="h-7 min-w-0 rounded-[6px] border-2 border-ink bg-background px-1.5 text-xs font-semibold"
-          >
-            {SECTIONS.map((s, k) => (
-              <option key={s} value={s}>
-                {k + 1}. {s}
-              </option>
-            ))}
-          </select>
-          <span className="text-[11px] text-muted-foreground">
-            Section {sectionIdx + 1}/{SECTIONS.length}
-            {inSection.length > 1 && ` · ${posInSection + 1}/${inSection.length}`}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="ml-auto"
-            onClick={end}
-            aria-label="End tour"
-          >
-            <X />
-          </Button>
-        </div>
+        <TourHeader
+          section={step.section}
+          sectionIdx={sectionIdx}
+          sectionSteps={inSection.length}
+          posInSection={posInSection}
+          onJump={jump}
+          onEnd={end}
+        />
         <h2 className="mt-2 text-lg font-bold">{step.title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
-        <div className="mt-3 flex gap-1" aria-hidden>
-          {SECTIONS.map((s, k) => (
-            <span
-              key={s}
-              className={cn(
-                "h-1.5 flex-1 rounded-full",
-                k < sectionIdx ? "bg-primary" : k === sectionIdx ? "bg-ink" : "bg-muted",
-              )}
-            />
-          ))}
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {step.section !== "Done" && step.section !== "Welcome" && (
-            <Button variant="ghost" size="sm" onClick={skipSection}>
-              <SkipForward /> Skip section
-            </Button>
-          )}
-          {step.section === "Welcome" && (
-            <Button variant="ghost" size="sm" onClick={end}>
-              Skip the tour
-            </Button>
-          )}
-          <span className="flex-1" />
-          {i > 0 && (
-            <Button variant="outline" size="sm" onClick={back}>
-              <ChevronLeft /> Back
-            </Button>
-          )}
-          <Button size="sm" onClick={next}>
-            {i === STEPS.length - 1 ? "Finish" : i === 0 ? "Start the tour" : "Next"}{" "}
-            {i < STEPS.length - 1 && <ChevronRight />}
-          </Button>
-        </div>
+        <SectionProgress sectionIdx={sectionIdx} />
+        <TourFooter
+          section={step.section}
+          index={i}
+          onSkipSection={skipSection}
+          onEnd={end}
+          onBack={back}
+          onNext={next}
+        />
       </div>
     </>
   );

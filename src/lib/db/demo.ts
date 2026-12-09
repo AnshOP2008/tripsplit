@@ -1,6 +1,6 @@
 "use client";
 
-import { doc, writeBatch } from "firebase/firestore";
+import { doc, writeBatch, type DocumentReference, type WriteBatch } from "firebase/firestore";
 import { generateKeyBetween } from "fractional-indexing";
 import { nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
@@ -15,6 +15,15 @@ import {
 } from "@/lib/domain";
 import { DEMO_LEG_MODES, demoChecklist, demoPeople, demoStops } from "./demo-data";
 import { createTrip, startOfDay, type Actor } from "./ops";
+
+/** What every demo-seeding step needs: the open batch, doc refs, the day-offset clock and the actor. */
+interface DemoWriter {
+  actor: Actor;
+  batch: WriteBatch;
+  now: number;
+  ref: (collectionName: string, id: string) => DocumentReference;
+  at: (day: number, hour: number, min?: number) => number;
+}
 
 /**
  * One-click demo = the exact sample scenario from the problem statement (PDF §9).
@@ -54,10 +63,35 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
   );
 
   const db = firestore();
-  const batch = writeBatch(db);
-  const now = Date.now();
-  const ref = (c: string, id: string) => doc(db, "trips", tripId, c, id);
+  const writer: DemoWriter = {
+    actor,
+    batch: writeBatch(db),
+    now: Date.now(),
+    ref: (collectionName, id) => doc(db, "trips", tripId, collectionName, id),
+    at,
+  };
+  addMembers(writer);
+  addRoute(writer);
+  addExpenses(writer);
+  addChat(writer);
+  addPendingPayment(writer);
+  addChecklist(writer);
 
+  writer.batch.update(doc(db, "trips", tripId), { status: "active" });
+  writer.batch.set(doc(db, "trips", tripId, "activity", nanoid(12)), {
+    actorUid: actor.uid,
+    actorName: "TripSplit",
+    type: "demo",
+    summary:
+      "set up this demo from the sample scenario: Delhi → Jaipur → Ajmer → Pushkar → Udaipur, Neha joins on Day 4",
+    at: writer.now + 10,
+  });
+  await writer.batch.commit();
+  return tripId;
+}
+
+/** Members who are not using the app in the demo (they could claim their spot via the invite link). */
+function addMembers({ batch, now, ref, at }: DemoWriter): void {
   // Members who are not using the app in the demo (they could claim their spot via the invite link).
   const people = demoPeople(at);
   for (const p of people) {
@@ -71,7 +105,10 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
     };
     batch.set(ref("members", p.id), m);
   }
+}
 
+/** The default 2-stop route is replaced with the five-stop one. */
+function addRoute({ actor, batch, now, ref, at }: DemoWriter): void {
   // Replace the default 2-stop route with Delhi → Jaipur → Ajmer → Pushkar → Udaipur.
   // (Ajmer was "added on Day 3 between Jaipur and Pushkar".)
   const stops = demoStops(at);
@@ -108,7 +145,10 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
     };
     batch.set(ref("legs", `${from.id}__${to.id}`), l);
   }
+}
 
+/** The three expenses of the sample scenario. */
+function addExpenses({ actor, batch, now, ref, at }: DemoWriter): void {
   const exp = (
     id: string,
     e: Partial<Expense> &
@@ -164,7 +204,10 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
     }),
   ];
   for (const [id, e] of expenses) batch.set(ref("expenses", id), e);
-  // ---- Chat, polls, a bill post, a pending payment and a checklist, so every feature has something to show.
+}
+
+/** Posts one demo chat message under a running id. */
+function demoMessenger({ actor, batch, ref }: DemoWriter) {
   const me = actor.uid;
   const who: Record<string, string> = {
     [me]: "Aman",
@@ -190,6 +233,14 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
     batch.set(ref("messages", id), data);
     return id;
   };
+  return { me, msg };
+}
+
+/** Chat, polls and a bill post, so every feature has something to show. */
+function addChat(writer: DemoWriter): void {
+  const { at } = writer;
+  const messenger = demoMessenger(writer);
+  const { me, msg } = messenger;
   const welcome = msg("m_riya", at(1, 6, 5), "general", {
     text: "Welcome to the Rajasthan trip! 🐪 Post bills here, and tap “I had this” on a bill to claim your part.",
     pinned: true,
@@ -236,6 +287,12 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
   msg("m_neha", at(5, 9), "payments", {
     text: "Sent ₹300 for the scooter on UPI. Aman, please confirm when you see it 🙏",
   });
+
+  addEverydayChat(writer, messenger);
+}
+
+/** More everyday chat, so the group chat looks lived-in. */
+function addEverydayChat({ at }: DemoWriter, { me, msg }: ReturnType<typeof demoMessenger>): void {
   // More everyday chat, so the group chat looks lived-in.
   msg("m_karan", at(1, 6, 20), "general", { text: "On the Shatabdi! Window seats 🚆" });
   msg("m_riya", at(1, 10, 45), "travel", {
@@ -281,7 +338,11 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
   msg("m_riya", at(5, 16), "general", { text: "Udaipur! Lake Pichola boat ride at 5 🚤" });
   msg("m_karan", at(2, 21, 30), "exp:e_dinner", { text: "Was the tip included in this?" });
   msg("m_riya", at(2, 21, 40), "exp:e_dinner", { text: "Yes, 10% tip is in the ₹2,400." });
+}
 
+/** Neha says she paid her ₹300: it waits for Aman (you) to confirm, and does not count until then. */
+function addPendingPayment({ actor, batch, ref, at }: DemoWriter): void {
+  const me = actor.uid;
   // Neha says she paid her ₹300: it waits for Aman (you) to confirm, and doesn't count until then.
   const pay: Omit<Settlement, "id"> = {
     from: "m_neha",
@@ -297,7 +358,11 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
     createdBy: me,
   };
   batch.set(ref("settlements", "p_neha"), pay);
+}
 
+/** The packing and to-do checklist. */
+function addChecklist({ actor, batch, now, ref }: DemoWriter): void {
+  const me = actor.uid;
   const list = demoChecklist(me);
   list.forEach(([text, kind, done, assignee], i) => {
     const c: Omit<ChecklistItem, "id"> = {
@@ -311,16 +376,4 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
     };
     batch.set(ref("checklist", `c_${i}`), c);
   });
-
-  batch.update(doc(db, "trips", tripId), { status: "active" });
-  batch.set(doc(db, "trips", tripId, "activity", nanoid(12)), {
-    actorUid: actor.uid,
-    actorName: "TripSplit",
-    type: "demo",
-    summary:
-      "set up this demo from the sample scenario: Delhi → Jaipur → Ajmer → Pushkar → Udaipur, Neha joins on Day 4",
-    at: now + 10,
-  });
-  await batch.commit();
-  return tripId;
 }

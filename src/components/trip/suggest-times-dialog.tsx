@@ -19,6 +19,13 @@ import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 
 /** Proposes arrive/leave times for every stop from the travel times; nothing changes until you apply. */
+function saveErrorMessage(error: unknown): string {
+  if (error instanceof ConflictError) {
+    return "Someone else just edited a stop. Check the new times and try again.";
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
   const ctx = useTripCtx();
   const trip = ctx.trip;
@@ -67,13 +74,7 @@ export function SuggestTimesDialog({ onClose }: { onClose: () => void }) {
       toast.success(`Updated times for ${changed.length} stop${changed.length === 1 ? "" : "s"}`);
       onClose();
     } catch (e) {
-      toast.error(
-        e instanceof ConflictError
-          ? "Someone else just edited a stop. Check the new times and try again."
-          : e instanceof Error
-            ? e.message
-            : String(e),
-      );
+      toast.error(saveErrorMessage(e));
       setSaving(false);
     }
   }

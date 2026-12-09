@@ -21,8 +21,11 @@ export interface TripInput {
   route: string[];
   me: string; // my member id in this trip
   members: MemberInfo[];
-  expenses: (ExpenseInput & { notes?: string })[];
-  settlements: (SettlementInput & { payerNote?: string | null; receiverNote?: string | null })[];
+  expenses: (ExpenseInput & { notes?: string | undefined })[];
+  settlements: (SettlementInput & {
+    payerNote?: string | null | undefined;
+    receiverNote?: string | null | undefined;
+  })[];
 }
 
 export interface TripStat {

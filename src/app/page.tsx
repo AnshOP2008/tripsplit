@@ -37,10 +37,99 @@ function copyOf(recent: RecentTrip[], key: string) {
 }
 
 /** The landing page: hero, example trips, join by code, this device's trips and the feature list. */
+function Hero({
+  demoLoading,
+  onDemo,
+  onCreate,
+}: {
+  demoLoading: string | false;
+  onDemo: () => void;
+  onCreate: () => void;
+}) {
+  return (
+    <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 md:grid-cols-[1.05fr_1fr] md:py-16">
+      <div className="flex flex-col gap-5">
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-card px-3 py-1 text-xs font-semibold">
+          <Sparkles className="size-3.5 text-primary-text" /> Group trips, minus the maths
+        </span>
+        <h1 className="display-title text-[40px] md:text-[62px]">
+          Plan the route.
+          <br />
+          Split the bill.
+          <br />
+          <span className="text-friend">Stay friends.</span>
+        </h1>
+        <p className="max-w-prose text-base text-muted-foreground md:text-lg">
+          Build a multi-stop route together, log costs in a few taps, and settle up with the fewest
+          payments, even when people join late or leave early.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Button size="lg" onClick={onDemo} disabled={!!demoLoading}>
+            {demoLoading === DEMO_KEY ? <Spinner /> : <MapPinned />} Try the demo trip
+          </Button>
+          <Button size="lg" variant="outline" onClick={onCreate}>
+            Create a trip <ArrowRight />
+          </Button>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex -space-x-2">
+            {HERO_FRIENDS.map(([friend, color]) => (
+              <Avatar key={friend} name={friend} color={color} size={30} ring />
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            No sign-up · join with a link or code. The demo is your own copy of the sample Rajasthan
+            trip.
+          </p>
+        </div>
+      </div>
+
+      <HeroArt />
+    </section>
+  );
+}
+
+function JoinCodeCard() {
+  const router = useRouter();
+  const [code, setCode] = useState("");
+  function join(event: React.FormEvent) {
+    event.preventDefault();
+    const cleaned = code
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+    if (cleaned.length !== JOIN_CODE_LENGTH) {
+      toast.error("Join codes are 6 characters, like K7MQ2X");
+      return;
+    }
+    router.push(`/join/${cleaned}`);
+  }
+
+  return (
+    <Card className="gap-3">
+      <div className="flex items-center gap-2 px-(--card-spacing) font-heading font-bold">
+        <UserPlus className="size-4 text-primary-text" /> Got an invite code?
+      </div>
+      <form onSubmit={join} className="flex gap-2 px-(--card-spacing)">
+        <Input
+          value={code}
+          onChange={(event) => setCode(event.target.value.toUpperCase())}
+          placeholder="e.g. K7MQ2X"
+          maxLength={8}
+          aria-label="Join code"
+          className="font-mono tracking-widest uppercase"
+        />
+        <Button type="submit" className="h-[42px]">
+          Join
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
 export default function Home() {
   const router = useRouter();
   const { name, setName, ensureSignedIn } = useSession();
-  const [code, setCode] = useState("");
   const recent = useRecentTrips();
   const [demoLoading, setDemoLoading] = useState<string | false>(false);
   const [askName, setAskName] = useState<null | "new">(null);
@@ -48,8 +137,8 @@ export default function Home() {
 
   // Opens your copy of an example trip, making one the first time (or when you ask to start over).
   async function startDemo(key = DEMO_KEY, fresh = false) {
-    const ex = SHOWCASE.find((x) => x.key === key);
-    if (!ex) return;
+    const example = SHOWCASE.find((candidate) => candidate.key === key);
+    if (!example) return;
     const mine = !fresh && copyOf(recent, key);
     if (mine) {
       router.push(`/trip/${mine.id}`);
@@ -67,32 +156,19 @@ export default function Home() {
       );
       rememberTrip({
         id,
-        name: `${ex.name} (demo)`,
-        emoji: ex.emoji,
+        name: `${example.name} (demo)`,
+        emoji: example.emoji,
         at: Date.now(),
         example: key,
       });
       if (!name) setName(VISITOR_NAME);
       router.push(`/trip/${id}`);
-    } catch (e) {
+    } catch (failure) {
       toast.error("Couldn't create the example trip", {
-        description: e instanceof Error ? e.message : String(e),
+        description: failure instanceof Error ? failure.message : String(failure),
       });
       setDemoLoading(false);
     }
-  }
-
-  function join(e: React.FormEvent) {
-    e.preventDefault();
-    const c = code
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, "");
-    if (c.length !== JOIN_CODE_LENGTH) {
-      toast.error("Join codes are 6 characters, like K7MQ2X");
-      return;
-    }
-    router.push(`/join/${c}`);
   }
 
   const create = () => (name ? router.push("/new") : setAskName("new"));
@@ -112,45 +188,7 @@ export default function Home() {
       </header>
 
       <main id="main" tabIndex={-1} className="flex-1">
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 md:grid-cols-[1.05fr_1fr] md:py-16">
-          <div className="flex flex-col gap-5">
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-card px-3 py-1 text-xs font-semibold">
-              <Sparkles className="size-3.5 text-primary-text" /> Group trips, minus the maths
-            </span>
-            <h1 className="display-title text-[40px] md:text-[62px]">
-              Plan the route.
-              <br />
-              Split the bill.
-              <br />
-              <span className="text-friend">Stay friends.</span>
-            </h1>
-            <p className="max-w-prose text-base text-muted-foreground md:text-lg">
-              Build a multi-stop route together, log costs in a few taps, and settle up with the
-              fewest payments, even when people join late or leave early.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Button size="lg" onClick={() => startDemo()} disabled={!!demoLoading}>
-                {demoLoading === DEMO_KEY ? <Spinner /> : <MapPinned />} Try the demo trip
-              </Button>
-              <Button size="lg" variant="outline" onClick={create}>
-                Create a trip <ArrowRight />
-              </Button>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex -space-x-2">
-                {HERO_FRIENDS.map(([n, c]) => (
-                  <Avatar key={n} name={n} color={c} size={30} ring />
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                No sign-up · join with a link or code. The demo is your own copy of the sample
-                Rajasthan trip.
-              </p>
-            </div>
-          </div>
-
-          <HeroArt />
-        </section>
+        <Hero demoLoading={demoLoading} onDemo={() => startDemo()} onCreate={create} />
 
         <section className="mx-auto max-w-6xl px-4 pb-10" aria-labelledby="examples-h">
           <h2 id="examples-h" className="page-title mb-1 text-2xl">
@@ -161,14 +199,14 @@ export default function Home() {
             waiting for you. Change anything; nobody else sees it.
           </p>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {SHOWCASE.map((x) => (
+            {SHOWCASE.map((example) => (
               <ExampleCard
-                key={x.key}
-                x={x}
-                hasCopy={!!copyOf(recent, x.key)}
-                loading={demoLoading === x.key}
+                key={example.key}
+                x={example}
+                hasCopy={!!copyOf(recent, example.key)}
+                loading={demoLoading === example.key}
                 busy={!!demoLoading}
-                onStart={(fresh) => startDemo(x.key, fresh)}
+                onStart={(fresh) => startDemo(example.key, fresh)}
               />
             ))}
           </ul>
@@ -178,24 +216,7 @@ export default function Home() {
           id="open"
           className="mx-auto grid max-w-6xl scroll-mt-20 gap-4 px-4 pb-10 md:grid-cols-2"
         >
-          <Card className="gap-3">
-            <div className="flex items-center gap-2 px-(--card-spacing) font-heading font-bold">
-              <UserPlus className="size-4 text-primary-text" /> Got an invite code?
-            </div>
-            <form onSubmit={join} className="flex gap-2 px-(--card-spacing)">
-              <Input
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="e.g. K7MQ2X"
-                maxLength={8}
-                aria-label="Join code"
-                className="font-mono tracking-widest uppercase"
-              />
-              <Button type="submit" className="h-[42px]">
-                Join
-              </Button>
-            </form>
-          </Card>
+          <JoinCodeCard />
           <RecentTripsCard recent={recent} />
         </section>
 
@@ -239,16 +260,16 @@ function RecentTripsCard({ recent }: { recent: RecentTrip[] }) {
         <ul className="divide-y px-(--card-spacing)">
           {distinctTrips(recent)
             .slice(0, RECENT_TRIPS_SHOWN)
-            .map((t) => (
-              <li key={t.id}>
+            .map((trip) => (
+              <li key={trip.id}>
                 <Link
-                  href={`/trip/${t.id}`}
+                  href={`/trip/${trip.id}`}
                   className="flex min-h-11 items-center gap-3 rounded-[8px] px-1 py-2 hover:bg-muted"
                 >
                   <span className="text-xl" aria-hidden>
-                    {t.emoji ?? "🧳"}
+                    {trip.emoji ?? "🧳"}
                   </span>
-                  <span className="flex-1 truncate text-sm font-semibold">{t.name}</span>
+                  <span className="flex-1 truncate text-sm font-semibold">{trip.name}</span>
                   <ArrowRight className="size-4 text-muted-foreground" />
                 </Link>
               </li>

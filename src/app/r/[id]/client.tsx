@@ -60,18 +60,23 @@ export default function PublicReportClient() {
     );
   }
 
+  return <ReportView data={data} />;
+}
+
+function formatDay(dayKey: string): string {
+  return new Date(dayKey + "T00:00:00").toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+function personOf(data: PublicReport, memberId: string) {
+  return data.members.find((member) => member.id === memberId);
+}
+
+function ReportView({ data }: { data: PublicReport }) {
   const report = data.report;
   const cur = data.currency;
-  const person = (mid: string) => data.members.find((m) => m.id === mid);
-  const maxCategoryAmount = Math.max(1, ...report.byCategory.map((row) => row.amount));
-  const maxDayAmount = Math.max(1, ...report.byDay.map((day) => day.amount));
-  const maxPaidOrConsumed = Math.max(
-    1,
-    ...report.perPerson.map((entry) => Math.max(entry.paid, entry.consumed)),
-  );
-  const formatDay = (dayKey: string) =>
-    new Date(dayKey + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-
   return (
     <div className="mx-auto max-w-4xl space-y-4 px-4 py-5 md:py-8">
       <header className="flex items-center justify-between gap-2">
@@ -105,110 +110,10 @@ export default function PublicReportClient() {
       </section>
 
       <div className="grid grid-cols-1 gap-4 *:min-w-0 md:grid-cols-2">
-        <Panel title="Who paid vs. what they consumed">
-          <ul className="space-y-3">
-            {report.perPerson.map((p) => {
-              const m = person(p.memberId);
-              return (
-                <li key={p.memberId} className="space-y-1">
-                  <div className="flex items-center gap-2 text-sm">
-                    <Avatar name={m?.name ?? "?"} color={m?.color ?? "#888"} size={24} />
-                    <span className="min-w-0 flex-1 truncate font-semibold">{m?.name}</span>
-                    <Money minor={p.net} currency={cur} sign colored className="font-bold" />
-                  </div>
-                  <Bar
-                    label="Paid"
-                    value={p.paid}
-                    max={maxPaidOrConsumed}
-                    cur={cur}
-                    className="bg-positive"
-                  />
-                  <Bar
-                    label="Consumed"
-                    value={p.consumed}
-                    max={maxPaidOrConsumed}
-                    cur={cur}
-                    className="bg-negative"
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        </Panel>
-
-        <Panel title="Settle up (fewest payments)">
-          {report.transfers.length === 0 ? (
-            <p className="text-sm font-semibold text-positive">Everyone is settled up.</p>
-          ) : (
-            <ul className="space-y-2">
-              {report.transfers.map((t) => (
-                <li
-                  key={`${t.from}-${t.to}`}
-                  className="flex items-center gap-2 rounded-[8px] border-2 border-ink p-2.5 text-sm"
-                >
-                  <span className="font-semibold">{person(t.from)?.name}</span>
-                  <ArrowRight className="size-4 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate font-semibold">
-                    {person(t.to)?.name}
-                  </span>
-                  <Money minor={t.amount} currency={cur} className="font-bold" />
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-2 text-xs text-muted-foreground">
-            {report.transfers.length} payment{report.transfers.length === 1 ? "" : "s"} instead of{" "}
-            {Math.max(report.unsimplifiedCount, report.transfers.length)}.
-          </p>
-        </Panel>
-
-        <Panel title="By category">
-          <ul className="space-y-2">
-            {report.byCategory.map((c) => {
-              const meta = categoryMeta(c.category);
-              return (
-                <li key={c.category} className="text-sm">
-                  <div className="flex justify-between">
-                    <span>{meta?.label ?? c.category}</span>
-                    <Money minor={c.amount} currency={cur} className="font-semibold" />
-                  </div>
-                  <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${(c.amount / maxCategoryAmount) * 100}%`,
-                        background: meta?.color ?? "#94a3b8",
-                      }}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Panel>
-
-        <Panel title="Day by day">
-          <div className="flex h-40 items-end gap-1.5" role="img" aria-label="Spending per day">
-            {report.byDay.map((d) => (
-              <div key={d.day} className="flex flex-1 flex-col items-center gap-1">
-                <div
-                  className="w-full rounded-t-[4px] border-2 border-b-0 border-ink bg-primary"
-                  style={{ height: `${Math.max(4, (d.amount / maxDayAmount) * 120)}px` }}
-                  title={`${formatDay(d.day)}: ${d.amount}`}
-                />
-                <span className="text-[10px] text-muted-foreground">{formatDay(d.day)}</span>
-              </div>
-            ))}
-          </div>
-          <ul className="mt-2 space-y-0.5 text-xs">
-            {report.byDay.map((d) => (
-              <li key={d.day} className="flex justify-between">
-                <span>{formatDay(d.day)}</span>
-                <Money minor={d.amount} currency={cur} />
-              </li>
-            ))}
-          </ul>
-        </Panel>
+        <PaidPanel data={data} />
+        <SettlePanel data={data} />
+        <CategoryPanel data={data} />
+        <DayPanel data={data} />
       </div>
 
       <p className="text-center text-xs text-muted-foreground">
@@ -219,6 +124,141 @@ export default function PublicReportClient() {
         </Link>
       </p>
     </div>
+  );
+}
+
+function PaidPanel({ data }: { data: PublicReport }) {
+  const report = data.report;
+  const cur = data.currency;
+  const maxPaidOrConsumed = Math.max(
+    1,
+    ...report.perPerson.map((entry) => Math.max(entry.paid, entry.consumed)),
+  );
+  return (
+    <Panel title="Who paid vs. what they consumed">
+      <ul className="space-y-3">
+        {report.perPerson.map((entry) => {
+          const member = personOf(data, entry.memberId);
+          return (
+            <li key={entry.memberId} className="space-y-1">
+              <div className="flex items-center gap-2 text-sm">
+                <Avatar name={member?.name ?? "?"} color={member?.color ?? "#888"} size={24} />
+                <span className="min-w-0 flex-1 truncate font-semibold">{member?.name}</span>
+                <Money minor={entry.net} currency={cur} sign colored className="font-bold" />
+              </div>
+              <Bar
+                label="Paid"
+                value={entry.paid}
+                max={maxPaidOrConsumed}
+                cur={cur}
+                className="bg-positive"
+              />
+              <Bar
+                label="Consumed"
+                value={entry.consumed}
+                max={maxPaidOrConsumed}
+                cur={cur}
+                className="bg-negative"
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
+function SettlePanel({ data }: { data: PublicReport }) {
+  const report = data.report;
+  const cur = data.currency;
+  return (
+    <Panel title="Settle up (fewest payments)">
+      {report.transfers.length === 0 ? (
+        <p className="text-sm font-semibold text-positive">Everyone is settled up.</p>
+      ) : (
+        <ul className="space-y-2">
+          {report.transfers.map((transfer) => (
+            <li
+              key={`${transfer.from}-${transfer.to}`}
+              className="flex items-center gap-2 rounded-[8px] border-2 border-ink p-2.5 text-sm"
+            >
+              <span className="font-semibold">{personOf(data, transfer.from)?.name}</span>
+              <ArrowRight className="size-4 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate font-semibold">
+                {personOf(data, transfer.to)?.name}
+              </span>
+              <Money minor={transfer.amount} currency={cur} className="font-bold" />
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-xs text-muted-foreground">
+        {report.transfers.length} payment{report.transfers.length === 1 ? "" : "s"} instead of{" "}
+        {Math.max(report.unsimplifiedCount, report.transfers.length)}.
+      </p>
+    </Panel>
+  );
+}
+
+function CategoryPanel({ data }: { data: PublicReport }) {
+  const report = data.report;
+  const cur = data.currency;
+  const maxCategoryAmount = Math.max(1, ...report.byCategory.map((row) => row.amount));
+  return (
+    <Panel title="By category">
+      <ul className="space-y-2">
+        {report.byCategory.map((row) => {
+          const meta = categoryMeta(row.category);
+          return (
+            <li key={row.category} className="text-sm">
+              <div className="flex justify-between">
+                <span>{meta?.label ?? row.category}</span>
+                <Money minor={row.amount} currency={cur} className="font-semibold" />
+              </div>
+              <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${(row.amount / maxCategoryAmount) * 100}%`,
+                    background: meta?.color ?? "#94a3b8",
+                  }}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
+function DayPanel({ data }: { data: PublicReport }) {
+  const report = data.report;
+  const cur = data.currency;
+  const maxDayAmount = Math.max(1, ...report.byDay.map((day) => day.amount));
+  return (
+    <Panel title="Day by day">
+      <div className="flex h-40 items-end gap-1.5" role="img" aria-label="Spending per day">
+        {report.byDay.map((entry) => (
+          <div key={entry.day} className="flex flex-1 flex-col items-center gap-1">
+            <div
+              className="w-full rounded-t-[4px] border-2 border-b-0 border-ink bg-primary"
+              style={{ height: `${Math.max(4, (entry.amount / maxDayAmount) * 120)}px` }}
+              title={`${formatDay(entry.day)}: ${entry.amount}`}
+            />
+            <span className="text-[10px] text-muted-foreground">{formatDay(entry.day)}</span>
+          </div>
+        ))}
+      </div>
+      <ul className="mt-2 space-y-0.5 text-xs">
+        {report.byDay.map((entry) => (
+          <li key={entry.day} className="flex justify-between">
+            <span>{formatDay(entry.day)}</span>
+            <Money minor={entry.amount} currency={cur} />
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 

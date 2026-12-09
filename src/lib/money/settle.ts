@@ -19,10 +19,15 @@ import type { MemberId, Transfer } from "./types";
  */
 export const EXACT_LIMIT = 18;
 
+function compareIds(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 export function simplifyDebts(nets: Map<MemberId, number> | Record<MemberId, number>): Transfer[] {
   const entries = (nets instanceof Map ? [...nets.entries()] : Object.entries(nets))
     .filter(([, v]) => v !== 0)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    .sort(([a], [b]) => compareIds(a, b));
   const total = entries.reduce((s, [, v]) => s + v, 0);
   if (total !== 0) throw new Error(`Balances must sum to zero (got ${total})`);
   if (entries.length === 0) return [];

@@ -251,7 +251,10 @@ function ConversationView({
   }, [trip.id, me.id, conv.key, last]);
 
   const send = async (m: NewMessage) => {
-    await sendMessage(trip.id, author, conv.target, { ...m, replyTo: reply });
+    await sendMessage(trip.id, author, conv.target, {
+      ...m,
+      ...(reply !== undefined && { replyTo: reply }),
+    });
     setReply(null);
   };
 
@@ -281,16 +284,19 @@ function ConversationView({
               : "No messages yet. Post a note, a photo, a poll or a bill."}
           </li>
         )}
-        {list.map((m, i) => (
-          <MessageRow
-            key={m.id}
-            m={m}
-            prev={list[i - 1]}
-            conv={conv}
-            onReply={() => setReply(replyRef(m, conv))}
-            onOpen={onOpen}
-          />
-        ))}
+        {list.map((message, index) => {
+          const previous = list[index - 1];
+          return (
+            <MessageRow
+              key={message.id}
+              m={message}
+              {...(previous !== undefined && { prev: previous })}
+              conv={conv}
+              onReply={() => setReply(replyRef(message, conv))}
+              onOpen={onOpen}
+            />
+          );
+        })}
         <li ref={endRef} aria-hidden="true" />
       </ol>
       <Composer conv={conv} reply={reply} onCancelReply={() => setReply(null)} onSend={send} />

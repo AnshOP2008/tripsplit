@@ -54,7 +54,7 @@ export function pendingBetween<T extends Pick<Settlement, "from" | "to" | "statu
 export function upiLink(opts: {
   upiId: string;
   name: string;
-  amountMinor?: number;
+  amountMinor?: number | undefined;
   note?: string;
 }): string {
   const p = new URLSearchParams({ pa: opts.upiId, pn: opts.name });

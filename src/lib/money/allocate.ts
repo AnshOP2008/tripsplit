@@ -12,6 +12,11 @@ import { MoneyError } from "./types";
  *
  * Works with BigInt internally so huge totals × weights never overflow.
  */
+function compareRemainders(a: { i: number; r: bigint }, b: { i: number; r: bigint }): number {
+  if (a.r === b.r) return a.i - b.i;
+  return a.r > b.r ? -1 : 1;
+}
+
 export function allocate(total: number, weights: number[]): number[] {
   if (!Number.isSafeInteger(total)) {
     throw new MoneyError("Total must be an integer number of minor units");
@@ -42,7 +47,7 @@ export function allocate(total: number, weights: number[]): number[] {
   });
 
   let left = T - given; // always < weights.length
-  rema.sort((a, b) => (a.r === b.r ? a.i - b.i : a.r > b.r ? -1 : 1));
+  rema.sort((a, b) => compareRemainders(a, b));
   for (let k = 0; left > 0n; k++, left--) {
     // Only members with a positive weight may receive leftover units.
     while (intWeights[rema[k % rema.length]?.i ?? 0] === 0n) k++;

@@ -27,9 +27,9 @@ export interface Participant {
    * shares: weight (e.g. 2 for "2 shares")
    * percent: percentage (0–100, decimals allowed)
    */
-  value?: number;
+  value?: number | undefined;
   /** Admin explicitly included this member even though they were not on the trip at that time. */
-  explicit?: boolean;
+  explicit?: boolean | undefined;
 }
 
 export interface ExpenseInput {
@@ -44,8 +44,8 @@ export interface ExpenseInput {
   spentAt: number; // epoch ms
   splitType: SplitType;
   participants: Participant[];
-  category?: string;
-  stopId?: string | null;
+  category?: string | undefined;
+  stopId?: string | null | undefined;
 }
 
 export interface SettlementInput {

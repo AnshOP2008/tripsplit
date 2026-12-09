@@ -67,7 +67,7 @@ type MapLine = {
   id: string;
   path: [number, number][];
   color: string;
-  dash?: string;
+  dash?: string | undefined;
   label: string;
   detail: string[];
 };

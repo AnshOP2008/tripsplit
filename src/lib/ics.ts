@@ -21,19 +21,19 @@ export interface IcsTrip {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const utc = (t: number) => {
-  const d = new Date(t);
-  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+const utc = (timestamp: number) => {
+  const moment = new Date(timestamp);
+  return `${moment.getUTCFullYear()}${pad(moment.getUTCMonth() + 1)}${pad(moment.getUTCDate())}T${pad(moment.getUTCHours())}${pad(moment.getUTCMinutes())}${pad(moment.getUTCSeconds())}Z`;
 };
 const date = (ymd: string) => ymd.replace(/-/g, "");
 const nextDay = (ymd: string) => {
-  const d = new Date(`${ymd}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10).replace(/-/g, "");
+  const next = new Date(`${ymd}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10).replace(/-/g, "");
 };
 /** Escape text values and fold long lines (75 octets) as the spec requires. */
-const esc = (s: string) =>
-  s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const esc = (text: string) =>
+  text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const utf8 = new TextEncoder();
 /** Fold at 75 UTF-8 bytes per line (RFC 5545), never splitting a character or emoji. */
 const fold = (line: string) => {
@@ -92,27 +92,35 @@ export function buildIcs(
     [`DTEND;VALUE=DATE:${nextDay(trip.endDate)}`],
     `🧳 ${trip.name}`,
     [
-      `DESCRIPTION:${esc(`${trip.origin} → ${trip.destination}: ${stops.map((s) => s.name).join(" → ")}`)}`,
+      `DESCRIPTION:${esc(`${trip.origin} → ${trip.destination}: ${stops.map((stop) => stop.name).join(" → ")}`)}`,
     ],
   );
-  stops.forEach((s, i) => {
-    if (s.arriveAt) {
-      const end = s.departAt && s.departAt > s.arriveAt ? s.departAt : s.arriveAt + 3_600_000;
-      event(`stop-${s.id}`, [`DTSTART:${utc(s.arriveAt)}`], [`DTEND:${utc(end)}`], `📍 ${s.name}`, [
-        ...(s.place ? [`LOCATION:${esc(s.place)}`] : []),
-        ...(s.notes ? [`DESCRIPTION:${esc(s.notes)}`] : []),
-      ]);
+  stops.forEach((stop, i) => {
+    if (stop.arriveAt) {
+      const end =
+        stop.departAt && stop.departAt > stop.arriveAt ? stop.departAt : stop.arriveAt + 3_600_000;
+      event(
+        `stop-${stop.id}`,
+        [`DTSTART:${utc(stop.arriveAt)}`],
+        [`DTEND:${utc(end)}`],
+        `📍 ${stop.name}`,
+        [
+          ...(stop.place ? [`LOCATION:${esc(stop.place)}`] : []),
+          ...(stop.notes ? [`DESCRIPTION:${esc(stop.notes)}`] : []),
+        ],
+      );
     }
     const next = stops[i + 1];
-    if (next && s.departAt) {
-      const mode = legs.find((l) => l.fromId === s.id && l.toId === next.id)?.mode ?? "car";
+    if (next && stop.departAt) {
+      const mode =
+        legs.find((leg) => leg.fromId === stop.id && leg.toId === next.id)?.mode ?? "car";
       const end =
-        next.arriveAt && next.arriveAt > s.departAt ? next.arriveAt : s.departAt + 3_600_000;
+        next.arriveAt && next.arriveAt > stop.departAt ? next.arriveAt : stop.departAt + 3_600_000;
       event(
-        `leg-${s.id}-${next.id}`,
-        [`DTSTART:${utc(s.departAt)}`],
+        `leg-${stop.id}-${next.id}`,
+        [`DTSTART:${utc(stop.departAt)}`],
         [`DTEND:${utc(end)}`],
-        `${s.name} → ${next.name} (${mode})`,
+        `${stop.name} → ${next.name} (${mode})`,
       );
     }
   });
@@ -125,7 +133,8 @@ export function buildIcs(
  * no API key or sign-in needed): an all-day event over the trip dates with the route in the details.
  */
 export function googleCalendarUrl(trip: IcsTrip, stops: IcsStop[]): string {
-  const route = stops.map((s) => s.name).join(" → ") || `${trip.origin} → ${trip.destination}`;
+  const route =
+    stops.map((stop) => stop.name).join(" → ") || `${trip.origin} → ${trip.destination}`;
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: `🧳 ${trip.name}`,

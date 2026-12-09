@@ -161,7 +161,7 @@ export interface Settlement {
   /** Legacy single note (older payments). */
   note?: string;
   /** "I paid": the payer says so and waits for the receiver. Missing = confirmed (older payments). */
-  status?: "pending" | "confirmed" | "declined";
+  status?: "pending" | "confirmed" | "declined" | undefined;
   /** Why the payer sent it. */
   payerNote?: string | null;
   /** Why the receiver got it / their reply when confirming or declining. */
@@ -253,7 +253,7 @@ export interface Message {
   authorName: string;
   at: number;
   kind: "text" | "image" | "poll" | "bill";
-  text?: string;
+  text?: string | undefined;
   /** Small JPEG data URL (compressed in the browser). */
   image?: string | null;
   replyTo?: { id: string; authorName: string; snippet: string; scope?: "group" | "dm" } | null;

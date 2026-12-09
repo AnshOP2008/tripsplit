@@ -9,14 +9,14 @@ const MAX_PARSE_CHARS = 500;
 const MAX_OCR_CHARS = 20_000;
 
 export interface ParsedExpense {
-  title?: string;
-  amount?: number;
-  currency?: string;
-  category?: string;
-  paidBy?: string;
-  splitWith?: string[];
-  date?: string;
-  notes?: string;
+  title?: string | undefined;
+  amount?: number | undefined;
+  currency?: string | undefined;
+  category?: string | undefined;
+  paidBy?: string | undefined;
+  splitWith?: string[] | undefined;
+  date?: string | undefined;
+  notes?: string | undefined;
 }
 
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -41,30 +41,30 @@ const CATEGORY_WORDS: [Category, RegExp][] = [
  */
 export function ruleParse(text: string, members: string[], me: string): ParsedExpense | null {
   // Chat lines are short; the cap keeps every pattern below linear in practice.
-  const t = text.trim().slice(0, MAX_PARSE_CHARS);
-  const amt = pickAmount(t);
+  const trimmed = text.trim().slice(0, MAX_PARSE_CHARS);
+  const amt = pickAmount(trimmed);
   if (!amt) return null;
   let amount = Number((amt[1] ?? "").replace(/,/g, ""));
   if (/\d\s*k\b/i.test(amt[0])) amount *= 1000;
   if (!isPositive(amount)) return null;
   const out: ParsedExpense = { amount };
-  const currency = currencyMark(t, amt);
+  const currency = currencyMark(trimmed, amt);
   if (currency) out.currency = currency;
-  const payer = t.match(/^(\w+)\s+(?:paid|spent|bought|gave)/i);
+  const payer = trimmed.match(/^(\w+)\s+(?:paid|spent|bought|gave)/i);
   if (payer) out.paidBy = payerName((payer[1] ?? "").toLowerCase(), members);
-  const forMatch = t.match(
+  const forMatch = trimmed.match(
     /\bfor\s+(?:the\s+)?([a-z][\w\s'-]{1,40}?)(?:[,.]|\s+split|\s+between|\s+among|\s+with|$)/i,
   );
   if (forMatch) out.title = capitalise((forMatch[1] ?? "").trim());
-  const splitWith = splitNames(t.toLowerCase(), members, me);
+  const splitWith = splitNames(trimmed.toLowerCase(), members, me);
   if (splitWith) out.splitWith = splitWith;
-  const category = CATEGORY_WORDS.find(([, re]) => re.test(t));
+  const category = CATEGORY_WORDS.find(([, re]) => re.test(trimmed));
   if (category) {
     out.category = category[0];
     // "450 dinner" has no "for …", so the category word becomes the title.
-    out.title ??= capitalise(t.match(category[1])?.[0] ?? category[0]);
+    out.title ??= capitalise(trimmed.match(category[1])?.[0] ?? category[0]);
   }
-  if (/\byesterday\b/i.test(t)) {
+  if (/\byesterday\b/i.test(trimmed)) {
     out.date = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
   }
   // Confident enough to skip AI only if we got an amount and a title.
@@ -72,9 +72,9 @@ export function ruleParse(text: string, members: string[], me: string): ParsedEx
 }
 
 /** The mark before the number ("$40") or the word after it ("40 usd", "40 euros"); rupees otherwise. */
-function currencyMark(t: string, amt: RegExpMatchArray): "USD" | "EUR" | undefined {
+function currencyMark(text: string, amt: RegExpMatchArray): "USD" | "EUR" | undefined {
   const after =
-    t.slice((amt.index ?? 0) + amt[0].length).match(/^\s*(?:usd|dollars?|eur|euros?)\b/i)?.[0] ??
+    text.slice((amt.index ?? 0) + amt[0].length).match(/^\s*(?:usd|dollars?|eur|euros?)\b/i)?.[0] ??
     "";
   const mark = amt[0] + after;
   if (/€|eur/i.test(mark)) return "EUR";
@@ -85,7 +85,7 @@ function currencyMark(t: string, amt: RegExpMatchArray): "USD" | "EUR" | undefin
 /** "I paid" and "me paid" mean the speaker; otherwise the member whose name the first word matches. */
 function payerName(word: string, members: string[]): string | undefined {
   if (word === "i" || word === "me") return "me";
-  return members.find((m) => word.includes(m.toLowerCase()));
+  return members.find((member) => word.includes(member.toLowerCase()));
 }
 
 /** Who shares the cost: "split with all" → everyone; "between Riya and me" → those names. */
@@ -94,7 +94,7 @@ function splitNames(lower: string, members: string[], me: string): string[] | un
   if (!split) return undefined;
   const [, who = ""] = split;
   if (/\b(all|everyone|everybody|group)\b/.test(who)) return ["all"];
-  const names = members.filter((m) => who.includes(m.toLowerCase()));
+  const names = members.filter((member) => who.includes(member.toLowerCase()));
   if (/\b(me|myself|i)\b/.test(who) && me) names.push(me);
   return names.length ? [...new Set(names)] : undefined;
 }
@@ -103,23 +103,23 @@ function splitNames(lower: string, members: string[], me: string): string[] | un
  * The number that is the price. A number with a currency mark or "k" wins; otherwise the first
  * number that isn't a day, night, head or time count ("Day 2 dinner 2400" → 2400, not 2).
  */
-function pickAmount(t: string): RegExpMatchArray | null {
+function pickAmount(text: string): RegExpMatchArray | null {
   const all = [
-    ...t.matchAll(
+    ...text.matchAll(
       /(?:(?<![a-z])(?:₹|rs\.?|inr|\$|usd|€|eur))?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:k\b)?/gi,
     ),
   ];
-  const isCount = (m: RegExpMatchArray) =>
-    /(?:\b(?:day|night|room|seat|table|no\.?)|#)\s*$/i.test(t.slice(0, m.index)) ||
+  const isCount = (found: RegExpMatchArray) =>
+    /(?:\b(?:day|night|room|seat|table|no\.?)|#)\s*$/i.test(text.slice(0, found.index)) ||
     /^\s*(?:people|persons?|pax|adults?|kids|nights?|days?|hrs?|hours?|am|pm)\b/i.test(
-      t.slice((m.index ?? 0) + m[0].length),
+      text.slice((found.index ?? 0) + found[0].length),
     );
-  const marked = all.find((m) => /₹|rs|inr|\$|usd|€|eur|\d\s*k\b/i.test(m[0]));
-  return marked ?? all.find((m) => !isCount(m)) ?? null;
+  const marked = all.find((found) => /₹|rs|inr|\$|usd|€|eur|\d\s*k\b/i.test(found[0]));
+  return marked ?? all.find((found) => !isCount(found)) ?? null;
 }
 
-function capitalise(s: string) {
-  return s.charAt(0).toUpperCase() + s.slice(1);
+function capitalise(word: string) {
+  return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
 /** POST to the AI route with the user's Firebase ID token (the route refuses anonymous callers). */
@@ -137,11 +137,11 @@ export async function aiFetch(task: string, body: unknown): Promise<Response> {
   });
 }
 
-async function post<T>(task: string, body: unknown): Promise<T> {
-  const r = await aiFetch(task, body);
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `AI request failed (${r.status})`);
-  return j as T;
+async function post<T>(task: string, payload: unknown): Promise<T> {
+  const response = await aiFetch(task, payload);
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || `AI request failed (${response.status})`);
+  return body as T;
 }
 
 export async function parseExpenseText(
@@ -154,19 +154,19 @@ export async function parseExpenseText(
   if (local) return { data: local, source: "rules" };
   try {
     return await post("parse", { text, members, currency, me, today: today() });
-  } catch (e) {
+  } catch (error) {
     // Last resort: at least take the amount.
-    const n = text.match(/\d[\d,]*(?:\.\d+)?/);
-    if (n) {
+    const numberMatch = text.match(/\d[\d,]*(?:\.\d+)?/);
+    if (numberMatch) {
       return {
         data: {
-          amount: Number(n[0].replace(/,/g, "")),
-          title: text.replace(n[0], "").trim().slice(0, 40) || undefined,
+          amount: Number(numberMatch[0].replace(/,/g, "")),
+          title: text.replace(numberMatch[0], "").trim().slice(0, 40) || undefined,
         },
         source: "rules",
       };
     }
-    throw e;
+    throw error;
   }
 }
 
@@ -174,11 +174,11 @@ export async function parseExpenseText(
 async function toDataUrl(file: File, max = 1280): Promise<string> {
   const img = await createImageBitmap(file);
   const scale = Math.min(1, max / Math.max(img.width, img.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.width * scale);
-  c.height = Math.round(img.height * scale);
-  c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.8);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.8);
 }
 
 export async function scanReceipt(
@@ -203,19 +203,21 @@ export function totalFromText(text: string): ParsedExpense {
   const lines = text
     .slice(0, MAX_OCR_CHARS)
     .split(/\n/)
-    .map((l) => l.trim())
+    .map((line) => line.trim())
     .filter(Boolean);
-  const num = (l: string) =>
-    [...l.matchAll(/\d[\d,]*(?:\.\d{2})?/g)]
-      .map((m) => m[0])
-      .filter((s) => s.includes(".") || s.length >= 3)
-      .map((s) => Number(s.replace(/,/g, "")))
+  const num = (line: string) =>
+    [...line.matchAll(/\d[\d,]*(?:\.\d{2})?/g)]
+      .map((match) => match[0])
+      .filter((digits) => digits.includes(".") || digits.length >= 3)
+      .map((digits) => Number(digits.replace(/,/g, "")))
       .filter((n) => n > 0 && n < 1e7);
   const totalLine = [...lines]
     .reverse()
-    .find((l) => /grand\s*total|total|amount\s*due|net\s*payable/i.test(l) && num(l).length);
+    .find(
+      (line) => /grand\s*total|total|amount\s*due|net\s*payable/i.test(line) && num(line).length,
+    );
   const amount = totalLine ? Math.max(...num(totalLine)) : Math.max(0, ...lines.flatMap(num));
-  const title = lines.find((l) => /[a-z]{3,}/i.test(l))?.slice(0, 40);
+  const title = lines.find((line) => /[a-z]{3,}/i.test(line))?.slice(0, 40);
   return { amount: amount || undefined, title };
 }
 
@@ -246,6 +248,8 @@ export async function askTripAI(
 ): Promise<{ data: { reply: string }; source: string }> {
   return post("chat", {
     context: context.slice(0, 9000),
-    messages: messages.slice(-10).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })),
+    messages: messages
+      .slice(-10)
+      .map((message) => ({ role: message.role, content: message.content.slice(0, 800) })),
   });
 }

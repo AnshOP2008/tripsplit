@@ -32,7 +32,7 @@ A pull request can merge only when all of them pass.
 
 | Check | Limit |
 |---|---|
-| TypeScript | `strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters` |
+| TypeScript | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters` |
 | ESLint | Next.js core-web-vitals and TypeScript sets, full `jsx-a11y` recommended set, SonarJS recommended set |
 | Complexity | cognitive complexity ≤ 15 per function (no exceptions), nesting depth ≤ 4, ≤ 6 parameters, ≤ 500 lines per file |
 | Style | Prettier (100 columns, LF), `eqeqeq`, no `any`, type-only imports marked, no `console.log` |

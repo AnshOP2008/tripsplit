@@ -43,7 +43,7 @@ export interface InboxItem {
   title: React.ReactNode;
   /** Same as the title, as plain text (for notifications). */
   plain?: string;
-  note?: string | null;
+  note?: string | null | undefined;
   /** Needs something from me (confirm a payment). Always counted in the badge. */
   needsAction?: boolean;
   settlement?: Settlement;

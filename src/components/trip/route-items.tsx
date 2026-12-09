@@ -33,6 +33,18 @@ import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 import { useNow } from "@/lib/use-now";
 
+function stopRole(index: number, count: number): "Start" | "End" | null {
+  if (index === 0) return "Start";
+  return index === count - 1 ? "End" : null;
+}
+
+function legText(leg: Leg | undefined, hasCoordinates: boolean): string {
+  if (leg?.distanceM) {
+    return `${formatDuration(leg.durationS ?? 0)} · ${leg.estimated ? "≈ " : ""}${formatDistance(leg.distanceM)}`;
+  }
+  return hasCoordinates ? "calculating…" : "";
+}
+
 export function StopCard({
   stop,
   index,
@@ -55,7 +67,7 @@ export function StopCard({
     disabled: ctx.closed,
   });
   const isEnd = index === 0 || index === count - 1;
-  const role = index === 0 ? "Start" : index === count - 1 ? "End" : null;
+  const role = stopRole(index, count);
   const skippers = (stop.skippedBy ?? []).map((id) => ctx.memberById.get(id)?.name).filter(Boolean);
   const fresh =
     stop.version === 1 && now - stop.updatedAt < 15 * 60_000 && stop.updatedBy !== ctx.actor.uid;
@@ -238,7 +250,7 @@ export function LegRow({
 }: {
   from: Stop;
   to: Stop;
-  leg?: Leg;
+  leg?: Leg | undefined;
   onMode: (mode: TravelMode) => void;
   onInsert: () => void;
 }) {
@@ -281,11 +293,7 @@ export function LegRow({
           />
         </label>
         <span className="text-xs text-muted-foreground tabular">
-          {leg?.distanceM
-            ? `${formatDuration(leg.durationS ?? 0)} · ${leg.estimated ? "≈ " : ""}${formatDistance(leg.distanceM)}`
-            : from.lat != null && to.lat != null
-              ? "calculating…"
-              : ""}
+          {legText(leg, from.lat != null && to.lat != null)}
         </span>
         {from.lat != null && to.lat != null && (
           <LegHelp from={from} to={to} mode={mode} onMode={onMode} />

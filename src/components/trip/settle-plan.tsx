@@ -27,7 +27,13 @@ import { formatDateTime, timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 
-export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; compact?: boolean }) {
+export function SettlePlan({
+  transfers,
+  compact,
+}: {
+  transfers: Transfer[];
+  compact?: boolean | undefined;
+}) {
   const ctx = useTripCtx();
   const trip = ctx.trip;
   const [payTarget, setPayTarget] = useState<PayTarget | null>(null);
@@ -139,7 +145,7 @@ function TransferRow({
 }: {
   transfer: Transfer;
   isFirst: boolean;
-  compact?: boolean;
+  compact?: boolean | undefined;
   onPay: () => void;
   onRemind: () => void;
 }) {
@@ -222,7 +228,7 @@ function PendingNotice({
   fromName: string;
   toName: string;
   iGet: boolean;
-  compact?: boolean;
+  compact?: boolean | undefined;
 }) {
   const ctx = useTripCtx();
   return (
@@ -287,6 +293,18 @@ function TransferActions({
 }
 
 /** Every payment with its status and both people's notes. The receiver confirms pending ones here. */
+function PaymentStatusIcon({ status }: { status: ReturnType<typeof paymentStatus> }) {
+  if (status === "confirmed") {
+    return <CheckCircle2 className="size-4 shrink-0 text-positive" aria-label="Confirmed" />;
+  }
+  if (status === "pending") {
+    return (
+      <Hourglass className="size-4 shrink-0 text-warning" aria-label="Waiting for confirmation" />
+    );
+  }
+  return <XCircle className="size-4 shrink-0 text-negative" aria-label="Not received" />;
+}
+
 export function PaymentsCard() {
   const ctx = useTripCtx();
   const trip = ctx.trip;
@@ -304,16 +322,7 @@ export function PaymentsCard() {
           return (
             <li key={settlement.id} className="space-y-1.5 py-2.5 text-sm">
               <div className="flex items-center gap-2">
-                {status === "confirmed" ? (
-                  <CheckCircle2 className="size-4 shrink-0 text-positive" aria-label="Confirmed" />
-                ) : status === "pending" ? (
-                  <Hourglass
-                    className="size-4 shrink-0 text-warning"
-                    aria-label="Waiting for confirmation"
-                  />
-                ) : (
-                  <XCircle className="size-4 shrink-0 text-negative" aria-label="Not received" />
-                )}
+                <PaymentStatusIcon status={status} />
                 <span className="min-w-0 flex-1">
                   {from} paid {to}
                   <span className="ml-1 text-xs text-muted-foreground">

@@ -32,6 +32,176 @@ const POLICIES: { value: JoinPolicy; icon: typeof Users; title: string; text: st
   { value: "locked", icon: Lock, title: "Locked", text: "Nobody new can join for now." },
 ];
 
+async function createFromForm(
+  user: { uid: string },
+  form: FormValues,
+  budget: number | null,
+  originPlace: Place | null,
+  destPlace: Place | null,
+): Promise<string> {
+  return withTimeout(
+    createTrip(
+      { uid: user.uid, name: form.you.trim() },
+      {
+        name: form.name,
+        origin: form.origin,
+        destination: form.destination,
+        startDate: form.startDate,
+        endDate: form.endDate,
+        baseCurrency: form.currency,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata",
+        joinPolicy: form.policy,
+        budget,
+        coverEmoji: form.emoji,
+        originPlace: originPlace && {
+          lat: originPlace.lat,
+          lng: originPlace.lng,
+          label: originPlace.label,
+        },
+        destinationPlace: destPlace && {
+          lat: destPlace.lat,
+          lng: destPlace.lng,
+          label: destPlace.label,
+        },
+      },
+    ),
+    25_000,
+    "The server is taking too long to answer. Check your connection and try again.",
+  );
+}
+
+function TripNameField({
+  emoji,
+  name,
+  error,
+  onEmoji,
+  onName,
+}: {
+  emoji: string;
+  name: string;
+  error: string | undefined;
+  onEmoji: (emoji: string) => void;
+  onName: (name: string) => void;
+}) {
+  return (
+    <Field label="Trip name" htmlFor="tname" error={error}>
+      <div className="flex gap-2">
+        <NativeSelect
+          aria-label="Trip icon"
+          className="w-16 text-lg"
+          value={emoji}
+          onChange={(event) => onEmoji(event.target.value)}
+        >
+          {EMOJIS.map((option) => (
+            <option key={option}>{option}</option>
+          ))}
+        </NativeSelect>
+        <Input
+          id="tname"
+          value={name}
+          onChange={(event) => onName(event.target.value)}
+          placeholder="e.g. Rajasthan Trip"
+          maxLength={60}
+        />
+      </div>
+    </Field>
+  );
+}
+
+function PolicyCard({
+  value,
+  onChange,
+}: {
+  value: JoinPolicy;
+  onChange: (policy: JoinPolicy) => void;
+}) {
+  return (
+    <Card className="gap-3 px-(--card-spacing)">
+      <p className="font-heading font-bold">Who can join?</p>
+      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Join policy">
+        {POLICIES.map((option) => (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={value === option.value}
+            key={option.value}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "rounded-[10px] border-2 p-3 text-left transition-colors",
+              value === option.value
+                ? "border-ink bg-secondary shadow-btn"
+                : "border-border hover:border-ink",
+            )}
+          >
+            <option.icon className="mb-1.5 size-5 text-primary-text" />
+            <p className="text-sm font-semibold">{option.title}</p>
+            <p className="text-xs text-muted-foreground">{option.text}</p>
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        You can change this any time in trip settings.
+      </p>
+    </Card>
+  );
+}
+
+type FormValues = {
+  you: string;
+  name: string;
+  origin: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  currency: string;
+  budget: string;
+  emoji: string;
+  policy: JoinPolicy;
+};
+
+function validateForm(form: FormValues): { errors: Record<string, string>; budget: number | null } {
+  const errors: Record<string, string> = {};
+  if (!form.you.trim()) errors.you = "Tell your friends who you are";
+  if (!form.name.trim()) errors.name = "Give the trip a name";
+  if (!form.origin.trim()) errors.origin = "Where does the trip start?";
+  if (!form.destination.trim()) errors.destination = "Where does it end?";
+  if (form.endDate < form.startDate) errors.endDate = "End date is before the start date";
+  const budget = form.budget ? toMinor(form.budget, form.currency) : null;
+  if (form.budget && (!Number.isFinite(budget) || (budget ?? 0) <= 0)) {
+    errors.budget = "Enter a positive amount";
+  }
+  return { errors, budget };
+}
+
+function SiteHeader() {
+  return (
+    <header className="border-b-2 border-ink bg-background/85 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4">
+        <Logo size={30} />
+        <ThemeToggle />
+      </div>
+    </header>
+  );
+}
+
+function TripFormHeader() {
+  return (
+    <>
+      <Link
+        href="/"
+        className="mb-4 inline-flex h-10 items-center gap-1 rounded-[8px] text-sm font-semibold text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" /> Back
+      </Link>
+      <p className="eyebrow">Step 1 · Admin creates</p>
+      <h1 className="page-title mt-1 mb-1 text-[26px]">Plan a new trip</h1>
+      <p className="mb-6 text-sm text-muted-foreground">
+        You’ll be the trip admin. Add stops in between and invite friends next.
+      </p>
+    </>
+  );
+}
+
 export default function NewTripClient() {
   const router = useRouter();
   const { name, setName, ensureSignedIn } = useSession();
@@ -53,21 +223,12 @@ export default function NewTripClient() {
   const [saving, setSaving] = useState(false);
   useResetOnLeave(() => setSaving(false));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
-    setForm((f) => ({ ...f, [k]: v }));
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
+    setForm((previous) => ({ ...previous, [key]: value }));
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const errs: Record<string, string> = {};
-    if (!form.you.trim()) errs.you = "Tell your friends who you are";
-    if (!form.name.trim()) errs.name = "Give the trip a name";
-    if (!form.origin.trim()) errs.origin = "Where does the trip start?";
-    if (!form.destination.trim()) errs.destination = "Where does it end?";
-    if (form.endDate < form.startDate) errs.endDate = "End date is before the start date";
-    const budget = form.budget ? toMinor(form.budget, form.currency) : null;
-    if (form.budget && (!Number.isFinite(budget) || (budget ?? 0) <= 0)) {
-      errs.budget = "Enter a positive amount";
-    }
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const { errors: errs, budget } = validateForm(form);
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -75,40 +236,12 @@ export default function NewTripClient() {
     try {
       setName(form.you.trim());
       const user = await ensureSignedIn();
-      const id = await withTimeout(
-        createTrip(
-          { uid: user.uid, name: form.you.trim() },
-          {
-            name: form.name,
-            origin: form.origin,
-            destination: form.destination,
-            startDate: form.startDate,
-            endDate: form.endDate,
-            baseCurrency: form.currency,
-            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata",
-            joinPolicy: form.policy,
-            budget,
-            coverEmoji: form.emoji,
-            originPlace: originPlace && {
-              lat: originPlace.lat,
-              lng: originPlace.lng,
-              label: originPlace.label,
-            },
-            destinationPlace: destPlace && {
-              lat: destPlace.lat,
-              lng: destPlace.lng,
-              label: destPlace.label,
-            },
-          },
-        ),
-        25_000,
-        "The server is taking too long to answer. Check your connection and try again.",
-      );
+      const id = await createFromForm(user, form, budget, originPlace, destPlace);
       rememberTrip({ id, name: form.name.trim(), emoji: form.emoji, at: Date.now() });
       router.push(`/trip/${id}?created=1`);
-    } catch (err) {
+    } catch (failure) {
       toast.error("Couldn't create the trip", {
-        description: err instanceof Error ? err.message : String(err),
+        description: failure instanceof Error ? failure.message : String(failure),
       });
       setSaving(false);
     }
@@ -116,24 +249,9 @@ export default function NewTripClient() {
 
   return (
     <div className="min-h-dvh">
-      <header className="border-b-2 border-ink bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4">
-          <Logo size={30} />
-          <ThemeToggle />
-        </div>
-      </header>
+      <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-6">
-        <Link
-          href="/"
-          className="mb-4 inline-flex h-10 items-center gap-1 rounded-[8px] text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" /> Back
-        </Link>
-        <p className="eyebrow">Step 1 · Admin creates</p>
-        <h1 className="page-title mt-1 mb-1 text-[26px]">Plan a new trip</h1>
-        <p className="mb-6 text-sm text-muted-foreground">
-          You’ll be the trip admin. Add stops in between and invite friends next.
-        </p>
+        <TripFormHeader />
         <form onSubmit={submit} className="space-y-5">
           <Card className="gap-4 px-(--card-spacing)">
             <Field label="Your name" htmlFor="you" error={errors.you}>
@@ -145,27 +263,13 @@ export default function NewTripClient() {
                 maxLength={40}
               />
             </Field>
-            <Field label="Trip name" htmlFor="tname" error={errors.name}>
-              <div className="flex gap-2">
-                <NativeSelect
-                  aria-label="Trip icon"
-                  className="w-16 text-lg"
-                  value={form.emoji}
-                  onChange={(e) => set("emoji", e.target.value)}
-                >
-                  {EMOJIS.map((e) => (
-                    <option key={e}>{e}</option>
-                  ))}
-                </NativeSelect>
-                <Input
-                  id="tname"
-                  value={form.name}
-                  onChange={(e) => set("name", e.target.value)}
-                  placeholder="e.g. Rajasthan Trip"
-                  maxLength={60}
-                />
-              </div>
-            </Field>
+            <TripNameField
+              emoji={form.emoji}
+              name={form.name}
+              error={errors.name}
+              onEmoji={(emoji) => set("emoji", emoji)}
+              onName={(name) => set("name", name)}
+            />
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Starting from" htmlFor="origin" error={errors.origin}>
                 <PlaceInput
@@ -241,33 +345,7 @@ export default function NewTripClient() {
             </div>
           </Card>
 
-          <Card className="gap-3 px-(--card-spacing)">
-            <p className="font-heading font-bold">Who can join?</p>
-            <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Join policy">
-              {POLICIES.map((p) => (
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={form.policy === p.value}
-                  key={p.value}
-                  onClick={() => set("policy", p.value)}
-                  className={cn(
-                    "rounded-[10px] border-2 p-3 text-left transition-colors",
-                    form.policy === p.value
-                      ? "border-ink bg-secondary shadow-btn"
-                      : "border-border hover:border-ink",
-                  )}
-                >
-                  <p.icon className="mb-1.5 size-5 text-primary-text" />
-                  <p className="text-sm font-semibold">{p.title}</p>
-                  <p className="text-xs text-muted-foreground">{p.text}</p>
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              You can change this any time in trip settings.
-            </p>
-          </Card>
+          <PolicyCard value={form.policy} onChange={(policy) => set("policy", policy)} />
 
           <Button type="submit" size="lg" className="w-full" disabled={saving}>
             {saving && <Spinner />} Create trip & get invite link

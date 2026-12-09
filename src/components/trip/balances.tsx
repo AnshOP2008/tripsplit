@@ -21,14 +21,138 @@ import {
   isActiveAt,
   settlementPlan,
   whoPaysNext,
+  type MemberBalance,
   type Transfer,
 } from "@/lib/money";
 import { startOfDay } from "@/lib/db/ops";
 import { formatDateTime, tripDayNumber } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import type { Member } from "@/lib/domain";
 import { useTripCtx } from "./context";
 import { useNow } from "@/lib/use-now";
 import { PaymentsCard, SettlePlan } from "./settle-plan";
+
+function balanceVerb(net: number): string {
+  if (net < 0) return "owe";
+  if (net > 0) return "get back";
+  return "stand at";
+}
+
+function netLabel(net: number): string {
+  if (net > 0) return "gets back";
+  if (net < 0) return "owes";
+  return "settled";
+}
+
+function AsOfCard({
+  asOf,
+  start,
+  end,
+  days,
+  onChange,
+}: {
+  asOf: number | null;
+  start: number;
+  end: number;
+  days: number;
+  onChange: (value: number | null) => void;
+}) {
+  const trip = useTripCtx().trip;
+  const dayNow = asOf === null ? null : tripDayNumber(asOf, trip.startDate, trip.timeZone);
+  return (
+    <Card className="gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-(--card-spacing)">
+        <p className="eyebrow">Balances as of</p>
+        <Badge variant={asOf === null ? "default" : "secondary"} className="tabular">
+          {asOf === null ? "Now · live" : `Day ${dayNow} · ${formatDateTime(asOf, trip.timeZone)}`}
+        </Badge>
+      </div>
+      <div className="space-y-2 px-(--card-spacing)">
+        <Slider
+          min={start}
+          max={end}
+          step={3_600_000}
+          value={[asOf ?? end]}
+          onValueChange={(value) => {
+            const picked = Array.isArray(value) ? value[0] : value;
+            if (picked !== undefined) onChange(picked >= end ? null : picked);
+          }}
+          aria-label="See balances at any point in the trip"
+        />
+        <div
+          className="flex justify-between text-[11px] font-semibold text-muted-foreground tabular"
+          aria-hidden
+        >
+          {Array.from({ length: Math.min(days, 10) }, (_, i) => (
+            <span key={i}>
+              D{Math.round((i * (days - 1)) / Math.max(1, Math.min(days, 10) - 1)) + 1}
+            </span>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Drag to replay balances at any point in the trip.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+function BalanceRow({
+  member,
+  balance,
+  max,
+  highlighted,
+  onSelect,
+}: {
+  member: Member;
+  balance: MemberBalance;
+  max: number;
+  highlighted: boolean;
+  onSelect: () => void;
+}) {
+  const ctx = useTripCtx();
+  const pct = Math.max(2, (Math.abs(balance.net) / max) * 100);
+  return (
+    <li>
+      <button
+        className={cn("w-full rounded-[8px] py-2.5 text-left", highlighted && "lg:bg-muted/50")}
+        onClick={onSelect}
+      >
+        <span className="sr-only">Explain balance: </span>
+        <div className="flex items-center gap-3">
+          <Avatar name={member.name} color={member.color} size={36} />
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
+              {member.name}
+              {member.id === ctx.me?.id && (
+                <span className="font-normal text-muted-foreground">(you)</span>
+              )}
+              {member.role === "admin" && (
+                <Badge variant="secondary" className="h-5 text-[10px]">
+                  Admin
+                </Badge>
+              )}
+            </p>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+              <div
+                className={cn(
+                  "h-full rounded-full",
+                  balance.net >= 0 ? "bg-positive" : "bg-negative",
+                )}
+                style={{ width: `${balance.net === 0 ? 0 : pct}%` }}
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {netLabel(balance.net)} · paid <Money minor={balance.paid} currency={ctx.currency} />{" "}
+              · share <Money minor={balance.consumed} currency={ctx.currency} />
+            </p>
+          </div>
+          <BalanceChip minor={balance.net} currency={ctx.currency} />
+        </div>
+      </button>
+    </li>
+  );
+}
 
 export function BalancesTab() {
   const ctx = useTripCtx();
@@ -72,7 +196,6 @@ export function BalancesTab() {
     1,
     Math.round((startOfDay(trip.endDate, trip.timeZone) - start) / 86_400_000) + 1,
   );
-  const dayNow = asOf === null ? null : tripDayNumber(asOf, trip.startDate, trip.timeZone);
 
   if (ctx.expenses.length === 0 && ctx.settlements.length === 0) {
     return (
@@ -87,95 +210,25 @@ export function BalancesTab() {
   return (
     <div className="grid grid-cols-1 *:min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
       <div className="space-y-4">
-        <Card className="gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-(--card-spacing)">
-            <p className="eyebrow">Balances as of</p>
-            <Badge variant={asOf === null ? "default" : "secondary"} className="tabular">
-              {asOf === null
-                ? "Now · live"
-                : `Day ${dayNow} · ${formatDateTime(asOf, trip.timeZone)}`}
-            </Badge>
-          </div>
-          <div className="space-y-2 px-(--card-spacing)">
-            <Slider
-              min={start}
-              max={end}
-              step={3_600_000}
-              value={[asOf ?? end]}
-              onValueChange={(v) => {
-                const x = Array.isArray(v) ? v[0] : v;
-                setAsOf(x >= end ? null : x);
-              }}
-              aria-label="See balances at any point in the trip"
-            />
-            <div
-              className="flex justify-between text-[11px] font-semibold text-muted-foreground tabular"
-              aria-hidden
-            >
-              {Array.from({ length: Math.min(days, 10) }, (_, i) => (
-                <span key={i}>
-                  D{Math.round((i * (days - 1)) / Math.max(1, Math.min(days, 10) - 1)) + 1}
-                </span>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Drag to replay balances at any point in the trip.
-            </p>
-          </div>
-        </Card>
+        <AsOfCard asOf={asOf} start={start} end={end} days={days} onChange={setAsOf} />
 
         <Card className="gap-1">
           <ul className="divide-y px-(--card-spacing)">
-            {ctx.members.map((m) => {
-              const b = balances.get(m.id);
-              if (!b) return null;
-              const pct = Math.max(2, (Math.abs(b.net) / max) * 100);
+            {ctx.members.map((member) => {
+              const balance = balances.get(member.id);
+              if (!balance) return null;
               return (
-                <li key={m.id}>
-                  <button
-                    className={cn(
-                      "w-full rounded-[8px] py-2.5 text-left",
-                      whyId === m.id && "lg:bg-muted/50",
-                    )}
-                    onClick={() => {
-                      setWhy(m.id);
-                      if (!window.matchMedia("(min-width: 1024px)").matches) setExplain(m.id);
-                    }}
-                  >
-                    <span className="sr-only">Explain balance: </span>
-                    <div className="flex items-center gap-3">
-                      <Avatar name={m.name} color={m.color} size={36} />
-                      <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
-                          {m.name}
-                          {m.id === ctx.me?.id && (
-                            <span className="font-normal text-muted-foreground">(you)</span>
-                          )}
-                          {m.role === "admin" && (
-                            <Badge variant="secondary" className="h-5 text-[10px]">
-                              Admin
-                            </Badge>
-                          )}
-                        </p>
-                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className={cn(
-                              "h-full rounded-full",
-                              b.net >= 0 ? "bg-positive" : "bg-negative",
-                            )}
-                            style={{ width: `${b.net === 0 ? 0 : pct}%` }}
-                          />
-                        </div>
-                        <p className="mt-1 text-[11px] text-muted-foreground">
-                          {b.net > 0 ? "gets back" : b.net < 0 ? "owes" : "settled"} · paid{" "}
-                          <Money minor={b.paid} currency={ctx.currency} /> · share{" "}
-                          <Money minor={b.consumed} currency={ctx.currency} />
-                        </p>
-                      </div>
-                      <BalanceChip minor={b.net} currency={ctx.currency} />
-                    </div>
-                  </button>
-                </li>
+                <BalanceRow
+                  key={member.id}
+                  member={member}
+                  balance={balance}
+                  max={max}
+                  highlighted={whyId === member.id}
+                  onSelect={() => {
+                    setWhy(member.id);
+                    if (!window.matchMedia("(min-width: 1024px)").matches) setExplain(member.id);
+                  }}
+                />
               );
             })}
           </ul>
@@ -217,15 +270,15 @@ function WhyCard({
   onMore: () => void;
 }) {
   const ctx = useTripCtx();
-  const m = ctx.memberById.get(memberId);
+  const member = ctx.memberById.get(memberId);
   const lines = useMemo(
     () => explainBalance(memberId, ctx.infos, ctx.inputs, ctx.settleInputs),
     [memberId, ctx.infos, ctx.inputs, ctx.settleInputs],
   );
   const net = lines.at(-1)?.running ?? 0;
-  if (!m) return null;
-  const verb = net < 0 ? "owe" : net > 0 ? "get back" : "stand at";
-  const subject = m.id === ctx.me?.id ? "do you" : `does ${m.name}`;
+  if (!member) return null;
+  const verb = balanceVerb(net);
+  const subject = member.id === ctx.me?.id ? "do you" : `does ${member.name}`;
   return (
     <Card className={cn("gap-2", className)}>
       <div className="flex items-start gap-2 px-(--card-spacing)">

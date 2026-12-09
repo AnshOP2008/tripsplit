@@ -280,6 +280,86 @@ function PayBackStatus({
   );
 }
 
+interface BillFieldsProps {
+  title: string;
+  onTitle: (title: string) => void;
+  amount: string;
+  onAmount: (amount: string) => void;
+  paidBy: string;
+  onPaidBy: (memberId: string) => void;
+  category: Category;
+  onCategory: (category: Category) => void;
+  note: string;
+  onNote: (note: string) => void;
+}
+
+/** The text fields of the bill dialog: what, how much, who paid, category and a note. */
+function BillFields(props: BillFieldsProps) {
+  const { title, onTitle, amount, onAmount, paidBy, onPaidBy, category, onCategory } = props;
+  const { note, onNote } = props;
+  const ctx = useTripCtx();
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-3 *:min-w-0 sm:grid-cols-2">
+        <Field label="What was it" htmlFor="billtitle">
+          <Input
+            id="billtitle"
+            value={title}
+            onChange={(event) => onTitle(event.target.value)}
+            maxLength={BILL_TITLE_MAX}
+            placeholder="e.g. Dinner at Chokhi Dhani"
+          />
+        </Field>
+        <Field label={`Total (${ctx.currency})`} htmlFor="billamt">
+          <Input
+            id="billamt"
+            inputMode="decimal"
+            value={amount}
+            onChange={(event) => onAmount(event.target.value)}
+            placeholder="2400"
+          />
+        </Field>
+        <Field label="Paid by" htmlFor="billpayer">
+          <NativeSelect
+            id="billpayer"
+            value={paidBy}
+            onChange={(event) => onPaidBy(event.target.value)}
+          >
+            {ctx.members.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name}
+                {member.id === ctx.me?.id ? " (you)" : ""}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field label="Category" htmlFor="billcat">
+          <NativeSelect
+            id="billcat"
+            value={category}
+            onChange={(event) => isCategory(event.target.value) && onCategory(event.target.value)}
+          >
+            {CATEGORIES.map((categoryId) => (
+              <option key={categoryId} value={categoryId}>
+                {CATEGORY_META[categoryId].label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+      </div>
+      <Field label="Note (optional)" htmlFor="billnote">
+        <Input
+          id="billnote"
+          value={note}
+          onChange={(event) => onNote(event.target.value)}
+          maxLength={BILL_NOTE_MAX}
+          placeholder="e.g. Add what you ordered"
+        />
+      </Field>
+    </>
+  );
+}
+
 /** Composer dialog for posting a bill (optionally scanned from a receipt photo) to the chat. */
 export function BillDialog({
   open,
@@ -392,58 +472,18 @@ export function BillDialog({
             className="max-h-40 rounded-[8px] border-2 border-ink"
           />
         )}
-        <div className="grid grid-cols-1 gap-3 *:min-w-0 sm:grid-cols-2">
-          <Field label="What was it" htmlFor="billtitle">
-            <Input
-              id="billtitle"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={BILL_TITLE_MAX}
-              placeholder="e.g. Dinner at Chokhi Dhani"
-            />
-          </Field>
-          <Field label={`Total (${ctx.currency})`} htmlFor="billamt">
-            <Input
-              id="billamt"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="2400"
-            />
-          </Field>
-          <Field label="Paid by" htmlFor="billpayer">
-            <NativeSelect id="billpayer" value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
-              {ctx.members.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                  {member.id === ctx.me?.id ? " (you)" : ""}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field label="Category" htmlFor="billcat">
-            <NativeSelect
-              id="billcat"
-              value={category}
-              onChange={(e) => isCategory(e.target.value) && setCategory(e.target.value)}
-            >
-              {CATEGORIES.map((categoryId) => (
-                <option key={categoryId} value={categoryId}>
-                  {CATEGORY_META[categoryId].label}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
-        </div>
-        <Field label="Note (optional)" htmlFor="billnote">
-          <Input
-            id="billnote"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={BILL_NOTE_MAX}
-            placeholder="e.g. Add what you ordered"
-          />
-        </Field>
+        <BillFields
+          title={title}
+          onTitle={setTitle}
+          amount={amount}
+          onAmount={setAmount}
+          paidBy={paidBy}
+          onPaidBy={setPaidBy}
+          category={category}
+          onCategory={setCategory}
+          note={note}
+          onNote={setNote}
+        />
         <DialogFooter>
           <Button onClick={submit} disabled={busy || !title.trim() || !amountOk || !paidBy}>
             <Receipt /> Post bill

@@ -67,7 +67,7 @@ export interface ExplainLine {
   delta: number;
   /** Running net after this line. */
   running: number;
-  explicit?: boolean;
+  explicit?: boolean | undefined;
 }
 
 /** "Why do I owe ₹X?" — every line that moved one member's balance, in time order. */

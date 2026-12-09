@@ -21,6 +21,7 @@ const eslintConfig = defineConfig([
       "sonarjs/cognitive-complexity": ["error", 15],
       // Branch count per function (cyclomatic), alongside the cognitive limit above.
       complexity: ["error", 20],
+      "max-lines-per-function": ["error", { max: 150, skipBlankLines: true, skipComments: true }],
       // JSX status labels pick one of three strings inline; Prettier puts each branch on its own line.
       "sonarjs/no-nested-conditional": "off",
       // Class names and messages are built with small template literals inside template literals.
@@ -36,6 +37,8 @@ const eslintConfig = defineConfig([
       eqeqeq: ["error", "always", { null: "ignore" }],
       // Multi-line if/else bodies always get braces.
       curly: ["error", "multi-line"],
+      // Branching choices go in a named helper or lookup instead of a ? b : c ? d : e.
+      "no-nested-ternary": "error",
       "no-console": ["error", { allow: ["warn", "error"] }],
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-non-null-assertion": "error",

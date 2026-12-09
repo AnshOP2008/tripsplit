@@ -7,7 +7,7 @@ import { formatMoney, type TripReport } from "./money";
  * Capped at `max` characters (most recent expenses are kept when it must be cut).
  */
 export function tripContextText(
-  d: {
+  context: {
     trip: Trip;
     members: Member[];
     stops: Stop[];
@@ -18,17 +18,18 @@ export function tripContextText(
   },
   max = 5500,
 ): string {
-  const { trip, members, stops, legs, expenses, report, meId } = d;
+  const { trip, members, stops, legs, expenses, report, meId } = context;
   const cur = trip.baseCurrency;
-  const m = (v: number) => formatMoney(Math.round(v), cur);
+  const money = (value: number) => formatMoney(Math.round(value), cur);
   const name = (id: string) => {
-    const x = members.find((p) => p.id === id);
-    return x ? (x.id === meId ? `${x.name} (me)` : x.name) : "someone";
+    const found = members.find((member) => member.id === id);
+    if (!found) return "someone";
+    return found.id === meId ? `${found.name} (me)` : found.name;
   };
   const tz = trip.timeZone;
-  const when = (t: number | null | undefined) =>
-    t
-      ? new Date(t).toLocaleString("en-IN", {
+  const when = (timestamp: number | null | undefined) =>
+    timestamp
+      ? new Date(timestamp).toLocaleString("en-IN", {
           timeZone: tz,
           weekday: "short",
           day: "numeric",
@@ -37,39 +38,40 @@ export function tripContextText(
           minute: "2-digit",
         })
       : "?";
-  const day = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: tz });
+  const day = (timestamp: number) =>
+    new Date(timestamp).toLocaleDateString("en-CA", { timeZone: tz });
 
   const lines: string[] = [];
   lines.push(
-    `Trip: ${trip.name}, ${trip.startDate} to ${trip.endDate}, currency ${cur}, status ${trip.status}${trip.budget ? `, budget ${m(trip.budget)}` : ""}.`,
+    `Trip: ${trip.name}, ${trip.startDate} to ${trip.endDate}, currency ${cur}, status ${trip.status}${trip.budget ? `, budget ${money(trip.budget)}` : ""}.`,
   );
   lines.push(
-    `People: ${members.map((p) => `${name(p.id)}${p.role === "admin" ? " [admin]" : ""} joined ${day(p.periods[0]?.joinedAt ?? 0)}${p.periods.some((x) => x.leftAt) ? " (left at some point)" : ""}`).join("; ")}.`,
+    `People: ${members.map((person) => `${name(person.id)}${person.role === "admin" ? " [admin]" : ""} joined ${day(person.periods[0]?.joinedAt ?? 0)}${person.periods.some((period) => period.leftAt) ? " (left at some point)" : ""}`).join("; ")}.`,
   );
   lines.push("Route:");
-  stops.forEach((s, i) => {
+  stops.forEach((stop, i) => {
     const next = stops[i + 1];
-    const leg = next && legs.find((l) => l.fromId === s.id && l.toId === next.id);
+    const leg = next && legs.find((l) => l.fromId === stop.id && l.toId === next.id);
     const legText = leg
       ? ` → ${next.name} by ${leg.mode}${leg.durationS ? ` (~${Math.round(leg.durationS / 60)} min, ${Math.round((leg.distanceM ?? 0) / 1000)} km)` : ""}`
       : "";
     lines.push(
-      `${i + 1}. ${s.name}: arrive ${when(s.arriveAt)}, leave ${when(s.departAt)}${s.notes ? `. Notes: ${s.notes.slice(0, 80)}` : ""}${legText}`,
+      `${i + 1}. ${stop.name}: arrive ${when(stop.arriveAt)}, leave ${when(stop.departAt)}${stop.notes ? `. Notes: ${stop.notes.slice(0, 80)}` : ""}${legText}`,
     );
   });
   if (report) {
     lines.push(
-      `Total spent: ${m(report.total)} in ${report.expenseCount} expenses. Top category: ${report.topCategory ?? "none"}.`,
+      `Total spent: ${money(report.total)} in ${report.expenseCount} expenses. Top category: ${report.topCategory ?? "none"}.`,
     );
     lines.push(
-      `By category: ${report.byCategory.map((c) => `${c.category} ${m(c.amount)}`).join(", ")}.`,
+      `By category: ${report.byCategory.map((row) => `${row.category} ${money(row.amount)}`).join(", ")}.`,
     );
     lines.push(
-      `Per person (paid / consumed / net): ${report.perPerson.map((p) => `${name(p.memberId)} ${m(p.paid)} / ${m(p.consumed)} / ${m(p.net)}`).join("; ")}.`,
+      `Per person (paid / consumed / net): ${report.perPerson.map((row) => `${name(row.memberId)} ${money(row.paid)} / ${money(row.consumed)} / ${money(row.net)}`).join("; ")}.`,
     );
     lines.push(
       report.transfers.length
-        ? `To settle up: ${report.transfers.map((t) => `${name(t.from)} pays ${name(t.to)} ${m(t.amount)}`).join("; ")}.`
+        ? `To settle up: ${report.transfers.map((transfer) => `${name(transfer.from)} pays ${name(transfer.to)} ${money(transfer.amount)}`).join("; ")}.`
         : "Everyone is settled up.",
     );
   }
@@ -78,7 +80,7 @@ export function tripContextText(
   const out = [head, "Expenses (newest first):"];
   let used = head.length + 30;
   for (const e of live) {
-    const line = `- ${day(e.spentAt)} ${e.title.slice(0, 50)} ${formatMoney(e.amount, e.currency)} (${e.category}), paid by ${name(e.paidBy)}, split ${e.splitType} among ${e.participants.map((p) => name(p.memberId)).join(", ")}`;
+    const line = `- ${day(e.spentAt)} ${e.title.slice(0, 50)} ${formatMoney(e.amount, e.currency)} (${e.category}), paid by ${name(e.paidBy)}, split ${e.splitType} among ${e.participants.map((participant) => name(participant.memberId)).join(", ")}`;
     if (used + line.length > max) {
       out.push(`…and ${live.length - (out.length - 2)} older expenses.`);
       break;

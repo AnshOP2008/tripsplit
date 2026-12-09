@@ -164,8 +164,8 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
   }, [tripId, uid, isAdmin]);
 
   return useMemo(() => {
-    const sortedStops = [...stops].sort((a, b) =>
-      a.position < b.position ? -1 : a.position > b.position ? 1 : a.id.localeCompare(b.id),
+    const sortedStops = [...stops].sort(
+      (a, b) => comparePosition(a.position, b.position) || a.id.localeCompare(b.id),
     );
     const sortedMembers = [...members].sort(
       (a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id),
@@ -209,6 +209,11 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
     error,
     pending,
   ]);
+}
+
+function comparePosition(left: string, right: string): number {
+  if (left < right) return -1;
+  return left > right ? 1 : 0;
 }
 
 /** Adapters from Firestore docs to the pure money engine's inputs. */

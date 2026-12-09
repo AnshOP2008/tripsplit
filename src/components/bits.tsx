@@ -142,6 +142,18 @@ export function Avatar({
   );
 }
 
+function chipTone(minor: number): string {
+  if (minor > 0) return "border-positive bg-positive/13 text-positive";
+  if (minor < 0) return "border-negative bg-negative/13 text-negative";
+  return "border-ink bg-muted text-muted-foreground";
+}
+
+function moneyTone(minor: number): string {
+  if (minor > 0) return "text-positive";
+  if (minor < 0) return "text-negative";
+  return "text-muted-foreground";
+}
+
 /** +/− balance chip: 1.5px ink border, pill, tinted by sign. */
 export function BalanceChip({
   minor,
@@ -152,12 +164,7 @@ export function BalanceChip({
   currency: string;
   className?: string;
 }) {
-  const tone =
-    minor > 0
-      ? "border-positive bg-positive/13 text-positive"
-      : minor < 0
-        ? "border-negative bg-negative/13 text-negative"
-        : "border-ink bg-muted text-muted-foreground";
+  const tone = chipTone(minor);
   return (
     <span
       className={cn(
@@ -195,15 +202,8 @@ export function Money({
   colored?: boolean;
 }) {
   return (
-    <span
-      className={cn(
-        "tabular whitespace-nowrap",
-        colored &&
-          (minor > 0 ? "text-positive" : minor < 0 ? "text-negative" : "text-muted-foreground"),
-        className,
-      )}
-    >
-      {formatMoney(minor, currency, { sign })}
+    <span className={cn("tabular whitespace-nowrap", colored && moneyTone(minor), className)}>
+      {formatMoney(minor, currency, sign === undefined ? {} : { sign })}
     </span>
   );
 }
@@ -267,7 +267,7 @@ export function Field({
 }: {
   label: string;
   hint?: string;
-  error?: string | null;
+  error?: string | null | undefined;
   children: React.ReactNode;
   htmlFor?: string;
 }) {
@@ -277,11 +277,8 @@ export function Field({
         {label}
       </label>
       {children}
-      {error ? (
-        <p className="text-xs text-destructive">{error}</p>
-      ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      ) : null}
+      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      {!error && hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }

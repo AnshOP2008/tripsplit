@@ -100,6 +100,12 @@ export function ExpenseSheetHeader({ editing, steps }: { editing: boolean; steps
   );
 }
 
+/** The save button's text: changes, the amount being added, or a plain save. */
+function saveLabel(editing: boolean, amountMinor: number, currency: string) {
+  if (editing) return "Save changes";
+  return amountMinor > 0 ? `Add ${formatMoney(amountMinor, currency)}` : "Save expense";
+}
+
 /** Sticky save bar; admins editing an existing expense also get the delete button. */
 export function ExpenseSheetFooter({
   editing,
@@ -135,11 +141,7 @@ export function ExpenseSheetFooter({
       )}
       <Button size="lg" className="flex-1" onClick={onSave} disabled={saveDisabled || saving}>
         {saving && <Spinner />}
-        {editing
-          ? "Save changes"
-          : amountMinor > 0
-            ? `Add ${formatMoney(amountMinor, currency)}`
-            : "Save expense"}
+        {saveLabel(editing, amountMinor, currency)}
       </Button>
     </div>
   );

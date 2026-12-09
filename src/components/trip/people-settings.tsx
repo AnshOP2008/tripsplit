@@ -177,6 +177,71 @@ export function ProfileCard() {
   );
 }
 
+type PolicyChoice = { value: JoinPolicy; label: string; desc: string; icon: typeof Lock };
+
+function PolicyOption({
+  policy,
+  selected,
+  onSelect,
+}: {
+  policy: PolicyChoice;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      role="radio"
+      aria-checked={selected}
+      onClick={() => !selected && onSelect()}
+      className={cn(
+        "flex min-h-12 w-full items-center gap-3 rounded-[8px] border-2 px-3 py-2 text-left",
+        selected ? "border-ink bg-secondary" : "border-border hover:border-ink",
+      )}
+    >
+      <policy.icon
+        className={cn(
+          "size-5 shrink-0",
+          selected ? "text-secondary-foreground" : "text-muted-foreground",
+        )}
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{policy.label}</span>
+        <span
+          className={cn(
+            "block text-xs",
+            selected ? "text-secondary-foreground" : "text-muted-foreground",
+          )}
+        >
+          {policy.desc}
+        </span>
+      </span>
+      <span
+        className={cn(
+          "relative h-6 w-10 shrink-0 rounded-full border-2 border-ink transition-colors",
+          selected ? "bg-primary" : "bg-muted",
+        )}
+        aria-hidden
+      >
+        <span
+          className={cn(
+            "absolute top-0.5 size-4 rounded-full border-2 border-ink bg-card transition-all",
+            selected ? "left-[18px]" : "left-0.5",
+          )}
+        />
+      </span>
+    </button>
+  );
+}
+
+async function run(promise: Promise<unknown>, success: string) {
+  try {
+    await promise;
+    toast.success(success);
+  } catch (failure) {
+    toast.error(failure instanceof Error ? failure.message : String(failure));
+  }
+}
+
 export function SettingsCard() {
   const ctx = useTripCtx();
   const trip = ctx.trip;
@@ -184,87 +249,39 @@ export function SettingsCard() {
     trip.budget ? String(fromMinor(trip.budget, trip.baseCurrency)) : "",
   );
   const [closing, setClosing] = useState(false);
-  const policies: { v: JoinPolicy; label: string; desc: string; icon: typeof Lock }[] = [
-    { v: "open", label: "Open", desc: "Anyone with the link joins right away", icon: Users },
+  const policies: PolicyChoice[] = [
+    { value: "open", label: "Open", desc: "Anyone with the link joins right away", icon: Users },
     {
-      v: "approval",
+      value: "approval",
       label: "Require approval",
       desc: "You approve each join request",
       icon: ShieldCheck,
     },
-    { v: "locked", label: "Locked", desc: "No new members can join", icon: Lock },
+    { value: "locked", label: "Locked", desc: "No new members can join", icon: Lock },
   ];
-  const run = async (p: Promise<unknown>, ok: string) => {
-    try {
-      await p;
-      toast.success(ok);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-  };
   return (
     <>
       <Card className="gap-3 px-(--card-spacing)">
         <h2 className="font-heading text-base font-bold">Who can join</h2>
         <div className="space-y-2" role="radiogroup" aria-label="Who can join">
-          {policies.map((p) => {
-            const on = trip.joinPolicy === p.v;
-            return (
-              <button
-                key={p.v}
-                role="radio"
-                aria-checked={on}
-                onClick={() =>
-                  !on &&
-                  run(
-                    updateTrip(
-                      trip.id,
-                      ctx.actor,
-                      { joinPolicy: p.v },
-                      `set joining to ${p.label.toLowerCase()}`,
-                    ),
-                    `Joining is now: ${p.label.toLowerCase()}`,
-                  )
-                }
-                className={cn(
-                  "flex min-h-12 w-full items-center gap-3 rounded-[8px] border-2 px-3 py-2 text-left",
-                  on ? "border-ink bg-secondary" : "border-border hover:border-ink",
-                )}
-              >
-                <p.icon
-                  className={cn(
-                    "size-5 shrink-0",
-                    on ? "text-secondary-foreground" : "text-muted-foreground",
-                  )}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{p.label}</span>
-                  <span
-                    className={cn(
-                      "block text-xs",
-                      on ? "text-secondary-foreground" : "text-muted-foreground",
-                    )}
-                  >
-                    {p.desc}
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    "relative h-6 w-10 shrink-0 rounded-full border-2 border-ink transition-colors",
-                    on ? "bg-primary" : "bg-muted",
-                  )}
-                  aria-hidden
-                >
-                  <span
-                    className={cn(
-                      "absolute top-0.5 size-4 rounded-full border-2 border-ink bg-card transition-all",
-                      on ? "left-[18px]" : "left-0.5",
-                    )}
-                  />
-                </span>
-              </button>
-            );
-          })}
+          {policies.map((policy) => (
+            <PolicyOption
+              key={policy.value}
+              policy={policy}
+              selected={trip.joinPolicy === policy.value}
+              onSelect={() =>
+                run(
+                  updateTrip(
+                    trip.id,
+                    ctx.actor,
+                    { joinPolicy: policy.value },
+                    `set joining to ${policy.label.toLowerCase()}`,
+                  ),
+                  `Joining is now: ${policy.label.toLowerCase()}`,
+                )
+              }
+            />
+          ))}
         </div>
         <Button
           variant="outline"
@@ -288,20 +305,20 @@ export function SettingsCard() {
               id="tbudget"
               inputMode="decimal"
               value={budget}
-              onChange={(e) => setBudget(e.target.value)}
+              onChange={(event) => setBudget(event.target.value)}
               placeholder="none"
             />
             <Button
               variant="outline"
               className="h-[42px]"
               onClick={() => {
-                const v = budget.trim() ? toMinor(budget, trip.baseCurrency) : null;
-                if (v !== null && !isPositive(v)) {
+                const amount = budget.trim() ? toMinor(budget, trip.baseCurrency) : null;
+                if (amount !== null && !isPositive(amount)) {
                   toast.error("Enter a positive amount");
                   return;
                 }
                 run(
-                  updateTrip(trip.id, ctx.actor, { budget: v }, "updated the budget"),
+                  updateTrip(trip.id, ctx.actor, { budget: amount }, "updated the budget"),
                   "Budget saved",
                 );
               }}

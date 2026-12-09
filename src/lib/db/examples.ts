@@ -70,6 +70,11 @@ function exampleExpense(b: Build, e: ExpenseSpec): Omit<Expense, "id"> {
   };
 }
 
+function messageKind(spec: MessageSpec): "poll" | "bill" | "text" {
+  if (spec.poll) return "poll";
+  return spec.bill ? "bill" : "text";
+}
+
 /** The quoted-message preview for a reply (nothing when the message is not a reply or its target is unknown). */
 function replyTo(m: MessageSpec, x: ExampleSpec, names: Record<string, string>, ids: string[]) {
   const target = m.reply === undefined ? undefined : x.messages[m.reply];
@@ -101,7 +106,7 @@ function exampleMessage(
     authorId: id(m.by),
     authorName: names[m.by] ?? m.by,
     at: at(m.at),
-    kind: m.poll ? "poll" : m.bill ? "bill" : "text",
+    kind: messageKind(m),
     ...(m.text ? { text: m.text } : {}),
     ...(m.pinned ? { pinned: true } : {}),
     ...replyTo(m, x, names, ids),

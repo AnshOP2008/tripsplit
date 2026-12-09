@@ -18,9 +18,7 @@ export function computeShares(expense: ExpenseInput, members?: MemberInfo[]): Sh
   }
 
   // Stable order so rounding is deterministic no matter how the client ordered people.
-  const sorted = [...parts].sort((a, b) =>
-    a.memberId < b.memberId ? -1 : a.memberId > b.memberId ? 1 : 0,
-  );
+  const sorted = [...parts].sort((a, b) => compareIds(a.memberId, b.memberId));
   const ids = sorted.map((p) => p.memberId);
   if (new Set(ids).size !== ids.length) throw new MoneyError("A person appears twice in the split");
 
@@ -90,6 +88,11 @@ export function computeBaseShares(expense: ExpenseInput, members?: MemberInfo[])
     [...shares.values()], // same order as the keys
   );
   return new Map(ids.map((id, i) => [id, converted[i] ?? 0]));
+}
+
+function compareIds(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
 }
 
 function roundHalfAway(x: number): number {

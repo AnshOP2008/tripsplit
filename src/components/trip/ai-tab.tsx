@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { History, Menu, MessageSquarePlus } from "lucide-react";
 import { AiIcon } from "@/components/ai-icon";
 import { Button } from "@/components/ui/button";
-import { askTripAI } from "@/lib/ai-client";
+import { askTripAI, type ChatTurn } from "@/lib/ai-client";
 import {
   emptyStore,
   HISTORY_SENT,
@@ -50,6 +50,90 @@ export const TRIP_PROMPTS = [
   "Make a packing list for this trip",
 ];
 
+function ChatHeader({
+  tripName,
+  onMenu,
+  onHistory,
+  onNewChat,
+}: {
+  tripName: string;
+  onMenu?: () => void;
+  onHistory: () => void;
+  onNewChat: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-2.5 border-b-2 border-ink px-3 py-2.5">
+      {onMenu && (
+        <Button
+          variant="outline"
+          size="icon"
+          className="md:hidden"
+          onClick={onMenu}
+          aria-label="Trip menu"
+        >
+          <Menu />
+        </Button>
+      )}
+      <span
+        className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink bg-card"
+        title="AI chat"
+      >
+        <AiIcon className="size-6" />
+      </span>
+      <span className="sr-only">AI chat for {tripName}</span>
+      <span className="flex-1" />
+      <Button
+        variant="outline"
+        size="sm"
+        className="md:hidden"
+        onClick={onHistory}
+        aria-label="Chat history"
+      >
+        <History /> History
+      </Button>
+      <Button variant="outline" size="sm" onClick={onNewChat} aria-label="New chat">
+        <MessageSquarePlus /> New chat
+      </Button>
+    </div>
+  );
+}
+
+function ChatMessages({
+  turns,
+  busy,
+  error,
+  tripName,
+  endRef,
+  onPick,
+}: {
+  turns: ChatTurn[];
+  busy: boolean;
+  error: string | null;
+  tripName: string;
+  endRef: RefObject<HTMLDivElement | null>;
+  onPick: (prompt: string) => void;
+}) {
+  return (
+    <div
+      className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/50 px-3 py-4"
+      aria-live="polite"
+      aria-label="AI chat messages"
+    >
+      {turns.length === 0 && !busy && (
+        <EmptyChat tripName={tripName} prompts={TRIP_PROMPTS} onPick={onPick} />
+      )}
+      {turns.map((turn, index) => (
+        <ChatBubble key={index} turn={turn} />
+      ))}
+      {busy && <ThinkingBubble />}
+      {error && (
+        <p className="text-center text-sm text-destructive">{error}. Try again in a minute.</p>
+      )}
+      <div ref={endRef} />
+    </div>
+  );
+}
+
 /**
  * The trip's AI chat, laid out like a phone messenger. Each trip has its own chats (kept on this
  * device); every question sends this trip's summary, a few totals from your other trips and the
@@ -69,25 +153,27 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
   const { user } = useSession();
   const { ins } = useTravelInsights(user?.uid);
 
-  const update = (fn: (s: AiStore) => AiStore) =>
-    setStore((s) => {
-      const n = fn(s);
-      saveStore(trip.id, n);
-      return n;
+  const update = (change: (current: AiStore) => AiStore) =>
+    setStore((previous) => {
+      const next = change(previous);
+      saveStore(trip.id, next);
+      return next;
     });
 
   // Load this trip's chats; a prompt from elsewhere (?ask=…) opens a fresh chat with it typed in.
   useEffect(() => {
-    let s = loadStore(trip.id);
+    let loaded = loadStore(trip.id);
     if (ask) {
-      s = withNewChat(s);
+      loaded = withNewChat(loaded);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- prompt handed over in the URL
       setText(ask);
       router.replace(`/trip/${trip.id}?tab=ai`, { scroll: false });
       setTimeout(() => inputRef.current?.focus(), FOCUS_AFTER_ASK_MS);
-    } else if (!s.current || !s.chats.some((c) => c.id === s.current)) s = withNewChat(s);
-    saveStore(trip.id, s);
-    setStore(s);
+    } else if (!loaded.current || !loaded.chats.some((c) => c.id === loaded.current)) {
+      loaded = withNewChat(loaded);
+    }
+    saveStore(trip.id, loaded);
+    setStore(loaded);
   }, [trip.id, ask, router]);
 
   const chat = store.chats.find((c) => c.id === store.current) ?? null;
@@ -123,33 +209,33 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
     return here + all;
   }, [trip, ctx.members, ctx.stops, ctx.legs, ctx.expenses, ctx.me, report, ins]);
 
-  async function send(q: string) {
-    const question = q.trim().slice(0, MAX_QUESTION_CHARS);
+  async function send(prompt: string) {
+    const question = prompt.trim().slice(0, MAX_QUESTION_CHARS);
     if (!question || busy || !chat) return;
     const id = chat.id;
     const history = [...chat.turns, { role: "user" as const, content: question }];
-    update((s) => withTurn(s, id, { role: "user", content: question }));
+    update((current) => withTurn(current, id, { role: "user", content: question }));
     setText("");
     setBusy(true);
     setError(null);
     try {
-      const r = await askTripAI(context, history.slice(-HISTORY_SENT));
-      update((s) => withTurn(s, id, { role: "assistant", content: r.data.reply }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "AI is busy right now");
+      const answer = await askTripAI(context, history.slice(-HISTORY_SENT));
+      update((current) => withTurn(current, id, { role: "assistant", content: answer.data.reply }));
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "AI is busy right now");
     } finally {
       setBusy(false);
     }
   }
 
   const newChat = () => {
-    update((s) => withNewChat(s));
+    update((current) => withNewChat(current));
     setListOpen(false);
     setError(null);
     setTimeout(() => inputRef.current?.focus(), FOCUS_AFTER_NEW_CHAT_MS);
   };
   const open = (id: string) => {
-    update((s) => ({ ...s, current: id }));
+    update((current) => ({ ...current, current: id }));
     setListOpen(false);
     setError(null);
   };
@@ -176,7 +262,7 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
           onBack={() => setListOpen(false)}
           onNew={newChat}
           onOpen={open}
-          onDelete={(id) => update((s) => withoutChat(s, id))}
+          onDelete={(id) => update((current) => withoutChat(current, id))}
         />
       </aside>
 
@@ -184,59 +270,20 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
         className={cn("min-h-0 flex-col", listOpen ? "hidden md:flex" : "flex")}
         aria-label="AI chat"
       >
-        {/* header, like a messenger */}
-        <div className="flex items-center gap-2.5 border-b-2 border-ink px-3 py-2.5">
-          {onMenu && (
-            <Button
-              variant="outline"
-              size="icon"
-              className="md:hidden"
-              onClick={onMenu}
-              aria-label="Trip menu"
-            >
-              <Menu />
-            </Button>
-          )}
-          <span
-            className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink bg-card"
-            title="AI chat"
-          >
-            <AiIcon className="size-6" />
-          </span>
-          <span className="sr-only">AI chat for {trip.name}</span>
-          <span className="flex-1" />
-          <Button
-            variant="outline"
-            size="sm"
-            className="md:hidden"
-            onClick={() => setListOpen(true)}
-            aria-label="Chat history"
-          >
-            <History /> History
-          </Button>
-          <Button variant="outline" size="sm" onClick={newChat} aria-label="New chat">
-            <MessageSquarePlus /> New chat
-          </Button>
-        </div>
-
-        {/* messages */}
-        <div
-          className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/50 px-3 py-4"
-          aria-live="polite"
-          aria-label="AI chat messages"
-        >
-          {turns.length === 0 && !busy && (
-            <EmptyChat tripName={trip.name} prompts={TRIP_PROMPTS} onPick={send} />
-          )}
-          {turns.map((turn, index) => (
-            <ChatBubble key={index} turn={turn} />
-          ))}
-          {busy && <ThinkingBubble />}
-          {error && (
-            <p className="text-center text-sm text-destructive">{error}. Try again in a minute.</p>
-          )}
-          <div ref={endRef} />
-        </div>
+        <ChatHeader
+          tripName={trip.name}
+          {...(onMenu && { onMenu })}
+          onHistory={() => setListOpen(true)}
+          onNewChat={newChat}
+        />
+        <ChatMessages
+          turns={turns}
+          busy={busy}
+          error={error}
+          tripName={trip.name}
+          endRef={endRef}
+          onPick={send}
+        />
 
         <AiComposer text={text} onText={setText} busy={busy} inputRef={inputRef} onSend={send} />
       </section>
