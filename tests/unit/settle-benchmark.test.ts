@@ -22,7 +22,9 @@ function rng(seed: number) {
 
 function randomNets(n: number, seed: number): Record<string, number> {
   const next = rng(seed);
-  const vals = Array.from({ length: n - 1 }, () => Math.round((next() - 0.5) * 2_000_000)).map((v) => v || 1);
+  const vals = Array.from({ length: n - 1 }, () => Math.round((next() - 0.5) * 2_000_000)).map(
+    (v) => v || 1,
+  );
   const last = -vals.reduce((a, b) => a + b, 0);
   // Keep the last person non-zero so the group size is exactly n.
   if (last === 0) {

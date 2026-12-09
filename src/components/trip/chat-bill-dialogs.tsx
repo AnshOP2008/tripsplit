@@ -5,12 +5,27 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Field, Money, Spinner } from "@/components/bits";
 import type { BillMessage } from "@/lib/domain";
 import { markBillAdded, setClaim } from "@/lib/db/chat-ops";
 import { addExpense } from "@/lib/db/ops";
-import { billParticipants, billShares, formatMoney, fromMinor, isActiveAt, isPositive, toMinor } from "@/lib/money";
+import {
+  billParticipants,
+  billShares,
+  formatMoney,
+  fromMinor,
+  isActiveAt,
+  isPositive,
+  toMinor,
+} from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 
@@ -24,7 +39,9 @@ export function ClaimDialog({ m, open, onOpenChange }: BillDialogProps) {
   const ctx = useTripCtx();
   const uid = ctx.actor.uid;
   const current = m.claims?.[uid];
-  const [amount, setAmount] = useState(current ? String(fromMinor(current.amount, ctx.currency)) : "");
+  const [amount, setAmount] = useState(
+    current ? String(fromMinor(current.amount, ctx.currency)) : "",
+  );
   const [items, setItems] = useState(current?.items ?? "");
   const minor = amount ? toMinor(amount, ctx.currency) : 0;
   const claimedByOthers = Object.entries(m.claims ?? {})
@@ -33,7 +50,14 @@ export function ClaimDialog({ m, open, onOpenChange }: BillDialogProps) {
   const tooMuch = minor + claimedByOthers > m.bill.total;
   const save = async (remove = false) => {
     try {
-      await setClaim(ctx.trip.id, m.id, uid, remove ? null : { amount: minor, items: items.trim().slice(0, CLAIM_ITEMS_MAX), at: Date.now() });
+      await setClaim(
+        ctx.trip.id,
+        m.id,
+        uid,
+        remove
+          ? null
+          : { amount: minor, items: items.trim().slice(0, CLAIM_ITEMS_MAX), at: Date.now() },
+      );
       onOpenChange(false);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -49,11 +73,28 @@ export function ClaimDialog({ m, open, onOpenChange }: BillDialogProps) {
             ). Others claimed <Money minor={claimedByOthers} currency={ctx.currency} /> so far.
           </DialogDescription>
         </DialogHeader>
-        <Field label={`Amount (${ctx.currency})`} htmlFor="claimamt" error={tooMuch ? "That's more than what's left on the bill." : null}>
-          <Input id="claimamt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 450" autoFocus />
+        <Field
+          label={`Amount (${ctx.currency})`}
+          htmlFor="claimamt"
+          error={tooMuch ? "That's more than what's left on the bill." : null}
+        >
+          <Input
+            id="claimamt"
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="e.g. 450"
+            autoFocus
+          />
         </Field>
         <Field label="What was it? (optional)" htmlFor="claimitems">
-          <Input id="claimitems" value={items} onChange={(e) => setItems(e.target.value)} maxLength={CLAIM_ITEMS_MAX} placeholder="e.g. Paneer tikka, lassi" />
+          <Input
+            id="claimitems"
+            value={items}
+            onChange={(e) => setItems(e.target.value)}
+            maxLength={CLAIM_ITEMS_MAX}
+            placeholder="e.g. Paneer tikka, lassi"
+          />
         </Field>
         <DialogFooter className="gap-2">
           {current && (
@@ -76,7 +117,10 @@ export function AddBillDialog({ m, open, onOpenChange }: BillDialogProps) {
   const bill = m.bill;
   const [remainder, setRemainder] = useState<"payer" | "equal">("payer");
   const [busy, setBusy] = useState(false);
-  const claims = Object.entries(m.claims ?? {}).map(([memberId, c]) => ({ memberId, amount: c.amount }));
+  const claims = Object.entries(m.claims ?? {}).map(([memberId, c]) => ({
+    memberId,
+    amount: c.amount,
+  }));
   const claimed = claims.reduce((s, c) => s + c.amount, 0);
   const unclaimed = bill.total - claimed;
   let shares: Map<string, number> | null = null;
@@ -130,12 +174,16 @@ export function AddBillDialog({ m, open, onOpenChange }: BillDialogProps) {
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Add as expense</DialogTitle>
-          <DialogDescription>Each person&apos;s share is what they claimed. It goes into Expenses and balances as an exact split.</DialogDescription>
+          <DialogDescription>
+            Each person&apos;s share is what they claimed. It goes into Expenses and balances as an
+            exact split.
+          </DialogDescription>
         </DialogHeader>
         {unclaimed > 0 && (
           <div className="space-y-1.5" role="radiogroup" aria-label="Unclaimed amount">
             <p className="text-sm">
-              <Money minor={unclaimed} currency={ctx.currency} className="font-bold" /> wasn&apos;t claimed. Who covers it?
+              <Money minor={unclaimed} currency={ctx.currency} className="font-bold" /> wasn&apos;t
+              claimed. Who covers it?
             </p>
             {(["payer", "equal"] as const).map((r) => (
               <button

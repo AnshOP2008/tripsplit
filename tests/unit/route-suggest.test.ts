@@ -9,7 +9,8 @@ const pushkar = { lat: 26.4897, lng: 74.5511 };
 const mumbai = { lat: 19.076, lng: 72.8777 };
 
 describe("suggestMode", () => {
-  it("walks very short hops", () => expect(suggestMode(pushkar, { lat: 26.49, lng: 74.555 }).mode).toBe("walk"));
+  it("walks very short hops", () =>
+    expect(suggestMode(pushkar, { lat: 26.49, lng: 74.555 }).mode).toBe("walk"));
   it("drives short legs", () => expect(suggestMode(ajmer, pushkar).mode).toBe("car"));
   it("flies long legs", () => expect(suggestMode(delhi, mumbai).mode).toBe("flight"));
   it("gives a positive duration and a reason", () => {

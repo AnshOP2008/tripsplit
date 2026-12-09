@@ -4,8 +4,17 @@ import { doc, writeBatch } from "firebase/firestore";
 import { generateKeyBetween } from "fractional-indexing";
 import { nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
-import { type ChecklistItem, type Expense, type Leg, type Member, type Message, type Settlement, type Stop, type TravelMode } from "@/lib/domain";
-import { createTrip, memberColor, startOfDay, type Actor } from "./ops";
+import {
+  type ChecklistItem,
+  type Expense,
+  type Leg,
+  type Member,
+  type Message,
+  type Settlement,
+  type Stop,
+} from "@/lib/domain";
+import { DEMO_LEG_MODES, demoChecklist, demoPeople, demoStops } from "./demo-data";
+import { createTrip, startOfDay, type Actor } from "./ops";
 
 /**
  * One-click demo = the exact sample scenario from the problem statement (PDF §9).
@@ -22,7 +31,8 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
   const startDate = ymd(start);
   const endDate = ymd(today);
   const day0 = startOfDay(startDate, tz);
-  const at = (day: number, hour: number, min = 0) => day0 + (day - 1) * 86_400_000 + hour * 3_600_000 + min * 60_000;
+  const at = (day: number, hour: number, min = 0) =>
+    day0 + (day - 1) * 86_400_000 + hour * 3_600_000 + min * 60_000;
 
   const tripId = await createTrip(
     { uid: actor.uid, name: "Aman" },
@@ -49,11 +59,7 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
   const ref = (c: string, id: string) => doc(db, "trips", tripId, c, id);
 
   // Members who are not using the app in the demo (they could claim their spot via the invite link).
-  const people: { id: string; name: string; joinedAt: number; color: string }[] = [
-    { id: "m_riya", name: "Riya", joinedAt: at(1, 6), color: memberColor(1) },
-    { id: "m_karan", name: "Karan", joinedAt: at(1, 6), color: memberColor(2) },
-    { id: "m_neha", name: "Neha", joinedAt: at(4, 9, 30), color: memberColor(3) }, // joins on Day 4
-  ];
+  const people = demoPeople(at);
   for (const p of people) {
     const m: Omit<Member, "id"> = {
       uid: null,
@@ -68,58 +74,7 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
 
   // Replace the default 2-stop route with Delhi → Jaipur → Ajmer → Pushkar → Udaipur.
   // (Ajmer was "added on Day 3 between Jaipur and Pushkar".)
-  const stops: { id: string; name: string; place: string; lat: number; lng: number; arrive: number | null; depart: number | null; notes: string }[] = [
-    {
-      id: "s_delhi",
-      name: "Delhi",
-      place: "Delhi, India",
-      lat: 28.6139,
-      lng: 77.209,
-      arrive: null,
-      depart: at(1, 6),
-      notes: "Meet at New Delhi station, 5:45 AM. Shatabdi to Jaipur.",
-    },
-    {
-      id: "s_jaipur",
-      name: "Jaipur",
-      place: "Jaipur, Rajasthan, India",
-      lat: 26.9124,
-      lng: 75.7873,
-      arrive: at(1, 10, 30),
-      depart: at(3, 9),
-      notes: "Hotel near Hawa Mahal. Amber Fort on Day 2 morning.",
-    },
-    {
-      id: "s_ajmer",
-      name: "Ajmer",
-      place: "Ajmer, Rajasthan, India",
-      lat: 26.4499,
-      lng: 74.6399,
-      arrive: at(3, 11, 30),
-      depart: at(3, 16),
-      notes: "Added on Day 3. Ajmer Sharif Dargah.",
-    },
-    {
-      id: "s_pushkar",
-      name: "Pushkar",
-      place: "Pushkar, Rajasthan, India",
-      lat: 26.4897,
-      lng: 74.5511,
-      arrive: at(3, 17),
-      depart: at(5, 8),
-      notes: "Sunset at Savitri Temple. Neha joins here on Day 4.",
-    },
-    {
-      id: "s_udaipur",
-      name: "Udaipur",
-      place: "Udaipur, Rajasthan, India",
-      lat: 24.5854,
-      lng: 73.7125,
-      arrive: at(5, 15),
-      depart: null,
-      notes: "Lake Pichola boat ride.",
-    },
-  ];
+  const stops = demoStops(at);
   let pos: string | null = null;
   for (const s of stops) {
     pos = generateKeyBetween(pos, null);
@@ -139,18 +94,25 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
     };
     batch.set(ref("stops", s.id), st);
   }
-  const modes: TravelMode[] = ["train", "car", "car", "bus"];
+  const modes = DEMO_LEG_MODES;
   for (const [i, from] of stops.entries()) {
     const to = stops[i + 1];
     const mode = modes[i];
     if (!to || !mode) continue; // the last stop has no leg after it
-    const l: Omit<Leg, "id"> = { fromId: from.id, toId: to.id, mode, updatedAt: now, updatedBy: actor.uid };
+    const l: Omit<Leg, "id"> = {
+      fromId: from.id,
+      toId: to.id,
+      mode,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    };
     batch.set(ref("legs", `${from.id}__${to.id}`), l);
   }
 
   const exp = (
     id: string,
-    e: Partial<Expense> & Pick<Expense, "title" | "amount" | "category" | "spentAt" | "paidBy" | "participants">,
+    e: Partial<Expense> &
+      Pick<Expense, "title" | "amount" | "category" | "spentAt" | "paidBy" | "participants">,
   ): [string, Omit<Expense, "id">] => [
     id,
     {
@@ -204,7 +166,12 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
   for (const [id, e] of expenses) batch.set(ref("expenses", id), e);
   // ---- Chat, polls, a bill post, a pending payment and a checklist, so every feature has something to show.
   const me = actor.uid;
-  const who: Record<string, string> = { [me]: "Aman", m_riya: "Riya", m_karan: "Karan", m_neha: "Neha" };
+  const who: Record<string, string> = {
+    [me]: "Aman",
+    m_riya: "Riya",
+    m_karan: "Karan",
+    m_neha: "Neha",
+  };
   let mi = 0;
   const msg = (authorId: string, atMs: number, section: string, m: Partial<Message>) => {
     const id = `msg_${String(++mi).padStart(2, "0")}`;
@@ -246,34 +213,70 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
   msg("m_riya", at(4, 21), "general", {
     kind: "bill",
     text: "Lassi and snacks by Pushkar lake. Tap “I had this” and type your part!",
-    bill: { title: "Lassi & snacks, Pushkar", total: 64000, paidBy: "m_riya", spentAt: at(4, 20, 30), category: "food", expenseId: null, remainder: "payer" },
+    bill: {
+      title: "Lassi & snacks, Pushkar",
+      total: 64000,
+      paidBy: "m_riya",
+      spentAt: at(4, 20, 30),
+      category: "food",
+      expenseId: null,
+      remainder: "payer",
+    },
     claims: {
       m_riya: { amount: 18000, items: "Mango lassi, kachori", at: at(4, 21, 2) },
       m_karan: { amount: 22000, items: "2 lassis, samosa", at: at(4, 21, 5) },
     },
   });
-  msg("m_neha", at(4, 9, 35), "travel", { text: "Taking the 7 AM bus from Ajmer, reaching Pushkar around 9:30 🚌" });
-  msg("m_karan", at(3, 10), "travel", { text: "Ajmer → Pushkar is only ~30 min by car. We can leave Ajmer by 4 PM and still catch the sunset." });
-  msg("m_neha", at(5, 9), "payments", { text: "Sent ₹300 for the scooter on UPI. Aman, please confirm when you see it 🙏" });
+  msg("m_neha", at(4, 9, 35), "travel", {
+    text: "Taking the 7 AM bus from Ajmer, reaching Pushkar around 9:30 🚌",
+  });
+  msg("m_karan", at(3, 10), "travel", {
+    text: "Ajmer → Pushkar is only ~30 min by car. We can leave Ajmer by 4 PM and still catch the sunset.",
+  });
+  msg("m_neha", at(5, 9), "payments", {
+    text: "Sent ₹300 for the scooter on UPI. Aman, please confirm when you see it 🙏",
+  });
   // More everyday chat, so the group chat looks lived-in.
   msg("m_karan", at(1, 6, 20), "general", { text: "On the Shatabdi! Window seats 🚆" });
-  msg("m_riya", at(1, 10, 45), "travel", { text: "Reached Jaipur. Hotel is a 10 min walk from Hawa Mahal." });
-  const amber = msg("m_karan", at(1, 19), "travel", { text: "Amber Fort opens at 8. Leave the hotel by 7:30 tomorrow?" });
+  msg("m_riya", at(1, 10, 45), "travel", {
+    text: "Reached Jaipur. Hotel is a 10 min walk from Hawa Mahal.",
+  });
+  const amber = msg("m_karan", at(1, 19), "travel", {
+    text: "Amber Fort opens at 8. Leave the hotel by 7:30 tomorrow?",
+  });
   msg(me, at(1, 19, 5), "travel", {
     text: "Yes, and the elephant ride is a no from me 🙅",
-    replyTo: { id: amber, authorName: "Karan", snippet: "Amber Fort opens at 8. Leave the hotel by 7:30 tomorrow?" },
+    replyTo: {
+      id: amber,
+      authorName: "Karan",
+      snippet: "Amber Fort opens at 8. Leave the hotel by 7:30 tomorrow?",
+    },
   });
   msg("m_riya", at(2, 9, 30), "general", { text: "Amber Fort views are unreal 🏰" });
   msg("m_karan", at(2, 13), "general", { text: "Lunch at LMB, try the ghewar!" });
   msg("m_riya", at(2, 20, 45), "payments", { text: "Chokhi Dhani dinner is on me, added it ✅" });
-  msg("m_karan", at(3, 8, 45), "travel", { text: "Change of plan: let's add Ajmer between Jaipur and Pushkar. It's on the way." });
-  msg(me, at(3, 8, 50), "travel", { text: "Done, added Ajmer as a stop. The route and map updated for everyone." });
+  msg("m_karan", at(3, 8, 45), "travel", {
+    text: "Change of plan: let's add Ajmer between Jaipur and Pushkar. It's on the way.",
+  });
+  msg(me, at(3, 8, 50), "travel", {
+    text: "Done, added Ajmer as a stop. The route and map updated for everyone.",
+  });
   msg("m_riya", at(3, 12, 30), "general", { text: "The Dargah was so peaceful 🙏" });
-  msg("m_karan", at(3, 18, 30), "general", { text: "Sunset from Savitri Temple 🌅 worth the climb" });
-  msg("m_neha", at(4, 9, 40), "general", { text: "Hi all! Just joined in Pushkar 👋 Only add me to things from today." });
-  msg("m_riya", at(4, 9, 45), "general", { text: "Welcome Neha! The app already leaves you out of the Jaipur costs." });
-  msg("m_karan", at(4, 11, 10), "payments", { text: "Scooter rental for all 4 of us, ₹1,200. Added." });
-  msg("m_neha", at(4, 18), "travel", { text: "Camel safari at the dunes tomorrow morning before we leave?" });
+  msg("m_karan", at(3, 18, 30), "general", {
+    text: "Sunset from Savitri Temple 🌅 worth the climb",
+  });
+  msg("m_neha", at(4, 9, 40), "general", {
+    text: "Hi all! Just joined in Pushkar 👋 Only add me to things from today.",
+  });
+  msg("m_riya", at(4, 9, 45), "general", {
+    text: "Welcome Neha! The app already leaves you out of the Jaipur costs.",
+  });
+  msg("m_karan", at(4, 11, 10), "payments", {
+    text: "Scooter rental for all 4 of us, ₹1,200. Added.",
+  });
+  msg("m_neha", at(4, 18), "travel", {
+    text: "Camel safari at the dunes tomorrow morning before we leave?",
+  });
   msg(me, at(5, 8, 15), "travel", { text: "Bus to Udaipur leaves at 8:30. See you at the stand!" });
   msg("m_riya", at(5, 16), "general", { text: "Udaipur! Lake Pichola boat ride at 5 🚤" });
   msg("m_karan", at(2, 21, 30), "exp:e_dinner", { text: "Was the tip included in this?" });
@@ -295,14 +298,17 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
   };
   batch.set(ref("settlements", "p_neha"), pay);
 
-  const list: [string, ChecklistItem["kind"], boolean, string | null][] = [
-    ["Power bank and chargers", "packing", true, me],
-    ["Sunscreen and caps", "packing", false, "m_riya"],
-    ["Book the Lake Pichola boat ride", "todo", false, "m_karan"],
-    ["Print hotel vouchers", "todo", true, me],
-  ];
+  const list = demoChecklist(me);
   list.forEach(([text, kind, done, assignee], i) => {
-    const c: Omit<ChecklistItem, "id"> = { text, kind, done, doneBy: done ? assignee : null, assignee, createdBy: me, createdAt: now + i };
+    const c: Omit<ChecklistItem, "id"> = {
+      text,
+      kind,
+      done,
+      doneBy: done ? assignee : null,
+      assignee,
+      createdBy: me,
+      createdAt: now + i,
+    };
     batch.set(ref("checklist", `c_${i}`), c);
   });
 
@@ -311,7 +317,8 @@ export async function createDemoTrip(actor: Actor): Promise<string> {
     actorUid: actor.uid,
     actorName: "TripSplit",
     type: "demo",
-    summary: "set up this demo from the sample scenario: Delhi → Jaipur → Ajmer → Pushkar → Udaipur, Neha joins on Day 4",
+    summary:
+      "set up this demo from the sample scenario: Delhi → Jaipur → Ajmer → Pushkar → Udaipur, Neha joins on Day 4",
     at: now + 10,
   });
   await batch.commit();

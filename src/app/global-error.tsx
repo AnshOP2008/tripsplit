@@ -4,7 +4,14 @@
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", background: "#FFFDF5", color: "#111110" }}>
+      <body
+        style={{
+          margin: 0,
+          fontFamily: "system-ui, sans-serif",
+          background: "#FFFDF5",
+          color: "#111110",
+        }}
+      >
         <title>Something went wrong · TripSplit</title>
         <main style={{ maxWidth: 420, margin: "15vh auto", padding: 24, textAlign: "center" }}>
           <h1 style={{ fontSize: 24 }}>TripSplit couldn&apos;t load</h1>

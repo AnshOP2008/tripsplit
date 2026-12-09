@@ -7,9 +7,22 @@ import { CATEGORY_META } from "@/lib/labels";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Avatar, BalanceChip, EmptyState, Money } from "@/components/bits";
-import { computeBalances, explainBalance, isActiveAt, settlementPlan, whoPaysNext, type Transfer } from "@/lib/money";
+import {
+  computeBalances,
+  explainBalance,
+  isActiveAt,
+  settlementPlan,
+  whoPaysNext,
+  type Transfer,
+} from "@/lib/money";
 import { startOfDay } from "@/lib/db/ops";
 import { formatDateTime, tripDayNumber } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -22,12 +35,17 @@ export function BalancesTab() {
   const trip = ctx.trip;
   const nowTs = useNow();
   const start = startOfDay(trip.startDate, trip.timeZone);
-  const end = Math.max(nowTs, startOfDay(trip.endDate, trip.timeZone) + 86_399_000, ...ctx.expenses.map((e) => e.spentAt));
+  const end = Math.max(
+    nowTs,
+    startOfDay(trip.endDate, trip.timeZone) + 86_399_000,
+    ...ctx.expenses.map((e) => e.spentAt),
+  );
   const [asOf, setAsOf] = useState<number | null>(null);
   const [explain, setExplain] = useState<string | null>(null);
 
   const balances = useMemo(
-    () => (asOf === null ? ctx.balances : computeBalances(ctx.infos, ctx.inputs, ctx.settleInputs, asOf)),
+    () =>
+      asOf === null ? ctx.balances : computeBalances(ctx.infos, ctx.inputs, ctx.settleInputs, asOf),
     [asOf, ctx.balances, ctx.infos, ctx.inputs, ctx.settleInputs],
   );
   const transfers = useMemo(() => {
@@ -38,12 +56,18 @@ export function BalancesTab() {
     }
   }, [ctx.balances]);
   const max = Math.max(1, ...[...balances.values()].map((b) => Math.abs(b.net)));
-  const next = whoPaysNext(ctx.balances, new Set(ctx.members.filter((m) => m.periods.some((p) => p.leftAt === null)).map((m) => m.id)));
+  const next = whoPaysNext(
+    ctx.balances,
+    new Set(ctx.members.filter((m) => m.periods.some((p) => p.leftAt === null)).map((m) => m.id)),
+  );
 
   // Inline "Why does X owe?" card (desktop): defaults to whoever owes the most.
   const [why, setWhy] = useState<string | null>(null);
   const whyId = why ?? next ?? ctx.members[0]?.id ?? null;
-  const days = Math.max(1, Math.round((startOfDay(trip.endDate, trip.timeZone) - start) / 86_400_000) + 1);
+  const days = Math.max(
+    1,
+    Math.round((startOfDay(trip.endDate, trip.timeZone) - start) / 86_400_000) + 1,
+  );
   const dayNow = asOf === null ? null : tripDayNumber(asOf, trip.startDate, trip.timeZone);
 
   if (ctx.expenses.length === 0 && ctx.settlements.length === 0)
@@ -62,7 +86,9 @@ export function BalancesTab() {
           <div className="flex flex-wrap items-center justify-between gap-2 px-(--card-spacing)">
             <p className="eyebrow">Balances as of</p>
             <Badge variant={asOf === null ? "default" : "secondary"} className="tabular">
-              {asOf === null ? "Now · live" : `Day ${dayNow} · ${formatDateTime(asOf, trip.timeZone)}`}
+              {asOf === null
+                ? "Now · live"
+                : `Day ${dayNow} · ${formatDateTime(asOf, trip.timeZone)}`}
             </Badge>
           </div>
           <div className="space-y-2 px-(--card-spacing)">
@@ -77,12 +103,19 @@ export function BalancesTab() {
               }}
               aria-label="See balances at any point in the trip"
             />
-            <div className="flex justify-between text-[11px] font-semibold text-muted-foreground tabular" aria-hidden>
+            <div
+              className="flex justify-between text-[11px] font-semibold text-muted-foreground tabular"
+              aria-hidden
+            >
               {Array.from({ length: Math.min(days, 10) }, (_, i) => (
-                <span key={i}>D{Math.round((i * (days - 1)) / Math.max(1, Math.min(days, 10) - 1)) + 1}</span>
+                <span key={i}>
+                  D{Math.round((i * (days - 1)) / Math.max(1, Math.min(days, 10) - 1)) + 1}
+                </span>
               ))}
             </div>
-            <p className="text-xs text-muted-foreground">Drag to replay balances at any point in the trip.</p>
+            <p className="text-xs text-muted-foreground">
+              Drag to replay balances at any point in the trip.
+            </p>
           </div>
         </Card>
 
@@ -95,7 +128,10 @@ export function BalancesTab() {
               return (
                 <li key={m.id}>
                   <button
-                    className={cn("w-full rounded-[8px] py-2.5 text-left", whyId === m.id && "lg:bg-muted/50")}
+                    className={cn(
+                      "w-full rounded-[8px] py-2.5 text-left",
+                      whyId === m.id && "lg:bg-muted/50",
+                    )}
                     onClick={() => {
                       setWhy(m.id);
                       if (!window.matchMedia("(min-width: 1024px)").matches) setExplain(m.id);
@@ -107,7 +143,9 @@ export function BalancesTab() {
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
                           {m.name}
-                          {m.id === ctx.me?.id && <span className="font-normal text-muted-foreground">(you)</span>}
+                          {m.id === ctx.me?.id && (
+                            <span className="font-normal text-muted-foreground">(you)</span>
+                          )}
                           {m.role === "admin" && (
                             <Badge variant="secondary" className="h-5 text-[10px]">
                               Admin
@@ -116,12 +154,16 @@ export function BalancesTab() {
                         </p>
                         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
                           <div
-                            className={cn("h-full rounded-full", b.net >= 0 ? "bg-positive" : "bg-negative")}
+                            className={cn(
+                              "h-full rounded-full",
+                              b.net >= 0 ? "bg-positive" : "bg-negative",
+                            )}
                             style={{ width: `${b.net === 0 ? 0 : pct}%` }}
                           />
                         </div>
                         <p className="mt-1 text-[11px] text-muted-foreground">
-                          {b.net > 0 ? "gets back" : b.net < 0 ? "owes" : "settled"} · paid <Money minor={b.paid} currency={ctx.currency} /> · share{" "}
+                          {b.net > 0 ? "gets back" : b.net < 0 ? "owes" : "settled"} · paid{" "}
+                          <Money minor={b.paid} currency={ctx.currency} /> · share{" "}
                           <Money minor={b.consumed} currency={ctx.currency} />
                         </p>
                       </div>
@@ -138,7 +180,8 @@ export function BalancesTab() {
           <div className="flex items-center gap-3 rounded-[10px] border-2 border-ink bg-card p-3 text-sm shadow-btn">
             <HandCoins className="size-5 shrink-0 text-primary-text" />
             <p>
-              <b>{ctx.memberById.get(next)?.name}</b> should pick up the next bill. They owe the most right now.
+              <b>{ctx.memberById.get(next)?.name}</b> should pick up the next bill. They owe the
+              most right now.
             </p>
           </div>
         )}
@@ -147,7 +190,9 @@ export function BalancesTab() {
       </div>
 
       <div className="space-y-4">
-        {whyId && <WhyCard memberId={whyId} className="hidden lg:flex" onMore={() => setExplain(whyId)} />}
+        {whyId && (
+          <WhyCard memberId={whyId} className="hidden lg:flex" onMore={() => setExplain(whyId)} />
+        )}
         <SettlePlan transfers={transfers} />
       </div>
 
@@ -157,10 +202,21 @@ export function BalancesTab() {
 }
 
 /** "Why does Karan owe ₹2,900?": each expense or payment with its category icon and signed effect, then Net. */
-function WhyCard({ memberId, className, onMore }: { memberId: string; className?: string; onMore: () => void }) {
+function WhyCard({
+  memberId,
+  className,
+  onMore,
+}: {
+  memberId: string;
+  className?: string;
+  onMore: () => void;
+}) {
   const ctx = useTripCtx();
   const m = ctx.memberById.get(memberId);
-  const lines = useMemo(() => explainBalance(memberId, ctx.infos, ctx.inputs, ctx.settleInputs), [memberId, ctx.infos, ctx.inputs, ctx.settleInputs]);
+  const lines = useMemo(
+    () => explainBalance(memberId, ctx.infos, ctx.inputs, ctx.settleInputs),
+    [memberId, ctx.infos, ctx.inputs, ctx.settleInputs],
+  );
   const net = lines.at(-1)?.running ?? 0;
   if (!m) return null;
   const verb = net < 0 ? "owe" : net > 0 ? "get back" : "stand at";
@@ -181,13 +237,27 @@ function WhyCard({ memberId, className, onMore }: { memberId: string; className?
           const M = e ? CATEGORY_META[e.category] : null;
           return (
             <li key={l.kind + l.id} className="flex items-center gap-2">
-              {M ? <M.icon className="size-4 shrink-0" style={{ color: M.color }} /> : <CheckCircle2 className="size-4 shrink-0 text-positive" />}
+              {M ? (
+                <M.icon className="size-4 shrink-0" style={{ color: M.color }} />
+              ) : (
+                <CheckCircle2 className="size-4 shrink-0 text-positive" />
+              )}
               <span className="min-w-0 flex-1 truncate">
                 {l.title}
-                {e && e.paidBy !== memberId && <span className="text-muted-foreground"> ÷{e.participants.length}</span>}
-                {e && e.paidBy === memberId && <span className="text-muted-foreground"> (paid)</span>}
+                {e && e.paidBy !== memberId && (
+                  <span className="text-muted-foreground"> ÷{e.participants.length}</span>
+                )}
+                {e && e.paidBy === memberId && (
+                  <span className="text-muted-foreground"> (paid)</span>
+                )}
               </span>
-              <Money minor={l.delta} currency={ctx.currency} sign colored className="font-semibold" />
+              <Money
+                minor={l.delta}
+                currency={ctx.currency}
+                sign
+                colored
+                className="font-semibold"
+              />
             </li>
           );
         })}
@@ -209,7 +279,11 @@ function ExplainDialog({ memberId, onClose }: { memberId: string | null; onClose
   );
   const excluded = useMemo(() => {
     const info = ctx.infos.find((x) => x.id === memberId);
-    return info ? ctx.expenses.filter((e) => !lines.some((l) => l.id === e.id) && !isActiveAt(info, e.spentAt)) : [];
+    return info
+      ? ctx.expenses.filter(
+          (e) => !lines.some((l) => l.id === e.id) && !isActiveAt(info, e.spentAt),
+        )
+      : [];
   }, [memberId, ctx.expenses, ctx.infos, lines]);
   const net = lines.at(-1)?.running ?? 0;
   return (
@@ -217,9 +291,12 @@ function ExplainDialog({ memberId, onClose }: { memberId: string | null; onClose
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            Why {m?.id === ctx.me?.id ? "your" : `${m?.name}'s`} balance is <Money minor={net} currency={ctx.currency} sign colored />
+            Why {m?.id === ctx.me?.id ? "your" : `${m?.name}'s`} balance is{" "}
+            <Money minor={net} currency={ctx.currency} sign colored />
           </DialogTitle>
-          <DialogDescription>Every expense and payment that changed it, oldest first. Paid minus share = effect.</DialogDescription>
+          <DialogDescription>
+            Every expense and payment that changed it, oldest first. Paid minus share = effect.
+          </DialogDescription>
         </DialogHeader>
         <table className="w-full text-sm">
           <thead className="text-xs text-muted-foreground">
@@ -236,12 +313,20 @@ function ExplainDialog({ memberId, onClose }: { memberId: string | null; onClose
                 <td className="py-1.5 pr-2">
                   <span className="flex items-center gap-1">
                     {l.title}
-                    {l.explicit && <Lock className="size-3 text-warning" aria-label="Included by admin" />}
+                    {l.explicit && (
+                      <Lock className="size-3 text-warning" aria-label="Included by admin" />
+                    )}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">{formatDateTime(l.at, ctx.trip.timeZone)}</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {formatDateTime(l.at, ctx.trip.timeZone)}
+                  </span>
                 </td>
-                <td className="py-1.5 text-right tabular">{l.paid ? <Money minor={l.paid} currency={ctx.currency} /> : "—"}</td>
-                <td className="py-1.5 text-right tabular">{l.share ? <Money minor={l.share} currency={ctx.currency} /> : "—"}</td>
+                <td className="py-1.5 text-right tabular">
+                  {l.paid ? <Money minor={l.paid} currency={ctx.currency} /> : "—"}
+                </td>
+                <td className="py-1.5 text-right tabular">
+                  {l.share ? <Money minor={l.share} currency={ctx.currency} /> : "—"}
+                </td>
                 <td className="py-1.5 text-right font-medium tabular">
                   <Money minor={l.running} currency={ctx.currency} sign colored />
                 </td>
@@ -249,10 +334,13 @@ function ExplainDialog({ memberId, onClose }: { memberId: string | null; onClose
             ))}
           </tbody>
         </table>
-        {lines.length === 0 && <p className="text-sm text-muted-foreground">Nothing affects this balance yet.</p>}
+        {lines.length === 0 && (
+          <p className="text-sm text-muted-foreground">Nothing affects this balance yet.</p>
+        )}
         {excluded.length > 0 && (
           <p className="rounded-[8px] border-[1.5px] border-warning bg-warning/10 p-2.5 text-xs">
-            Not charged for {excluded.map((e) => `“${e.title}”`).join(", ")} because {m?.name} wasn’t on the trip at that time.
+            Not charged for {excluded.map((e) => `“${e.title}”`).join(", ")} because {m?.name}{" "}
+            wasn’t on the trip at that time.
           </p>
         )}
       </DialogContent>

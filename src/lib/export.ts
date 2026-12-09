@@ -45,7 +45,13 @@ export function downloadCsv(ctx: TripCtx) {
       const input = ctx.inputs.find((x) => x.id === e.id);
       const shares = input ? computeBaseShares(input, ctx.infos) : new Map<string, number>();
       return [
-        formatDateTime(e.spentAt, t.timeZone, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+        formatDateTime(e.spentAt, t.timeZone, {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
         e.title,
         e.category,
         ctx.memberById.get(e.paidBy)?.name ?? "",
@@ -56,7 +62,11 @@ export function downloadCsv(ctx: TripCtx) {
         ...ctx.members.map((m) => fromMinor(shares.get(m.id) ?? 0, t.baseCurrency)),
       ];
     });
-  save(`${t.name.replace(/\W+/g, "-")}-expenses.csv`, [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
+  save(
+    `${t.name.replace(/\W+/g, "-")}-expenses.csv`,
+    [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n"),
+    "text/csv",
+  );
 }
 
 /** Plain-text summary for WhatsApp / chat. */
@@ -68,10 +78,15 @@ export function settlementText(ctx: TripCtx): string {
     `🧾 ${t.name}: settlement`,
     `Total spent: ${formatMoney(r.total, t.baseCurrency)} across ${r.expenseCount} expenses`,
     "",
-    ...r.perPerson.map((p) => `• ${name(p.memberId)}: paid ${formatMoney(p.paid, t.baseCurrency)}, share ${formatMoney(p.consumed, t.baseCurrency)}`),
+    ...r.perPerson.map(
+      (p) =>
+        `• ${name(p.memberId)}: paid ${formatMoney(p.paid, t.baseCurrency)}, share ${formatMoney(p.consumed, t.baseCurrency)}`,
+    ),
     "",
     r.transfers.length ? "To settle up:" : "Everyone is settled up 🎉",
-    ...r.transfers.map((x) => `➡️ ${name(x.from)} pays ${name(x.to)} ${formatMoney(x.amount, t.baseCurrency)}`),
+    ...r.transfers.map(
+      (x) => `➡️ ${name(x.from)} pays ${name(x.to)} ${formatMoney(x.amount, t.baseCurrency)}`,
+    ),
     "",
     "Made with TripSplit",
   ];

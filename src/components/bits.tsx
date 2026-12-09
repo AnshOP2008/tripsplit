@@ -15,11 +15,23 @@ const PIN = "M24 4C15.2 4 9 10.6 9 19c0 10.6 15 25 15 25s15-14.4 15-25C39 10.6 3
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, "");
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} className={cn("shrink-0", className)} aria-hidden>
+    <svg
+      viewBox="0 0 48 48"
+      width={size}
+      height={size}
+      className={cn("shrink-0", className)}
+      aria-hidden
+    >
       <defs>
         <mask id={`cut${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="52" height="52">
           <rect x="-2" y="-2" width="52" height="52" fill="#fff" />
-          <path d={PIN} transform="translate(2.4 2) scale(.9)" fill="#000" stroke="#000" strokeWidth="2.6" />
+          <path
+            d={PIN}
+            transform="translate(2.4 2) scale(.9)"
+            fill="#000"
+            stroke="#000"
+            strokeWidth="2.6"
+          />
         </mask>
         <mask id={`hole${id}`} maskUnits="userSpaceOnUse" x="-2" y="-2" width="52" height="52">
           <rect x="-2" y="-2" width="52" height="52" fill="#fff" />
@@ -27,21 +39,49 @@ export function LogoMark({ size = 32, className }: { size?: number; className?: 
         </mask>
       </defs>
       <g mask={`url(#cut${id})`}>
-        <path d={PIN} transform="translate(-5.48 8) scale(.72)" className="fill-[#FF5C39] dark:fill-[#FF7A5C]" />
-        <path d={PIN} transform="translate(18.92 8) scale(.72)" className="fill-[#7C5CFF] dark:fill-[#9F87FF]" />
+        <path
+          d={PIN}
+          transform="translate(-5.48 8) scale(.72)"
+          className="fill-[#FF5C39] dark:fill-[#FF7A5C]"
+        />
+        <path
+          d={PIN}
+          transform="translate(18.92 8) scale(.72)"
+          className="fill-[#7C5CFF] dark:fill-[#9F87FF]"
+        />
       </g>
       <g mask={`url(#hole${id})`}>
-        <path d={PIN} transform="translate(2.4 2) scale(.9)" className="fill-[#7DB300] dark:fill-[#C6F432]" />
+        <path
+          d={PIN}
+          transform="translate(2.4 2) scale(.9)"
+          className="fill-[#7DB300] dark:fill-[#C6F432]"
+        />
       </g>
     </svg>
   );
 }
 
-export function Logo({ className, size = 30, href = "/" }: { className?: string; size?: number; href?: string }) {
+export function Logo({
+  className,
+  size = 30,
+  href = "/",
+}: {
+  className?: string;
+  size?: number;
+  href?: string;
+}) {
   return (
-    <Link href={href} className={cn("inline-flex items-center rounded-md", className)} style={{ gap: size * 0.25 }} aria-label="TripSplit home">
+    <Link
+      href={href}
+      className={cn("inline-flex items-center rounded-md", className)}
+      style={{ gap: size * 0.25 }}
+      aria-label="TripSplit home"
+    >
       <LogoMark size={size} />
-      <span className="font-heading font-bold" style={{ fontSize: size * 0.62, letterSpacing: "-0.025em", lineHeight: 1 }}>
+      <span
+        className="font-heading font-bold"
+        style={{ fontSize: size * 0.62, letterSpacing: "-0.025em", lineHeight: 1 }}
+      >
         <span className="text-[#111111] dark:text-[#F4F4F0]">Trip</span>
         <span className="text-[#7DB300] dark:text-[#C6F432]">Split</span>
       </span>
@@ -81,20 +121,37 @@ export function Avatar({
   online?: boolean;
 }) {
   return (
-    <span className={cn("relative inline-grid shrink-0", className)} style={{ width: size, height: size }} aria-hidden>
+    <span
+      className={cn("relative inline-grid shrink-0", className)}
+      style={{ width: size, height: size }}
+      aria-hidden
+    >
       <span
-        className={cn("grid size-full place-items-center rounded-full font-semibold text-white select-none", ring && "ring-2 ring-card")}
+        className={cn(
+          "grid size-full place-items-center rounded-full font-semibold text-white select-none",
+          ring && "ring-2 ring-card",
+        )}
         style={{ background: color, fontSize: Math.max(10, size * 0.4) }}
       >
         {initials(name) || "?"}
       </span>
-      {online && <span className="absolute -right-0.5 -bottom-0.5 size-[38%] max-h-3 max-w-3 rounded-full border-2 border-card bg-[#22C55E]" />}
+      {online && (
+        <span className="absolute -right-0.5 -bottom-0.5 size-[38%] max-h-3 max-w-3 rounded-full border-2 border-card bg-[#22C55E]" />
+      )}
     </span>
   );
 }
 
 /** +/− balance chip: 1.5px ink border, pill, tinted by sign. */
-export function BalanceChip({ minor, currency, className }: { minor: number; currency: string; className?: string }) {
+export function BalanceChip({
+  minor,
+  currency,
+  className,
+}: {
+  minor: number;
+  currency: string;
+  className?: string;
+}) {
   const tone =
     minor > 0
       ? "border-positive bg-positive/13 text-positive"
@@ -102,13 +159,25 @@ export function BalanceChip({ minor, currency, className }: { minor: number; cur
         ? "border-negative bg-negative/13 text-negative"
         : "border-ink bg-muted text-muted-foreground";
   return (
-    <span className={cn("inline-flex h-7 items-center rounded-full border-[1.5px] px-2.5 text-[13px] font-bold tabular whitespace-nowrap", tone, className)}>
+    <span
+      className={cn(
+        "inline-flex h-7 items-center rounded-full border-[1.5px] px-2.5 text-[13px] font-bold tabular whitespace-nowrap",
+        tone,
+        className,
+      )}
+    >
       {minor === 0 ? "settled" : formatMoney(minor, currency, { sign: true })}
     </span>
   );
 }
 
-export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
+export function Eyebrow({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return <p className={cn("eyebrow", className)}>{children}</p>;
 }
 
@@ -127,16 +196,31 @@ export function Money({
 }) {
   return (
     <span
-      className={cn("tabular whitespace-nowrap", colored && (minor > 0 ? "text-positive" : minor < 0 ? "text-negative" : "text-muted-foreground"), className)}
+      className={cn(
+        "tabular whitespace-nowrap",
+        colored &&
+          (minor > 0 ? "text-positive" : minor < 0 ? "text-negative" : "text-muted-foreground"),
+        className,
+      )}
     >
       {formatMoney(minor, currency, { sign })}
     </span>
   );
 }
 
-export function NativeSelect({ className, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+export function NativeSelect({
+  className,
+  children,
+  ...props
+}: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn("h-[42px] w-full rounded-[8px] border-2 border-input bg-card px-2.5 text-sm disabled:opacity-50", className)} {...props}>
+    <select
+      className={cn(
+        "h-[42px] w-full rounded-[8px] border-2 border-input bg-card px-2.5 text-sm disabled:opacity-50",
+        className,
+      )}
+      {...props}
+    >
       {children}
     </select>
   );
@@ -193,7 +277,11 @@ export function Field({
         {label}
       </label>
       {children}
-      {error ? <p className="text-xs text-destructive">{error}</p> : hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {error ? (
+        <p className="text-xs text-destructive">{error}</p>
+      ) : hint ? (
+        <p className="text-xs text-muted-foreground">{hint}</p>
+      ) : null}
     </div>
   );
 }

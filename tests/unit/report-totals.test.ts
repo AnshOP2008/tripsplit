@@ -1,13 +1,25 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { baseAmount, buildReport, computeBaseShares, verifySettlement, type ExpenseInput, type MemberInfo, type SettlementInput } from "@/lib/money";
+import {
+  baseAmount,
+  buildReport,
+  computeBaseShares,
+  verifySettlement,
+  type ExpenseInput,
+  type MemberInfo,
+  type SettlementInput,
+} from "@/lib/money";
 import { at } from "../support/at";
 
 /** The end-of-trip report: every breakdown must add up to the same money. */
 const IDS = ["a", "b", "c", "d", "e"];
 const CATS = ["food", "stay", "transport", "activities", "shopping"];
 const T0 = Date.UTC(2026, 11, 1, 4, 30);
-const members: MemberInfo[] = IDS.map((id) => ({ id, name: id, periods: [{ joinedAt: 0, leftAt: null }] }));
+const members: MemberInfo[] = IDS.map((id) => ({
+  id,
+  name: id,
+  periods: [{ joinedAt: 0, leftAt: null }],
+}));
 
 const expense = fc
   .record({
@@ -31,7 +43,9 @@ const expense = fc
     participants: r.who.map((memberId) => ({ memberId })),
     category: r.cat,
   }));
-const expenses = fc.array(expense, { maxLength: 25 }).map((es) => es.map((e, i) => ({ ...e, id: `e${i}` })));
+const expenses = fc
+  .array(expense, { maxLength: 25 })
+  .map((es) => es.map((e, i) => ({ ...e, id: `e${i}` })));
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
 describe("buildReport: totals agree with each other", () => {
@@ -82,10 +96,12 @@ describe("buildReport: totals agree with each other", () => {
     fc.assert(
       fc.property(expenses, (es) => {
         const r = buildReport(members, es);
-        for (let i = 1; i < r.byCategory.length; i++) expect(at(r.byCategory, i - 1).amount).toBeGreaterThanOrEqual(at(r.byCategory, i).amount);
+        for (let i = 1; i < r.byCategory.length; i++)
+          expect(at(r.byCategory, i - 1).amount).toBeGreaterThanOrEqual(at(r.byCategory, i).amount);
         expect(r.topCategory).toBe(r.byCategory[0]?.category ?? null);
         const maxDay = Math.max(0, ...r.byDay.map((d) => d.amount));
-        if (r.priciestDay) expect(r.byDay.find((d) => d.day === r.priciestDay)?.amount).toBe(maxDay);
+        if (r.priciestDay)
+          expect(r.byDay.find((d) => d.day === r.priciestDay)?.amount).toBe(maxDay);
       }),
       { numRuns: 100 },
     );
@@ -145,7 +161,14 @@ describe("buildReport: totals agree with each other", () => {
 
   it("days are the trip's calendar days: 23:30 IST and 00:30 IST the next day are separate", () => {
     const at = (iso: string) => Date.parse(iso);
-    const base = { title: "t", currency: "INR", fxRate: 1, paidBy: "a", splitType: "equal" as const, participants: [{ memberId: "a" }] };
+    const base = {
+      title: "t",
+      currency: "INR",
+      fxRate: 1,
+      paidBy: "a",
+      splitType: "equal" as const,
+      participants: [{ memberId: "a" }],
+    };
     const r = buildReport(members, [
       { ...base, id: "1", amount: 100, spentAt: at("2026-12-03T23:30:00+05:30") },
       { ...base, id: "2", amount: 200, spentAt: at("2026-12-04T00:30:00+05:30") },

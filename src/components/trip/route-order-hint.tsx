@@ -33,14 +33,21 @@ export function RouteOrderHint({ stops }: { stops: Stop[] }) {
   }
 
   return (
-    <section aria-labelledby="route-order-title" data-testid="route-order-hint" className="rounded-[10px] border-2 border-ink bg-card p-3 text-sm shadow-card">
+    <section
+      aria-labelledby="route-order-title"
+      data-testid="route-order-hint"
+      className="rounded-[10px] border-2 border-ink bg-card p-3 text-sm shadow-card"
+    >
       <h3 id="route-order-title" className="flex items-center gap-1.5 font-heading font-bold">
         <Shuffle className="size-4" aria-hidden="true" /> Shorter stop order
       </h3>
       <p className="mt-1">
         {names.join(" → ")} saves about <strong>{formatDistance(suggestion.savedM)}</strong>.
       </p>
-      <p className="mt-0.5 text-xs text-muted-foreground">Start and end stay the same. Straight-line estimate; travel modes for changed legs reset to car.</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        Start and end stay the same. Straight-line estimate; travel modes for changed legs reset to
+        car.
+      </p>
       <Button size="sm" className="mt-2" onClick={apply} disabled={busy}>
         {busy ? "Reordering…" : "Use this order"}
       </Button>

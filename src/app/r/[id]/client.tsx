@@ -30,7 +30,11 @@ export default function PublicReportClient() {
     );
   if (data === undefined)
     return (
-      <div className="mx-auto max-w-3xl space-y-4 p-4" aria-busy="true" aria-label="Loading summary">
+      <div
+        className="mx-auto max-w-3xl space-y-4 p-4"
+        aria-busy="true"
+        aria-label="Loading summary"
+      >
         <Skeleton className="h-10 w-2/3" />
         <Skeleton className="h-36" />
         <Skeleton className="h-64" />
@@ -59,7 +63,8 @@ export default function PublicReportClient() {
   const maxCat = Math.max(1, ...r.byCategory.map((c) => c.amount));
   const maxDay = Math.max(1, ...r.byDay.map((d) => d.amount));
   const maxPC = Math.max(1, ...r.perPerson.map((p) => Math.max(p.paid, p.consumed)));
-  const fmtDay = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const fmtDay = (d: string) =>
+    new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
   return (
     <div className="mx-auto max-w-4xl space-y-4 px-4 py-5 md:py-8">
@@ -69,7 +74,12 @@ export default function PublicReportClient() {
       </header>
       <p className="flex items-center gap-2 rounded-[10px] border-2 border-dashed border-ink bg-card px-3 py-2 text-xs">
         <Eye className="size-4 shrink-0" /> Read-only summary shared by {data.publishedBy} · updated{" "}
-        {new Date(data.publishedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+        {new Date(data.publishedAt).toLocaleString("en-IN", {
+          day: "numeric",
+          month: "short",
+          hour: "numeric",
+          minute: "2-digit",
+        })}
         {data.closed ? " · final" : " · trip still going"}
       </p>
 
@@ -83,7 +93,9 @@ export default function PublicReportClient() {
         <p className="mt-1 text-[13px]">
           Total trip cost · {r.expenseCount} expenses · {data.members.length} people
         </p>
-        {data.route.length > 0 && <p className="mt-2 text-[13px] font-semibold">{data.route.join(" → ")}</p>}
+        {data.route.length > 0 && (
+          <p className="mt-2 text-[13px] font-semibold">{data.route.join(" → ")}</p>
+        )}
       </section>
 
       <div className="grid grid-cols-1 gap-4 *:min-w-0 md:grid-cols-2">
@@ -99,7 +111,13 @@ export default function PublicReportClient() {
                     <Money minor={p.net} currency={cur} sign colored className="font-bold" />
                   </div>
                   <Bar label="Paid" value={p.paid} max={maxPC} cur={cur} className="bg-positive" />
-                  <Bar label="Consumed" value={p.consumed} max={maxPC} cur={cur} className="bg-negative" />
+                  <Bar
+                    label="Consumed"
+                    value={p.consumed}
+                    max={maxPC}
+                    cur={cur}
+                    className="bg-negative"
+                  />
                 </li>
               );
             })}
@@ -112,17 +130,23 @@ export default function PublicReportClient() {
           ) : (
             <ul className="space-y-2">
               {r.transfers.map((t) => (
-                <li key={`${t.from}-${t.to}`} className="flex items-center gap-2 rounded-[8px] border-2 border-ink p-2.5 text-sm">
+                <li
+                  key={`${t.from}-${t.to}`}
+                  className="flex items-center gap-2 rounded-[8px] border-2 border-ink p-2.5 text-sm"
+                >
                   <span className="font-semibold">{person(t.from)?.name}</span>
                   <ArrowRight className="size-4 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate font-semibold">{person(t.to)?.name}</span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">
+                    {person(t.to)?.name}
+                  </span>
                   <Money minor={t.amount} currency={cur} className="font-bold" />
                 </li>
               ))}
             </ul>
           )}
           <p className="mt-2 text-xs text-muted-foreground">
-            {r.transfers.length} payment{r.transfers.length === 1 ? "" : "s"} instead of {Math.max(r.unsimplifiedCount, r.transfers.length)}.
+            {r.transfers.length} payment{r.transfers.length === 1 ? "" : "s"} instead of{" "}
+            {Math.max(r.unsimplifiedCount, r.transfers.length)}.
           </p>
         </Panel>
 
@@ -137,7 +161,13 @@ export default function PublicReportClient() {
                     <Money minor={c.amount} currency={cur} className="font-semibold" />
                   </div>
                   <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full" style={{ width: `${(c.amount / maxCat) * 100}%`, background: meta?.color ?? "#94a3b8" }} />
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${(c.amount / maxCat) * 100}%`,
+                        background: meta?.color ?? "#94a3b8",
+                      }}
+                    />
                   </div>
                 </li>
               );
@@ -170,7 +200,8 @@ export default function PublicReportClient() {
       </div>
 
       <p className="text-center text-xs text-muted-foreground">
-        Made with TripSplit: plan a multi-stop trip, split costs fairly, settle with the fewest payments.{" "}
+        Made with TripSplit: plan a multi-stop trip, split costs fairly, settle with the fewest
+        payments.{" "}
         <Link href="/" className="font-semibold underline">
           Plan your own trip
         </Link>
@@ -188,12 +219,27 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Bar({ label, value, max, cur, className }: { label: string; value: number; max: number; cur: string; className: string }) {
+function Bar({
+  label,
+  value,
+  max,
+  cur,
+  className,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  cur: string;
+  className: string;
+}) {
   return (
     <div className="flex items-center gap-2 text-[11px]">
       <span className="w-16 text-muted-foreground">{label}</span>
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-        <div className={`h-full rounded-full ${className}`} style={{ width: `${(value / max) * 100}%` }} />
+        <div
+          className={`h-full rounded-full ${className}`}
+          style={{ width: `${(value / max) * 100}%` }}
+        />
       </div>
       <Money minor={value} currency={cur} className="w-20 text-right" />
     </div>

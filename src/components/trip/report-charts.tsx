@@ -1,6 +1,18 @@
 "use client";
 
-import { Bar, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  Line,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Card } from "@/components/ui/card";
 import { Avatar, Money } from "@/components/bits";
 import { formatMoney, type TripReport } from "@/lib/money";
@@ -20,12 +32,26 @@ const MIN_BAR_WIDTH_PX = 4;
 
 /** Shared Recharts tooltip styling that follows the app theme. */
 const CHART_TOOLTIP = {
-  contentStyle: { borderRadius: 8, fontSize: 12, border: "2px solid var(--ink)", background: "var(--card)", color: "var(--card-foreground)" },
+  contentStyle: {
+    borderRadius: 8,
+    fontSize: 12,
+    border: "2px solid var(--ink)",
+    background: "var(--card)",
+    color: "var(--card-foreground)",
+  },
   cursor: { fill: "var(--muted)" },
 };
 
 /** Donut of spending per category, with a legend showing each amount and share. */
-export function CategoryCard({ catData, total, cur }: { catData: ReportCategory[]; total: number; cur: string }) {
+export function CategoryCard({
+  catData,
+  total,
+  cur,
+}: {
+  catData: ReportCategory[];
+  total: number;
+  cur: string;
+}) {
   return (
     <Card className="gap-2">
       <h2 className="px-(--card-spacing) font-heading text-base font-bold">By category</h2>
@@ -33,7 +59,15 @@ export function CategoryCard({ catData, total, cur }: { catData: ReportCategory[
         <div className="relative size-36 shrink-0">
           <ResponsiveContainer>
             <PieChart>
-              <Pie data={catData} dataKey="amount" nameKey="label" innerRadius="60%" outerRadius="100%" stroke="var(--card)" strokeWidth={2}>
+              <Pie
+                data={catData}
+                dataKey="amount"
+                nameKey="label"
+                innerRadius="60%"
+                outerRadius="100%"
+                stroke="var(--card)"
+                strokeWidth={2}
+              >
                 {catData.map((c) => (
                   <Cell key={c.category} fill={c.color} />
                 ))}
@@ -59,7 +93,9 @@ export function CategoryCard({ catData, total, cur }: { catData: ReportCategory[
                 <span className="min-w-0 flex-1 truncate">{c.label}</span>
                 <span className="text-right">
                   <Money minor={c.amount} currency={cur} className="block font-bold" />
-                  <span className="text-[11px] text-muted-foreground">{Math.round((c.amount / total) * 100)}%</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {Math.round((c.amount / total) * 100)}%
+                  </span>
                 </span>
               </li>
             );
@@ -72,7 +108,8 @@ export function CategoryCard({ catData, total, cur }: { catData: ReportCategory[
 
 /** Bars for each day's spending with a running-total line on top. */
 export function DayChartCard({ dayData, cur }: { dayData: ReportDay[]; cur: string }) {
-  const axisMoney = (v: number) => formatMoney(Math.round(v), cur, { compact: v >= COMPACT_AXIS_FROM_MINOR });
+  const axisMoney = (v: number) =>
+    formatMoney(Math.round(v), cur, { compact: v >= COMPACT_AXIS_FROM_MINOR });
   return (
     <Card className="gap-2">
       <h2 className="px-(--card-spacing) font-heading text-base font-bold">Day-wise spending</h2>
@@ -80,7 +117,13 @@ export function DayChartCard({ dayData, cur }: { dayData: ReportDay[]; cur: stri
         <ResponsiveContainer>
           <ComposedChart data={dayData} margin={{ left: 0, right: 0, top: 8 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-            <XAxis dataKey="short" tickLine={false} axisLine={false} fontSize={11} tick={{ fill: "var(--muted-foreground)" }} />
+            <XAxis
+              dataKey="short"
+              tickLine={false}
+              axisLine={false}
+              fontSize={11}
+              tick={{ fill: "var(--muted-foreground)" }}
+            />
             <YAxis
               yAxisId="l"
               tickFormatter={axisMoney}
@@ -93,11 +136,28 @@ export function DayChartCard({ dayData, cur }: { dayData: ReportDay[]; cur: stri
             <YAxis yAxisId="r" orientation="right" hide />
             <Tooltip
               formatter={(v) => formatMoney(Number(v), cur)}
-              labelFormatter={(l, p) => `${p?.[0]?.payload?.label ?? l} · ${p?.[0]?.payload?.day ?? ""}`}
+              labelFormatter={(l, p) =>
+                `${p?.[0]?.payload?.label ?? l} · ${p?.[0]?.payload?.day ?? ""}`
+              }
               {...CHART_TOOLTIP}
             />
-            <Bar yAxisId="l" dataKey="amount" name="Spent that day" fill="var(--chart-1)" stroke="var(--ink)" strokeWidth={1.5} radius={[4, 4, 0, 0]} />
-            <Line yAxisId="r" dataKey="cumulative" name="Running total" stroke="var(--chart-3)" strokeWidth={2} dot={{ r: 3 }} />
+            <Bar
+              yAxisId="l"
+              dataKey="amount"
+              name="Spent that day"
+              fill="var(--chart-1)"
+              stroke="var(--ink)"
+              strokeWidth={1.5}
+              radius={[4, 4, 0, 0]}
+            />
+            <Line
+              yAxisId="r"
+              dataKey="cumulative"
+              name="Running total"
+              stroke="var(--chart-3)"
+              strokeWidth={2}
+              dot={{ r: 3 }}
+            />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -116,7 +176,10 @@ export function DayChartCard({ dayData, cur }: { dayData: ReportDay[]; cur: stri
 /** Per person: what they paid against what they consumed, scaled to the largest amount, plus their net. */
 export function PaidVsConsumedCard({ people, cur }: { people: ReportPerson[]; cur: string }) {
   const largest = Math.max(1, ...people.map((p) => Math.max(p.paid, p.consumed)));
-  const bar = (amount: number) => ({ width: `${(amount / largest) * 100}%`, minWidth: amount ? MIN_BAR_WIDTH_PX : 0 });
+  const bar = (amount: number) => ({
+    width: `${(amount / largest) * 100}%`,
+    minWidth: amount ? MIN_BAR_WIDTH_PX : 0,
+  });
   return (
     <Card className="gap-2">
       <h2 className="px-(--card-spacing) font-heading text-base font-bold">Paid vs consumed</h2>
@@ -127,14 +190,28 @@ export function PaidVsConsumedCard({ people, cur }: { people: ReportPerson[]; cu
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center gap-2">
                 <div className="h-2.5 rounded-full bg-chart-1" style={bar(p.paid)} />
-                <Money minor={p.paid} currency={cur} className="text-[11px] text-muted-foreground" />
+                <Money
+                  minor={p.paid}
+                  currency={cur}
+                  className="text-[11px] text-muted-foreground"
+                />
               </div>
               <div className="flex items-center gap-2">
                 <div className="h-2.5 rounded-full bg-chart-2" style={bar(p.consumed)} />
-                <Money minor={p.consumed} currency={cur} className="text-[11px] text-muted-foreground" />
+                <Money
+                  minor={p.consumed}
+                  currency={cur}
+                  className="text-[11px] text-muted-foreground"
+                />
               </div>
             </div>
-            <Money minor={p.net} currency={cur} sign colored className="w-20 text-right text-xs font-bold" />
+            <Money
+              minor={p.net}
+              currency={cur}
+              sign
+              colored
+              className="w-20 text-right text-xs font-bold"
+            />
           </li>
         ))}
       </ul>

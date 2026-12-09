@@ -41,7 +41,10 @@ const eslintConfig = defineConfig([
 
   // The local expense parser reads natural chat text ("Rahul paid 1.2k for dinner"), so its patterns are long by nature.
   // Every input is capped first (500 chars for a chat line, 20 000 for OCR text), which bounds backtracking; tests cover them.
-  { files: ["src/lib/ai-client.ts"], rules: { "sonarjs/regex-complexity": "off", "sonarjs/super-linear-regex": "off" } },
+  {
+    files: ["src/lib/ai-client.ts"],
+    rules: { "sonarjs/regex-complexity": "off", "sonarjs/super-linear-regex": "off" },
+  },
   // Seed data for the example trips: long by nature, no logic.
   { files: ["src/lib/db/examples-data.ts"], rules: { "max-lines": "off" } },
   // Full jsx-a11y recommended set (eslint-config-next enables only a few of its rules).
@@ -54,7 +57,10 @@ const eslintConfig = defineConfig([
       // Opening a sheet or dialog moves focus to its first field, as the WAI-ARIA dialog pattern asks.
       "jsx-a11y/no-autofocus": "off",
       // Labels wrap our Switch/Input components, which render the real control.
-      "jsx-a11y/label-has-associated-control": ["error", { controlComponents: ["Switch", "Checkbox", "Input", "NativeSelect"], depth: 3 }],
+      "jsx-a11y/label-has-associated-control": [
+        "error",
+        { controlComponents: ["Switch", "Checkbox", "Input", "NativeSelect"], depth: 3 },
+      ],
     },
   },
   {

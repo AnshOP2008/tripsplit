@@ -20,7 +20,16 @@ export interface ExampleSpec {
   days: number;
   budget: number;
   people: { id: string; name: string; join?: When; leave?: When }[];
-  stops: { id: string; name: string; place: string; lat: number; lng: number; arrive?: When; depart?: When; notes: string }[];
+  stops: {
+    id: string;
+    name: string;
+    place: string;
+    lat: number;
+    lng: number;
+    arrive?: When;
+    depart?: When;
+    notes: string;
+  }[];
   modes: TravelMode[];
   expenses: {
     id: string;
@@ -45,7 +54,13 @@ export interface ExampleSpec {
     pinned?: boolean;
     reply?: number; // index of an earlier message
     poll?: { question: string; options: string[]; votes: Record<string, number> };
-    bill?: { title: string; total: number; paidBy: string; at: When; claims: Record<string, [number, string]> };
+    bill?: {
+      title: string;
+      total: number;
+      paidBy: string;
+      at: When;
+      claims: Record<string, [number, string]>;
+    };
   }[];
   pending?: { from: string; amount: number; at: When; note: string };
   checklist: [string, ChecklistItem["kind"], boolean, string | null][];

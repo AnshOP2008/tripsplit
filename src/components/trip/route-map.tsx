@@ -38,7 +38,10 @@ function arc(a: [number, number], b: [number, number], steps = 32): [number, num
   const out: [number, number][] = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    out.push([(1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2, (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2]);
+    out.push([
+      (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2,
+      (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2,
+    ]);
   }
   return out;
 }
@@ -60,13 +63,24 @@ function Fit({ points }: { points: [number, number][] }) {
   return null;
 }
 
-type MapLine = { id: string; path: [number, number][]; color: string; dash?: string; label: string; detail: string[] };
+type MapLine = {
+  id: string;
+  path: [number, number][];
+  color: string;
+  dash?: string;
+  label: string;
+  detail: string[];
+};
 
 /** One line per pair of consecutive located stops, in the leg's travel-mode colour. */
 function mapLines(stops: Stop[], legs: Leg[], timeZone: string | undefined): MapLine[] {
   const out: MapLine[] = [];
   const when = (t: number) =>
-    formatDateTime(t, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, { weekday: "short", hour: "numeric", minute: "2-digit" });
+    formatDateTime(t, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, {
+      weekday: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    });
   for (let i = 0; i < stops.length - 1; i++) {
     const a = stops[i];
     const b = stops[i + 1];
@@ -110,26 +124,45 @@ function legPath(a: LatLng, b: LatLng, leg: Leg | undefined, mode: TravelMode): 
 
 /** "≈ 2 h 10 min · 120 km": the leg's routed time, or an estimate for its mode when it has none. */
 function legSummary(a: LatLng, b: LatLng, leg: Leg | undefined, mode: TravelMode): string {
-  if (leg?.durationS) return `${leg.estimated ? "≈ " : ""}${formatDuration(leg.durationS)} · ${formatDistance(leg.distanceM ?? 0)}`;
+  if (leg?.durationS)
+    return `${leg.estimated ? "≈ " : ""}${formatDuration(leg.durationS)} · ${formatDistance(leg.distanceM ?? 0)}`;
   const e = estimateRoute(a, b, mode);
   return `≈ ${formatDuration(e.durationS)} · ${formatDistance(e.distanceM)} (estimate)`;
 }
 
 /** OpenStreetMap route map. Each leg is drawn in its travel mode's colour and dash style. */
-export default function RouteMap({ stops, legs, showLabels = true, timeZone }: { stops: Stop[]; legs: Leg[]; showLabels?: boolean; timeZone?: string }) {
+export default function RouteMap({
+  stops,
+  legs,
+  showLabels = true,
+  timeZone,
+}: {
+  stops: Stop[];
+  legs: Leg[];
+  showLabels?: boolean;
+  timeZone?: string;
+}) {
   const located = stops.filter((s) => s.lat != null && s.lng != null);
-  const points = useMemo(() => located.flatMap((s) => pinOf(s) ?? []).map((p): [number, number] => [p.lat, p.lng]), [located]);
+  const points = useMemo(
+    () => located.flatMap((s) => pinOf(s) ?? []).map((p): [number, number] => [p.lat, p.lng]),
+    [located],
+  );
   const [failures, setFailures] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const lines = useMemo(() => mapLines(stops, legs, timeZone), [stops, legs, timeZone]);
 
   if (failures > 6)
     return (
-      <div className="grid h-full min-h-56 place-items-center bg-muted/60 p-6 text-center" role="status">
+      <div
+        className="grid h-full min-h-56 place-items-center bg-muted/60 p-6 text-center"
+        role="status"
+      >
         <div className="space-y-2">
           <MapPinOff className="mx-auto size-7 text-accent" />
           <p className="font-heading font-bold">Map couldn&apos;t load</p>
-          <p className="text-sm text-muted-foreground">Your route is safe. The list view still works.</p>
+          <p className="text-sm text-muted-foreground">
+            Your route is safe. The list view still works.
+          </p>
           <Button
             variant="outline"
             size="sm"
@@ -159,7 +192,17 @@ export default function RouteMap({ stops, legs, showLabels = true, timeZone }: {
         eventHandlers={{ tileerror: () => setFailures((n) => n + 1) }}
       />
       {lines.map((l) => (
-        <Polyline key={l.id} positions={l.path} pathOptions={{ color: l.color, weight: 5, opacity: 0.95, dashArray: l.dash, lineCap: "round" }}>
+        <Polyline
+          key={l.id}
+          positions={l.path}
+          pathOptions={{
+            color: l.color,
+            weight: 5,
+            opacity: 0.95,
+            dashArray: l.dash,
+            lineCap: "round",
+          }}
+        >
           <Popup>
             <b>{l.label}</b>
             {l.detail.map((d) => (
@@ -172,7 +215,11 @@ export default function RouteMap({ stops, legs, showLabels = true, timeZone }: {
       ))}
       {stops.map((s, i) =>
         s.lat != null && s.lng != null ? (
-          <Marker key={s.id} position={[s.lat, s.lng]} icon={numberedIcon(i + 1, i === 0 || i === stops.length - 1)}>
+          <Marker
+            key={s.id}
+            position={[s.lat, s.lng]}
+            icon={numberedIcon(i + 1, i === 0 || i === stops.length - 1)}
+          >
             {showLabels && (
               <Tooltip permanent direction="right" offset={[16, 0]} className="ts-pill">
                 {s.name}

@@ -5,7 +5,9 @@ import { addExpense, createTrip, joinTrip, maybeShot, newUser } from "./helpers"
  * Round-2 features with two real users (separate anonymous identities):
  * payment confirmation with notes on both sides.
  */
-test("payment: payer says I paid → receiver confirms → balances change only then", async ({ browser }) => {
+test("payment: payer says I paid → receiver confirms → balances change only then", async ({
+  browser,
+}) => {
   const aman = await newUser(browser);
   const riya = await newUser(browser);
   const { url, code } = await createTrip(aman, "Aman");
@@ -22,7 +24,9 @@ test("payment: payer says I paid → receiver confirms → balances change only 
   await dlg.getByRole("button", { name: "I paid ₹500" }).click();
   await expect(dlg).toBeHidden();
   await expect(riya.getByText(/Riya says they paid ₹500/)).toBeVisible();
-  await expect(riya.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText("−₹500");
+  await expect(riya.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText(
+    "−₹500",
+  );
 
   // Aman gets it in his inbox (badge), with Riya's note, adds his own and confirms there.
   await aman.goto(`${url}?tab=balances`);
@@ -42,15 +46,22 @@ test("payment: payer says I paid → receiver confirms → balances change only 
   await riya.keyboard.press("Escape");
 
   // Now both see everyone settled and both notes on the payment.
-  await expect(riya.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText("settled");
+  await expect(riya.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText(
+    "settled",
+  );
   await expect(riya.getByRole("main").getByText("“Got it, thanks”")).toBeVisible();
   await expect(aman.getByText("Everyone is settled up.")).toBeVisible();
 });
 
 // A tiny valid PNG (1×1) for the photo upload.
-const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
 
-test("chat: group sections, replies, custom section, photo, and private messages only the two can read", async ({ browser }) => {
+test("chat: group sections, replies, custom section, photo, and private messages only the two can read", async ({
+  browser,
+}) => {
   const aman = await newUser(browser);
   const riya = await newUser(browser);
   const karan = await newUser(browser);
@@ -82,7 +93,9 @@ test("chat: group sections, replies, custom section, photo, and private messages
   await aman.getByLabel("Section name").fill("Food spots");
   await aman.getByRole("button", { name: "Create section" }).click();
   await expect(aman.getByRole("heading", { name: "#food-spots" })).toBeVisible();
-  await aman.locator('input[type="file"]').setInputFiles({ name: "thali.png", mimeType: "image/png", buffer: PNG });
+  await aman
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "thali.png", mimeType: "image/png", buffer: PNG });
   await aman.getByLabel("Message", { exact: true }).fill("Best thali in town");
   await aman.getByRole("button", { name: "Send", exact: true }).click();
   await riya.getByRole("button", { name: /#food-spots/ }).click();
@@ -113,19 +126,26 @@ test("chat: group sections, replies, custom section, photo, and private messages
 async function memberIdOf(page: import("@playwright/test").Page): Promise<string> {
   return page.evaluate(async () => {
     const dbs = await indexedDB.databases();
-    const name = dbs.find((d) => d.name?.includes("firebaseLocalStorageDb"))?.name ?? "firebaseLocalStorageDb";
+    const name =
+      dbs.find((d) => d.name?.includes("firebaseLocalStorageDb"))?.name ?? "firebaseLocalStorageDb";
     return new Promise<string>((resolve) => {
       const req = indexedDB.open(name);
       req.onsuccess = () => {
         const tx = req.result.transaction("firebaseLocalStorage", "readonly");
         const all = tx.objectStore("firebaseLocalStorage").getAll();
-        all.onsuccess = () => resolve((all.result as { value: { uid?: string } }[]).find((r) => r.value?.uid)?.value.uid ?? "");
+        all.onsuccess = () =>
+          resolve(
+            (all.result as { value: { uid?: string } }[]).find((r) => r.value?.uid)?.value.uid ??
+              "",
+          );
       };
     });
   });
 }
 
-test("chat bill: post receipt → people claim what they had → exact-split expense → pay back with ✓; polls; expense comments", async ({ browser }) => {
+test("chat bill: post receipt → people claim what they had → exact-split expense → pay back with ✓; polls; expense comments", async ({
+  browser,
+}) => {
   const aman = await newUser(browser);
   const riya = await newUser(browser);
   const karan = await newUser(browser);
@@ -164,8 +184,12 @@ test("chat bill: post receipt → people claim what they had → exact-split exp
   await ad.getByRole("button", { name: "Add expense" }).click();
   await expect(ad).toBeHidden();
   await aman.goto(`${url}?tab=balances`);
-  await expect(aman.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText("−₹600");
-  await expect(aman.getByRole("button", { name: /^Explain balance: Karan\b/ })).toContainText("−₹400");
+  await expect(aman.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText(
+    "−₹600",
+  );
+  await expect(aman.getByRole("button", { name: /^Explain balance: Karan\b/ })).toContainText(
+    "−₹400",
+  );
 
   // Riya pays her part from the bill; Aman confirms; her row gets the ✓.
   await expect(riya.getByLabel("Not paid back yet").first()).toBeVisible();
@@ -181,7 +205,9 @@ test("chat bill: post receipt → people claim what they had → exact-split exp
   await riya.setViewportSize({ width: 390, height: 844 });
   await maybeShot(riya, "bill-mobile");
   await riya.setViewportSize({ width: 1280, height: 860 });
-  await expect(aman.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText("settled");
+  await expect(aman.getByRole("button", { name: /^Explain balance: Riya\b/ })).toContainText(
+    "settled",
+  );
 
   // Poll in #travel: Riya votes, Aman sees it.
   await karan.goto(`${url}?tab=chat&c=travel`);
@@ -206,7 +232,9 @@ test("chat bill: post receipt → people claim what they had → exact-split exp
   await expect(riya.getByLabel("1 comment")).toBeVisible();
 });
 
-test("shared checklist, calendar export and a read-only report link for people without the app", async ({ browser }) => {
+test("shared checklist, calendar export and a read-only report link for people without the app", async ({
+  browser,
+}) => {
   const aman = await newUser(browser);
   const riya = await newUser(browser);
   const { url, code } = await createTrip(aman, "Aman", "List Trip");
@@ -226,7 +254,10 @@ test("shared checklist, calendar export and a read-only report link for people w
 
   // Calendar export downloads a valid .ics with the trip in it.
   await aman.goto(`${url}?tab=route`);
-  const [download] = await Promise.all([aman.waitForEvent("download"), aman.getByRole("button", { name: "Add to calendar" }).click()]);
+  const [download] = await Promise.all([
+    aman.waitForEvent("download"),
+    aman.getByRole("button", { name: "Add to calendar" }).click(),
+  ]);
   expect(download.suggestedFilename()).toBe("List-Trip.ics");
   const ics = (await (await download.createReadStream()).toArray()).join("");
   expect(ics).toContain("BEGIN:VCALENDAR");
@@ -249,7 +280,9 @@ test("shared checklist, calendar export and a read-only report link for people w
   await expect(stranger.getByText("This link doesn't work any more")).toBeVisible();
 });
 
-test("insights: exact numbers from this device's trips; AI only on click, mocked here (no tokens used)", async ({ browser }) => {
+test("insights: exact numbers from this device's trips; AI only on click, mocked here (no tokens used)", async ({
+  browser,
+}) => {
   const aman = await newUser(browser);
   const riya = await newUser(browser);
   const { url, code } = await createTrip(aman, "Aman", "Insight Trip");

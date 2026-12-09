@@ -4,7 +4,9 @@ import { addExpense, createTrip, joinTrip, maybeShot, newUser } from "./helpers"
 
 /** Round 3: reminders, the demo + guided tour, suggested times and the AI trip chat (AI mocked). */
 
-test("reminder: receiver taps Remind → payer gets a toast and an inbox item that clears once they pay", async ({ browser }) => {
+test("reminder: receiver taps Remind → payer gets a toast and an inbox item that clears once they pay", async ({
+  browser,
+}) => {
   const aman = await newUser(browser);
   const riya = await newUser(browser);
   const { url, code } = await createTrip(aman, "Aman", "Reminder Trip");
@@ -40,7 +42,9 @@ test("reminder: receiver taps Remind → payer gets a toast and an inbox item th
   await expect(riya.getByRole("dialog")).not.toContainText("reminded you");
 });
 
-test("demo: seeded data, guided tour with skip / jump / end, restart from Guide", async ({ browser }) => {
+test("demo: seeded data, guided tour with skip / jump / end, restart from Guide", async ({
+  browser,
+}) => {
   const page = await newUser(browser);
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo trip" }).click();
@@ -109,10 +113,14 @@ test("demo: seeded data, guided tour with skip / jump / end, restart from Guide"
 
   // Neha's pending ₹300 waits for me in the inbox.
   await page.getByRole("button", { name: /^Inbox, \d+ new/ }).click();
-  await expect(page.getByRole("dialog")).toContainText("Neha says they paid you ₹300. Did you get it?");
+  await expect(page.getByRole("dialog")).toContainText(
+    "Neha says they paid you ₹300. Did you get it?",
+  );
 });
 
-test("route: suggested times fill every stop; Google Maps links; AI trip chat sends context and history", async ({ browser }) => {
+test("route: suggested times fill every stop; Google Maps links; AI trip chat sends context and history", async ({
+  browser,
+}) => {
   const page = await newUser(browser);
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo trip" }).click();
@@ -121,11 +129,18 @@ test("route: suggested times fill every stop; Google Maps links; AI trip chat se
   const url = page.url().split("?")[0];
 
   await page.goto(`${url}?tab=route`);
-  await expect(page.getByRole("button", { name: /Whole route in Google Maps/ })).toHaveAttribute("href", /google\.com\/maps\/dir\/\?api=1.*waypoints=/);
-  await expect(page.getByRole("button", { name: "Directions from Delhi to Jaipur in Google Maps" })).toHaveAttribute("href", /travelmode=transit/);
+  await expect(page.getByRole("button", { name: /Whole route in Google Maps/ })).toHaveAttribute(
+    "href",
+    /google\.com\/maps\/dir\/\?api=1.*waypoints=/,
+  );
+  await expect(
+    page.getByRole("button", { name: "Directions from Delhi to Jaipur in Google Maps" }),
+  ).toHaveAttribute("href", /travelmode=transit/);
   await page.getByRole("button", { name: "Suggest times" }).click();
   const dlg = page.getByRole("dialog");
-  await expect(dlg.getByRole("list", { name: "Suggested schedule" }).getByRole("listitem")).toHaveCount(5);
+  await expect(
+    dlg.getByRole("list", { name: "Suggested schedule" }).getByRole("listitem"),
+  ).toHaveCount(5);
   await dlg.getByLabel(/Leave Delhi/).fill("2026-12-02T07:00");
   await dlg.getByRole("button", { name: /Apply to \d stops?/ }).click();
   await expect(page.getByText(/Updated times for \d stops?/)).toBeVisible();
@@ -178,7 +193,9 @@ test("route: suggested times fill every stop; Google Maps links; AI trip chat se
   await expect(page.getByTestId("ai-chat")).toContainText("Answer 2");
 });
 
-test("examples: home lists 4 example trips; a copy is reused, not duplicated; Overview prompts open the AI", async ({ browser }) => {
+test("examples: home lists 4 example trips; a copy is reused, not duplicated; Overview prompts open the AI", async ({
+  browser,
+}) => {
   const page = await newUser(browser);
   await page.goto("/");
   await expect(
@@ -212,7 +229,9 @@ test("examples: home lists 4 example trips; a copy is reused, not duplicated; Ov
   // Overview: AI help is a list of prompts; one opens the AI chat with the question typed in.
   await page.getByRole("button", { name: "Give me ideas for each stop on our route" }).click();
   await page.waitForURL(/tab=ai$/);
-  await expect(page.getByLabel("Ask the AI")).toHaveValue("Give me ideas for each stop on our route");
+  await expect(page.getByLabel("Ask the AI")).toHaveValue(
+    "Give me ideas for each stop on our route",
+  );
   // "Start over" makes a second copy, but lists and insights count each example once.
   await page.goto("/");
   await page.getByRole("button", { name: "Start over" }).click();
@@ -223,19 +242,27 @@ test("examples: home lists 4 example trips; a copy is reused, not duplicated; Ov
 
   // "My travels" is a section of the trip now, with the same insights as before.
   await page.goto(goa);
-  await page.getByRole("navigation", { name: "Trip sections" }).first().getByRole("button", { name: "My travels" }).click();
+  await page
+    .getByRole("navigation", { name: "Trip sections" })
+    .first()
+    .getByRole("button", { name: "My travels" })
+    .click();
   await expect(page.getByText("Your total share")).toBeVisible();
   await expect(page.getByRole("link", { name: /Goa Beach Week/ })).toHaveCount(1);
 });
 
-test("phone: the AI chat fills the screen; menu (top left), history, new chat and the info button work", async ({ browser }) => {
+test("phone: the AI chat fills the screen; menu (top left), history, new chat and the info button work", async ({
+  browser,
+}) => {
   const page = await newUser(browser, true);
   await page.goto("/");
   await page.getByRole("button", { name: /: Europe by Rail$/ }).click();
   await page.waitForURL(/\/trip\//);
   // Header: menu (top left) instead of a settings button, a theme switch, and only the trip's name.
   await expect(page.getByRole("button", { name: "More sections" })).toHaveCount(0);
-  await expect(page.getByRole("banner").or(page.locator("header")).first()).not.toContainText("demo");
+  await expect(page.getByRole("banner").or(page.locator("header")).first()).not.toContainText(
+    "demo",
+  );
   await page.getByRole("button", { name: "Open menu" }).click();
   const menu = page.getByRole("navigation", { name: "Trip menu" });
   await expect(menu.getByRole("button", { name: "People & settings" })).toBeVisible();
@@ -262,7 +289,10 @@ test("phone: the AI chat fills the screen; menu (top left), history, new chat an
   await expect(chat.getByRole("list", { name: "Chat history" })).toBeVisible();
   await chat.getByRole("button", { name: "Back to the chat" }).click();
   await chat.getByRole("button", { name: "Trip menu" }).click();
-  await page.getByRole("navigation", { name: "Trip menu" }).getByRole("button", { name: "Balances" }).click();
+  await page
+    .getByRole("navigation", { name: "Trip menu" })
+    .getByRole("button", { name: "Balances" })
+    .click();
   await page.waitForURL(/tab=balances/);
   await expect(page.getByTestId("ai-chat")).toHaveCount(0);
   // The group chat fills the screen too, with the same menu.
@@ -274,7 +304,9 @@ test("phone: the AI chat fills the screen; menu (top left), history, new chat an
   await expect(page.getByRole("navigation", { name: "Trip menu" })).toBeVisible();
 });
 
-test("route: a detour triggers the shortest-order hint; one tap puts the stops back in the shortest order", async ({ browser }) => {
+test("route: a detour triggers the shortest-order hint; one tap puts the stops back in the shortest order", async ({
+  browser,
+}) => {
   const page = await newUser(browser);
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo trip" }).click();
@@ -282,7 +314,8 @@ test("route: a detour triggers the shortest-order hint; one tap puts the stops b
   await page.getByTestId("tour-card").getByRole("button", { name: "Skip the tour" }).click();
   await page.goto(`${page.url().split("?")[0]}?tab=route`);
   const stops = page.locator('[data-tour="route-stops"]').getByRole("button", { name: /^Edit / });
-  for (const [i, n] of ["Delhi", "Jaipur", "Ajmer", "Pushkar", "Udaipur"].entries()) await expect(stops.nth(i)).toHaveAccessibleName(`Edit ${n}`);
+  for (const [i, n] of ["Delhi", "Jaipur", "Ajmer", "Pushkar", "Udaipur"].entries())
+    await expect(stops.nth(i)).toHaveAccessibleName(`Edit ${n}`);
   // The sample route is already sensible, so no hint.
   await expect(page.getByTestId("route-order-hint")).toHaveCount(0);
 

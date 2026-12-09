@@ -15,13 +15,23 @@ export function fromLocalInput(s: string, timeZone: string): number {
 export function formatDateTime(
   t: number,
   timeZone: string,
-  opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" },
+  opts: Intl.DateTimeFormatOptions = {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  },
 ) {
   return new Intl.DateTimeFormat("en-IN", { timeZone, ...opts }).format(new Date(t));
 }
 
 export function formatDay(t: number, timeZone: string) {
-  return new Intl.DateTimeFormat("en-IN", { timeZone, weekday: "short", day: "numeric", month: "short" }).format(new Date(t));
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(t));
 }
 
 /** "Day 3" relative to the trip start date. */

@@ -27,8 +27,15 @@ describe("type guards for values from URLs, forms, AI and stored data", () => {
 
 describe("record", () => {
   it("joins the document id to its data", () => {
-    const snap = { id: "e1", data: () => ({ title: "Dinner", amount: 1200 }) } as unknown as DocumentSnapshot;
-    expect(record<{ id: string; title: string; amount: number }>(snap)).toEqual({ id: "e1", title: "Dinner", amount: 1200 });
+    const snap = {
+      id: "e1",
+      data: () => ({ title: "Dinner", amount: 1200 }),
+    } as unknown as DocumentSnapshot;
+    expect(record<{ id: string; title: string; amount: number }>(snap)).toEqual({
+      id: "e1",
+      title: "Dinner",
+      amount: 1200,
+    });
   });
 });
 

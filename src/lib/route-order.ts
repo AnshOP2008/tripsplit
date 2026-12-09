@@ -53,7 +53,9 @@ function heldKarp(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
   const k = mid.length;
   const full = (1 << k) - 1;
   // cost[mask][j]: shortest path from start visiting exactly `mask`, ending at mid[j].
-  const cost: number[][] = Array.from({ length: 1 << k }, () => new Array<number>(k).fill(Infinity));
+  const cost: number[][] = Array.from({ length: 1 << k }, () =>
+    new Array<number>(k).fill(Infinity),
+  );
   const prev: number[][] = Array.from({ length: 1 << k }, () => new Array<number>(k).fill(-1));
   for (let j = 0; j < k; j++) nth(cost, 1 << j)[j] = dist(start, nth(mid, j));
   // Extend the best path ending at mid[j] (having visited `mask`) to every unvisited mid[n].
@@ -67,7 +69,9 @@ function heldKarp(points: OrderPoint[], dist: DistanceFn): OrderPoint[] {
       }
     }
   };
-  for (let mask = 1; mask <= full; mask++) for (let j = 0; j < k; j++) if (mask & (1 << j) && nth(nth(cost, mask), j) !== Infinity) extend(mask, j);
+  for (let mask = 1; mask <= full; mask++)
+    for (let j = 0; j < k; j++)
+      if (mask & (1 << j) && nth(nth(cost, mask), j) !== Infinity) extend(mask, j);
   const toEnd = (j: number) => nth(nth(cost, full), j) + dist(nth(mid, j), end);
   let last = 0;
   for (let j = 1; j < k; j++) if (toEnd(j) < toEnd(last)) last = j;
@@ -95,7 +99,8 @@ function nearestNeighbour(points: OrderPoint[], dist: DistanceFn): OrderPoint[] 
   while (left.length) {
     const here = nth(route, route.length - 1);
     let best = 0;
-    for (let i = 1; i < left.length; i++) if (dist(here, nth(left, i)) < dist(here, nth(left, best))) best = i;
+    for (let i = 1; i < left.length; i++)
+      if (dist(here, nth(left, i)) < dist(here, nth(left, best))) best = i;
     route.push(nth(left.splice(best, 1), 0));
   }
   route.push(nth(points, points.length - 1));
@@ -129,7 +134,10 @@ export function shortestOrder(points: OrderPoint[], dist: DistanceFn = haversine
  * A shorter order worth suggesting, or null. Needs every stop located and at least two middle
  * stops (otherwise there is nothing to reorder), and a saving above both thresholds.
  */
-export function suggestShorterOrder(stops: { id: string; lat?: number | null; lng?: number | null }[], dist: DistanceFn = haversine): OrderSuggestion | null {
+export function suggestShorterOrder(
+  stops: { id: string; lat?: number | null; lng?: number | null }[],
+  dist: DistanceFn = haversine,
+): OrderSuggestion | null {
   if (stops.length < 4) return null;
   const points = stops.flatMap((s) => {
     const pin = pinOf(s);

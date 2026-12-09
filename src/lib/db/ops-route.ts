@@ -12,7 +12,15 @@ export async function addStop(
   actor: Actor,
   stops: Stop[],
   legs: Leg[],
-  input: { name: string; place?: string; lat?: number | null; lng?: number | null; arriveAt?: number | null; departAt?: number | null; notes?: string },
+  input: {
+    name: string;
+    place?: string;
+    lat?: number | null;
+    lng?: number | null;
+    arriveAt?: number | null;
+    departAt?: number | null;
+    notes?: string;
+  },
   /** Insert after this index (−1 = at the start). Defaults to before the destination. */
   afterIndex = stops.length - 2,
 ): Promise<string> {
@@ -37,13 +45,35 @@ export async function addStop(
     updatedBy: actor.uid,
   } satisfies Omit<Stop, "id">);
   // The old leg before→after is split in two; both inherit its travel mode.
-  const oldLeg = before && after ? legs.find((l) => l.fromId === before.id && l.toId === after.id) : undefined;
+  const oldLeg =
+    before && after ? legs.find((l) => l.fromId === before.id && l.toId === after.id) : undefined;
   const mode: TravelMode = oldLeg?.mode ?? "car";
-  if (before) batch.set(subDoc(tripId, "legs", `${before.id}__${id}`), { fromId: before.id, toId: id, mode, updatedAt: now, updatedBy: actor.uid });
-  if (after) batch.set(subDoc(tripId, "legs", `${id}__${after.id}`), { fromId: id, toId: after.id, mode, updatedAt: now, updatedBy: actor.uid });
+  if (before)
+    batch.set(subDoc(tripId, "legs", `${before.id}__${id}`), {
+      fromId: before.id,
+      toId: id,
+      mode,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    });
+  if (after)
+    batch.set(subDoc(tripId, "legs", `${id}__${after.id}`), {
+      fromId: id,
+      toId: after.id,
+      mode,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    });
   if (oldLeg) batch.delete(subDoc(tripId, "legs", oldLeg.id)); // replaced by the two legs above
   await batch.commit();
-  await log(tripId, actor, "stop.add", before && after ? `added ${input.name} between ${before.name} and ${after.name}` : `added stop ${input.name}`);
+  await log(
+    tripId,
+    actor,
+    "stop.add",
+    before && after
+      ? `added ${input.name} between ${before.name} and ${after.name}`
+      : `added stop ${input.name}`,
+  );
   return id;
 }
 
@@ -51,14 +81,33 @@ export async function addStop(
  * Optimistic-concurrency update: succeeds only if nobody changed the stop since `stop.version`.
  * Firestore rules also enforce version+1, so even a buggy client can't overwrite blindly.
  */
-export async function updateStop(tripId: string, actor: Actor, stop: Stop, patch: Partial<Omit<Stop, "id" | "version">>) {
+export async function updateStop(
+  tripId: string,
+  actor: Actor,
+  stop: Stop,
+  patch: Partial<Omit<Stop, "id" | "version">>,
+) {
   const ref = subDoc(tripId, "stops", stop.id);
-  await versionedUpdate(ref, stop.version, { ...patch, updatedAt: Date.now(), updatedBy: actor.uid });
-  await log(tripId, actor, "stop.edit", `edited stop ${patch.name ?? stop.name}`, { collection: "stops", docId: stop.id, before: stripId(stop) });
+  await versionedUpdate(ref, stop.version, {
+    ...patch,
+    updatedAt: Date.now(),
+    updatedBy: actor.uid,
+  });
+  await log(tripId, actor, "stop.edit", `edited stop ${patch.name ?? stop.name}`, {
+    collection: "stops",
+    docId: stop.id,
+    before: stripId(stop),
+  });
 }
 
 /** Moves a stop to a new index. Only the moved stop's position changes. */
-export async function moveStop(tripId: string, actor: Actor, stops: Stop[], from: number, to: number) {
+export async function moveStop(
+  tripId: string,
+  actor: Actor,
+  stops: Stop[],
+  from: number,
+  to: number,
+) {
   if (from === to) return;
   const rest = stops.filter((_, i) => i !== from);
   const prev = rest[to - 1] ?? null;
@@ -66,7 +115,11 @@ export async function moveStop(tripId: string, actor: Actor, stops: Stop[], from
   const position = generateKeyBetween(prev?.position ?? null, next?.position ?? null);
   const s = stops[from];
   if (!s) throw new Error("That stop no longer exists. Try again.");
-  await versionedUpdate(subDoc(tripId, "stops", s.id), s.version, { position, updatedAt: Date.now(), updatedBy: actor.uid });
+  await versionedUpdate(subDoc(tripId, "stops", s.id), s.version, {
+    position,
+    updatedAt: Date.now(),
+    updatedBy: actor.uid,
+  });
   await log(tripId, actor, "stop.move", `moved ${s.name} in the route`);
 }
 
@@ -74,29 +127,47 @@ export async function moveStop(tripId: string, actor: Actor, stops: Stop[], from
  * Puts the whole route in a new order (e.g. the suggested shortest order) in one atomic batch.
  * Every stop gets a fresh position and version+1, so the rules reject it if anyone changed a stop meanwhile.
  */
-export async function reorderStops(tripId: string, actor: Actor, stops: Stop[], orderedIds: string[]) {
+export async function reorderStops(
+  tripId: string,
+  actor: Actor,
+  stops: Stop[],
+  orderedIds: string[],
+) {
   const byId = new Map(stops.map((s) => [s.id, s]));
-  if (orderedIds.length !== stops.length || orderedIds.some((id) => !byId.has(id))) throw new Error("The route changed. Try again.");
+  if (orderedIds.length !== stops.length || orderedIds.some((id) => !byId.has(id)))
+    throw new Error("The route changed. Try again.");
   const positions = generateNKeysBetween(null, null, orderedIds.length);
   const batch = writeBatch(firestore());
   const now = Date.now();
   orderedIds.forEach((id, i) => {
     const s = byId.get(id);
     if (!s) return;
-    batch.update(subDoc(tripId, "stops", id), { position: positions[i], version: s.version + 1, updatedAt: now, updatedBy: actor.uid });
+    batch.update(subDoc(tripId, "stops", id), {
+      position: positions[i],
+      version: s.version + 1,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    });
   });
   await batch.commit();
   await log(tripId, actor, "stop.move", "put the route in the shortest order");
 }
 
-export async function deleteStop(tripId: string, actor: Actor, stops: Stop[], legs: Leg[], index: number) {
+export async function deleteStop(
+  tripId: string,
+  actor: Actor,
+  stops: Stop[],
+  legs: Leg[],
+  index: number,
+) {
   const s = stops[index];
   if (!s) throw new Error("That stop no longer exists. Try again.");
   const prev = stops[index - 1];
   const next = stops[index + 1];
   const batch = writeBatch(firestore());
   batch.delete(subDoc(tripId, "stops", s.id));
-  for (const l of legs) if (l.fromId === s.id || l.toId === s.id) batch.delete(subDoc(tripId, "legs", l.id));
+  for (const l of legs)
+    if (l.fromId === s.id || l.toId === s.id) batch.delete(subDoc(tripId, "legs", l.id));
   if (prev && next) {
     const keep = legs.find((l) => l.fromId === prev.id && l.toId === s.id);
     batch.set(subDoc(tripId, "legs", `${prev.id}__${next.id}`), {
@@ -108,11 +179,26 @@ export async function deleteStop(tripId: string, actor: Actor, stops: Stop[], le
     });
   }
   await batch.commit();
-  await log(tripId, actor, "stop.delete", `removed stop ${s.name}`, { collection: "stops", docId: s.id, before: stripId(s) });
+  await log(tripId, actor, "stop.delete", `removed stop ${s.name}`, {
+    collection: "stops",
+    docId: s.id,
+    before: stripId(s),
+  });
 }
 
 /** Set/replace the leg between two consecutive stops (creates it if the route changed). */
-export async function setLeg(tripId: string, actor: Actor, fromId: string, toId: string, patch: Partial<Omit<Leg, "id" | "fromId" | "toId">>, label?: string) {
-  await setDoc(subDoc(tripId, "legs", `${fromId}__${toId}`), { fromId, toId, ...patch, updatedAt: Date.now(), updatedBy: actor.uid }, { merge: true });
+export async function setLeg(
+  tripId: string,
+  actor: Actor,
+  fromId: string,
+  toId: string,
+  patch: Partial<Omit<Leg, "id" | "fromId" | "toId">>,
+  label?: string,
+) {
+  await setDoc(
+    subDoc(tripId, "legs", `${fromId}__${toId}`),
+    { fromId, toId, ...patch, updatedAt: Date.now(), updatedBy: actor.uid },
+    { merge: true },
+  );
   if (label) await log(tripId, actor, "leg.mode", label);
 }

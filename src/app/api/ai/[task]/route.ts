@@ -22,12 +22,16 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ task: stri
   try {
     uid = await verifyFirebaseUser(req.headers.get("authorization"));
   } catch (e) {
-    return NextResponse.json({ error: e instanceof AuthError ? e.message : "Sign-in required" }, { status: 401 });
+    return NextResponse.json(
+      { error: e instanceof AuthError ? e.message : "Sign-in required" },
+      { status: 401 },
+    );
   }
   // Limit per signed-in user and per network address (Vercel sets x-forwarded-for; spoofed values
   // still hit the per-user limit, and a new anonymous account per request is itself rate-limited by Firebase).
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!withinLimits(uid, ip)) return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
+  if (!withinLimits(uid, ip))
+    return NextResponse.json({ error: "Too many AI requests. Wait a minute." }, { status: 429 });
 
   let body: unknown;
   try {
@@ -45,19 +49,37 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ task: stri
 
 /** Per signed-in user per minute and per day, per network address, and for this server instance. */
 function withinLimits(uid: string, ip: string): boolean {
-  return allow(`u:${uid}`) && allow(`ip:${ip}`, 20) && allow(`day:${uid}`, 150, 86_400_000) && allow("all", 120);
+  return (
+    allow(`u:${uid}`) &&
+    allow(`ip:${ip}`, 20) &&
+    allow(`day:${uid}`, 150, 86_400_000) &&
+    allow("all", 120)
+  );
 }
 
 /** Bad input is the caller's fault (400) and says which field; provider failures say only "busy" (503). */
 function failure(e: unknown) {
-  if (e instanceof z.ZodError) return NextResponse.json({ error: "Invalid request", fields: e.issues.map((i) => i.path.join(".")) }, { status: 400 });
+  if (e instanceof z.ZodError)
+    return NextResponse.json(
+      { error: "Invalid request", fields: e.issues.map((i) => i.path.join(".")) },
+      { status: 400 },
+    );
   if (e instanceof BadRequest) return NextResponse.json({ error: e.message }, { status: 400 });
-  return NextResponse.json({ error: "AI is busy right now. The rest of the app works without it." }, { status: 503 });
+  return NextResponse.json(
+    { error: "AI is busy right now. The rest of the app works without it." },
+    { status: 503 },
+  );
 }
 
 type Task = "parse" | "receipt" | "suggest" | "insights" | "chat";
 /** One handler per task; anything else in the URL is a 404. */
-const HANDLERS: Record<Task, (body: unknown) => Promise<unknown>> = { parse, receipt, suggest, insights, chat };
+const HANDLERS: Record<Task, (body: unknown) => Promise<unknown>> = {
+  parse,
+  receipt,
+  suggest,
+  insights,
+  chat,
+};
 class BadRequest extends Error {}
 
 /** A calendar day, YYYY-MM-DD. */
@@ -81,13 +103,20 @@ async function parse(body: unknown) {
         content:
           'Extract one shared trip expense from the user text. Reply ONLY JSON: {"title":string,"amount":number,"currency":"ISO","category":"stay|food|transport|activities|shopping|other","paidBy":name|"me","splitWith":[names] or ["all"],"date":"YYYY-MM-DD"}. Omit unknown fields. Names must be from the member list.',
       },
-      { role: "user", content: `Members: ${i.members.join(", ")}. Speaker: ${i.me}. Default currency ${i.currency}. Today ${i.today}.\nText: ${i.text}` },
+      {
+        role: "user",
+        content: `Members: ${i.members.join(", ")}. Speaker: ${i.me}. Default currency ${i.currency}. Today ${i.today}.\nText: ${i.text}`,
+      },
     ],
   });
   return { data, source: provider };
 }
 
-const ReceiptIn = z.object({ image: z.string().startsWith("data:image/").max(1_500_000), currency: z.string().length(3), today: IsoDay });
+const ReceiptIn = z.object({
+  image: z.string().startsWith("data:image/").max(1_500_000),
+  currency: z.string().length(3),
+  today: IsoDay,
+});
 
 async function receipt(body: unknown) {
   const i = ReceiptIn.parse(body);
@@ -206,7 +235,8 @@ const ChatOut = z.object({ reply: z.string().min(1).max(6000) });
 
 async function chat(body: unknown) {
   const i = ChatIn.parse(body);
-  if (i.messages.at(-1)?.role !== "user") throw new BadRequest("The last message must be a question");
+  if (i.messages.at(-1)?.role !== "user")
+    throw new BadRequest("The last message must be a question");
   const { data, provider } = await chatJSON({
     maxTokens: 900,
     validate: (x) => ChatOut.parse(x),
@@ -215,7 +245,10 @@ async function chat(body: unknown) {
         role: "system",
         content: `You are TripSplit's friendly travel assistant inside a group-trip app. Answer the user's questions about their trip(s) using the TRIP DATA below, and general travel questions from your own knowledge. All amounts in the data are exact and calculated by the app: quote them, never recalculate balances or invent amounts; if asked to do maths on money, point to the numbers given. Be practical and specific; keep it under 250 words. Format the reply in Markdown: **bold** for place names and key facts, "- " bullet lists, "###" small headings when covering several stops, and links as [Place name](url). For a place, link Google Maps as https://www.google.com/maps/search/?api=1&query=Place+Name+City. Reply ONLY JSON: {"reply": string}.\n\nTRIP DATA:\n${i.context}`,
       },
-      ...i.messages.map((m) => ({ role: m.role === "assistant" ? ("assistant" as const) : ("user" as const), content: m.content })),
+      ...i.messages.map((m) => ({
+        role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
+        content: m.content,
+      })),
     ],
   });
   return { data, source: provider };

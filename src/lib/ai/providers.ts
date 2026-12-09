@@ -30,7 +30,12 @@ function providers(): Provider[] {
       textModel: env.GEMINI_TEXT_MODEL || "gemini-flash-lite-latest",
       visionModel: env.GEMINI_VISION_MODEL || "gemini-flash-latest",
     },
-    { name: "groq", url: "https://api.groq.com/openai/v1/chat/completions", key: env.GROQ_API_KEY, textModel: env.GROQ_MODEL || "openai/gpt-oss-20b" },
+    {
+      name: "groq",
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      key: env.GROQ_API_KEY,
+      textModel: env.GROQ_MODEL || "openai/gpt-oss-20b",
+    },
     {
       name: "mistral",
       url: "https://api.mistral.ai/v1/chat/completions",
@@ -45,7 +50,12 @@ function providers(): Provider[] {
       textModel: env.OPENROUTER_MODEL || "openai/gpt-oss-20b:free",
       headers: { "X-Title": "TripSplit" },
     },
-    { name: "cerebras", url: "https://api.cerebras.ai/v1/chat/completions", key: env.CEREBRAS_API_KEY, textModel: "gpt-oss-120b" },
+    {
+      name: "cerebras",
+      url: "https://api.cerebras.ai/v1/chat/completions",
+      key: env.CEREBRAS_API_KEY,
+      textModel: "gpt-oss-120b",
+    },
   ];
   return all.filter((p) => !!p.key);
 }
@@ -55,7 +65,8 @@ const cooldown = new Map<string, number>();
 
 export type Message = {
   role: "system" | "user" | "assistant";
-  content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[];
+  content:
+    string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[];
 };
 
 type ChatOpts<T> = {
@@ -83,7 +94,10 @@ export async function chatJSON<T>(opts: ChatOpts<T>): Promise<{ data: T; provide
 }
 
 /** One provider call. A provider that rate-limits or fails is rested for a while so the next one is tried first. */
-async function askProvider<T>(p: Provider, opts: ChatOpts<T>): Promise<{ data: T } | { error: string }> {
+async function askProvider<T>(
+  p: Provider,
+  opts: ChatOpts<T>,
+): Promise<{ data: T } | { error: string }> {
   // The timeout covers the whole call, including reading the body; it is always cleared.
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), opts.vision ? 25_000 : 12_000);
@@ -91,7 +105,11 @@ async function askProvider<T>(p: Provider, opts: ChatOpts<T>): Promise<{ data: T
     const res = await fetch(p.url, {
       method: "POST",
       signal: ctrl.signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.key}`, ...p.headers },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${p.key}`,
+        ...p.headers,
+      },
       body: JSON.stringify({
         model: opts.vision ? p.visionModel : p.textModel,
         messages: opts.messages,
@@ -106,7 +124,8 @@ async function askProvider<T>(p: Provider, opts: ChatOpts<T>): Promise<{ data: T
       return { error: "rate limited" };
     }
     if (!res.ok) {
-      if (res.status >= 500 || res.status === 401 || res.status === 403) cooldown.set(p.name, Date.now() + 60_000);
+      if (res.status >= 500 || res.status === 401 || res.status === 403)
+        cooldown.set(p.name, Date.now() + 60_000);
       return { error: `HTTP ${res.status}` };
     }
     const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };

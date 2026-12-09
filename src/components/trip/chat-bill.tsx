@@ -5,7 +5,14 @@ import { toast } from "sonner";
 import { Camera, CheckCircle2, Hourglass, Plus, Receipt, ScanLine, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Avatar, Field, Money, NativeSelect, Spinner } from "@/components/bits";
 import { CATEGORIES, isCategory, type BillMessage, type Category } from "@/lib/domain";
 import { CATEGORY_META, categoryMeta } from "@/lib/labels";
@@ -40,13 +47,17 @@ export function BillCard({ m }: { m: BillMessage }) {
   const [adding, setAdding] = useState(false);
   const [pay, setPay] = useState<PayTarget | null>(null);
   const M = categoryMeta(bill.category);
-  const canAdd = !added && !ctx.closed && (meId === bill.paidBy || m.authorUid === uid || ctx.isAdmin);
+  const canAdd =
+    !added && !ctx.closed && (meId === bill.paidBy || m.authorUid === uid || ctx.isAdmin);
   const pct = Math.min(100, Math.round((claimed / bill.total) * 100));
 
   // What each person owes for this bill once it's an expense (their exact share).
-  const shareOf = (id: string) => expense?.participants.find((p) => p.memberId === id)?.value ?? m.claims?.[id]?.amount ?? 0;
+  const shareOf = (id: string) =>
+    expense?.participants.find((p) => p.memberId === id)?.value ?? m.claims?.[id]?.amount ?? 0;
   const paidBack = (id: string) => {
-    const s = ctx.settlements.filter((x) => x.billMessageId === m.id && x.from === id && x.to === bill.paidBy);
+    const s = ctx.settlements.filter(
+      (x) => x.billMessageId === m.id && x.from === id && x.to === bill.paidBy,
+    );
     if (s.some((x) => paymentStatus(x) === "confirmed")) return "confirmed";
     if (s.some((x) => paymentStatus(x) === "pending")) return "pending";
     return null;
@@ -64,7 +75,12 @@ export function BillCard({ m }: { m: BillMessage }) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{bill.title}</p>
           <p className="text-xs text-muted-foreground">
-            {payer?.name ?? "Someone"} paid <Money minor={bill.total} currency={ctx.currency} className="font-bold text-foreground" />
+            {payer?.name ?? "Someone"} paid{" "}
+            <Money
+              minor={bill.total}
+              currency={ctx.currency}
+              className="font-bold text-foreground"
+            />
           </p>
         </div>
         {added && (
@@ -88,7 +104,8 @@ export function BillCard({ m }: { m: BillMessage }) {
           <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">
-          <Money minor={claimed} currency={ctx.currency} /> of <Money minor={bill.total} currency={ctx.currency} /> claimed
+          <Money minor={claimed} currency={ctx.currency} /> of{" "}
+          <Money minor={bill.total} currency={ctx.currency} /> claimed
           {claimed < bill.total && !added && (
             <>
               {" "}
@@ -104,30 +121,57 @@ export function BillCard({ m }: { m: BillMessage }) {
             const who = ctx.memberById.get(id);
             const st = id === bill.paidBy ? "payer" : paidBack(id);
             return (
-              <li key={id} className="flex items-center gap-2 rounded-[8px] bg-background/60 px-2 py-1 text-xs">
-                <Avatar name={who?.name ?? "?"} color={who?.color ?? "var(--cat-other)"} size={20} />
+              <li
+                key={id}
+                className="flex items-center gap-2 rounded-[8px] bg-background/60 px-2 py-1 text-xs"
+              >
+                <Avatar
+                  name={who?.name ?? "?"}
+                  color={who?.color ?? "var(--cat-other)"}
+                  size={20}
+                />
                 <span className="min-w-0 flex-1">
                   <span className="font-semibold">{id === meId ? "You" : who?.name}</span>
-                  {c.items && <span className="block truncate text-muted-foreground">{c.items}</span>}
+                  {c.items && (
+                    <span className="block truncate text-muted-foreground">{c.items}</span>
+                  )}
                 </span>
-                <Money minor={added ? shareOf(id) : c.amount} currency={ctx.currency} className="font-bold" />
+                <Money
+                  minor={added ? shareOf(id) : c.amount}
+                  currency={ctx.currency}
+                  className="font-bold"
+                />
                 {added &&
                   (st === "payer" ? (
                     <span className="text-[10px] text-muted-foreground">paid</span>
                   ) : st === "confirmed" ? (
                     <CheckCircle2 className="size-4 text-positive" aria-label="Paid back" />
                   ) : st === "pending" ? (
-                    <Hourglass className="size-4 text-warning" aria-label="Paid, waiting for confirmation" />
+                    <Hourglass
+                      className="size-4 text-warning"
+                      aria-label="Paid, waiting for confirmation"
+                    />
                   ) : id === meId ? (
                     <Button
                       size="xs"
                       variant="accent"
-                      onClick={() => setPay({ from: id, to: bill.paidBy, amount: shareOf(id), billMessageId: m.id, label: bill.title })}
+                      onClick={() =>
+                        setPay({
+                          from: id,
+                          to: bill.paidBy,
+                          amount: shareOf(id),
+                          billMessageId: m.id,
+                          label: bill.title,
+                        })
+                      }
                     >
                       <Smartphone /> Pay
                     </Button>
                   ) : (
-                    <span className="size-4 rounded-full border-2 border-muted-foreground/50" aria-label="Not paid back yet" />
+                    <span
+                      className="size-4 rounded-full border-2 border-muted-foreground/50"
+                      aria-label="Not paid back yet"
+                    />
                   ))}
               </li>
             );
@@ -137,7 +181,11 @@ export function BillCard({ m }: { m: BillMessage }) {
 
       <div className="flex flex-wrap gap-1.5">
         {!added && meId && (
-          <Button size="sm" variant={m.claims?.[uid] ? "outline" : "default"} onClick={() => setClaiming(true)}>
+          <Button
+            size="sm"
+            variant={m.claims?.[uid] ? "outline" : "default"}
+            onClick={() => setClaiming(true)}
+          >
             <Plus /> {m.claims?.[uid] ? "Change what I had" : "I had this"}
           </Button>
         )}
@@ -148,7 +196,9 @@ export function BillCard({ m }: { m: BillMessage }) {
         )}
       </div>
       {added && expense && (
-        <p className="text-[11px] text-muted-foreground">Added to Expenses as an exact split. Tap Pay to pay {payer?.name} back for your part.</p>
+        <p className="text-[11px] text-muted-foreground">
+          Added to Expenses as an exact split. Tap Pay to pay {payer?.name} back for your part.
+        </p>
       )}
 
       {claiming && <ClaimDialog m={m} open={claiming} onOpenChange={setClaiming} />}
@@ -159,7 +209,15 @@ export function BillCard({ m }: { m: BillMessage }) {
 }
 
 /** Composer dialog for posting a bill (optionally scanned from a receipt photo) to the chat. */
-export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOpenChange: (o: boolean) => void; onSend: (m: NewMessage) => Promise<void> }) {
+export function BillDialog({
+  open,
+  onOpenChange,
+  onSend,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onSend: (m: NewMessage) => Promise<void>;
+}) {
   const ctx = useTripCtx();
   const [image, setImage] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -205,7 +263,15 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
         kind: "bill",
         image,
         text: note,
-        bill: { title: title.trim(), total: minor, paidBy, spentAt: Date.now(), category, expenseId: null, remainder: null },
+        bill: {
+          title: title.trim(),
+          total: minor,
+          paidBy,
+          spentAt: Date.now(),
+          category,
+          expenseId: null,
+          remainder: null,
+        },
       });
       setImage(null);
       setFile(null);
@@ -224,7 +290,10 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Post a bill</DialogTitle>
-          <DialogDescription>Share the receipt. Everyone taps “I had this” and adds what they had, then it becomes an exact-split expense.</DialogDescription>
+          <DialogDescription>
+            Share the receipt. Everyone taps “I had this” and adds what they had, then it becomes an
+            exact-split expense.
+          </DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2">
           <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[10px] border-2 border-ink bg-card px-3 text-sm font-semibold hover:bg-muted">
@@ -245,7 +314,11 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
         </div>
         {image && (
           // eslint-disable-next-line @next/next/no-img-element -- local preview
-          <img src={image} alt="Receipt preview" className="max-h-40 rounded-[8px] border-2 border-ink" />
+          <img
+            src={image}
+            alt="Receipt preview"
+            className="max-h-40 rounded-[8px] border-2 border-ink"
+          />
         )}
         <div className="grid grid-cols-1 gap-3 *:min-w-0 sm:grid-cols-2">
           <Field label="What was it" htmlFor="billtitle">
@@ -258,7 +331,13 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
             />
           </Field>
           <Field label={`Total (${ctx.currency})`} htmlFor="billamt">
-            <Input id="billamt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="2400" />
+            <Input
+              id="billamt"
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="2400"
+            />
           </Field>
           <Field label="Paid by" htmlFor="billpayer">
             <NativeSelect id="billpayer" value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
@@ -271,7 +350,11 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
             </NativeSelect>
           </Field>
           <Field label="Category" htmlFor="billcat">
-            <NativeSelect id="billcat" value={category} onChange={(e) => isCategory(e.target.value) && setCategory(e.target.value)}>
+            <NativeSelect
+              id="billcat"
+              value={category}
+              onChange={(e) => isCategory(e.target.value) && setCategory(e.target.value)}
+            >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {CATEGORY_META[c].label}
@@ -281,7 +364,13 @@ export function BillDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
           </Field>
         </div>
         <Field label="Note (optional)" htmlFor="billnote">
-          <Input id="billnote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={BILL_NOTE_MAX} placeholder="e.g. Add what you ordered" />
+          <Input
+            id="billnote"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={BILL_NOTE_MAX}
+            placeholder="e.g. Add what you ordered"
+          />
         </Field>
         <DialogFooter>
           <Button onClick={submit} disabled={busy || !title.trim() || !amountOk || !paidBy}>

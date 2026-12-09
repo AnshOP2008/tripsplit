@@ -11,10 +11,15 @@ const env = {
   NEXT_PUBLIC_FIREBASE_APP_ID: "demo-app",
   NEXT_DIST_DIR: ".next-prodemu",
 };
-const run = (cmd, args, extra = {}) => spawnSync(cmd, args, { env: { ...env, ...extra }, stdio: "inherit", shell: true });
+const run = (cmd, args, extra = {}) =>
+  spawnSync(cmd, args, { env: { ...env, ...extra }, stdio: "inherit", shell: true });
 
 if (run("npx", ["next", "build"]).status !== 0) process.exit(1);
-const server = spawn("npx", ["next", "start", "-p", "3200"], { env, stdio: "inherit", shell: true });
+const server = spawn("npx", ["next", "start", "-p", "3200"], {
+  env,
+  stdio: "inherit",
+  shell: true,
+});
 
 const base = "http://localhost:3200";
 for (let i = 0; i < 60; i++) {
@@ -25,6 +30,8 @@ for (let i = 0; i < 60; i++) {
   }
   await new Promise((r) => setTimeout(r, 1000));
 }
-const result = run("npx", ["playwright", "test", "--workers=2", "--reporter=line"], { E2E_BASE_URL: base });
+const result = run("npx", ["playwright", "test", "--workers=2", "--reporter=line"], {
+  E2E_BASE_URL: base,
+});
 server.kill();
 process.exit(result.status ?? 1);

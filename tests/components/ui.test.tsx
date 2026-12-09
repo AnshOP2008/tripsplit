@@ -11,7 +11,13 @@ afterEach(cleanup);
 
 describe("AI replies rendered as Markdown (XSS-safe)", () => {
   it("renders bold text, lists and links that open safely in a new tab", () => {
-    render(<Markdown text={"**Pushkar** food:\n\n- Malpua\n- [Map](https://www.google.com/maps/search/?api=1&query=Pushkar)"} />);
+    render(
+      <Markdown
+        text={
+          "**Pushkar** food:\n\n- Malpua\n- [Map](https://www.google.com/maps/search/?api=1&query=Pushkar)"
+        }
+      />,
+    );
     expect(screen.getByText("Pushkar").tagName).toBe("STRONG");
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     const link = screen.getByRole("link", { name: "Map" });
@@ -21,7 +27,11 @@ describe("AI replies rendered as Markdown (XSS-safe)", () => {
 
   it("drops raw HTML from the model: no script, no event handlers, no iframes", () => {
     const { container } = render(
-      <Markdown text={'Hi <script>alert(1)</script><img src=x onerror="alert(2)"><iframe src="https://evil.example"></iframe> there'} />,
+      <Markdown
+        text={
+          'Hi <script>alert(1)</script><img src=x onerror="alert(2)"><iframe src="https://evil.example"></iframe> there'
+        }
+      />,
     );
     expect(container.querySelector("script, img, iframe")).toBeNull();
     expect(container.innerHTML).not.toContain("onerror");
@@ -98,7 +108,9 @@ describe("forms and states", () => {
         Ask for a fresh invite link.
       </StatusPage>,
     );
-    expect(screen.getByRole("heading", { level: 1, name: "This page isn't on the route" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "This page isn't on the route" }),
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Go to home" }).getAttribute("href")).toBe("/");
     expect(screen.getByRole("main").id).toBe("main");
   });

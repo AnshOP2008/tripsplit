@@ -9,7 +9,11 @@ export interface RowState {
 }
 
 /** Split rows when the sheet opens: the saved expense's split, or everyone on the trip at time `at`. */
-export function initialRows(members: Member[], e: Expense | null | undefined, at: number): Record<string, RowState> {
+export function initialRows(
+  members: Member[],
+  e: Expense | null | undefined,
+  at: number,
+): Record<string, RowState> {
   const r: Record<string, RowState> = {};
   for (const m of members) {
     const p = e?.participants.find((x) => x.memberId === m.id);
@@ -39,12 +43,23 @@ export function defaultSelection(
   skippedBy: readonly string[] | undefined,
 ): Record<string, RowState> {
   const next: Record<string, RowState> = { ...rows };
-  for (const m of members) next[m.id] = { value: rows[m.id]?.value ?? "", on: isActiveAt(m, spentAt) && !skippedBy?.includes(m.id), explicit: false };
+  for (const m of members)
+    next[m.id] = {
+      value: rows[m.id]?.value ?? "",
+      on: isActiveAt(m, spentAt) && !skippedBy?.includes(m.id),
+      explicit: false,
+    };
   return next;
 }
 
 /** Participants as saved, from the ticked rows and their typed values. */
-export function buildParticipants(members: Member[], rows: Record<string, RowState>, splitType: SplitType, currency: string, spentAt: number): Participant[] {
+export function buildParticipants(
+  members: Member[],
+  rows: Record<string, RowState>,
+  splitType: SplitType,
+  currency: string,
+  spentAt: number,
+): Participant[] {
   return members
     .filter((m) => rows[m.id]?.on)
     .map((m) => {
@@ -58,7 +73,11 @@ export function buildParticipants(members: Member[], rows: Record<string, RowSta
               ? Number(r.value || "0")
               : undefined;
       const explicit = !isActiveAt(m, spentAt) || r.explicit ? true : undefined;
-      return { memberId: m.id, ...(value !== undefined ? { value } : {}), ...(explicit ? { explicit } : {}) };
+      return {
+        memberId: m.id,
+        ...(value !== undefined ? { value } : {}),
+        ...(explicit ? { explicit } : {}),
+      };
     });
 }
 
@@ -66,9 +85,16 @@ export function buildParticipants(members: Member[], rows: Record<string, RowSta
  * Member named `n` ("me" means `me`), case-insensitively. An exact name wins over a prefix,
  * so "Ankit" finds Ankit even when Ankita comes first. A blank name matches nobody.
  */
-export function memberByName(members: Member[], me: Member | null, n: string): Member | null | undefined {
+export function memberByName(
+  members: Member[],
+  me: Member | null,
+  n: string,
+): Member | null | undefined {
   const q = n.trim().toLowerCase();
   if (!q) return undefined;
   if (q === "me") return me;
-  return members.find((m) => m.name.toLowerCase() === q) ?? members.find((m) => m.name.toLowerCase().startsWith(q));
+  return (
+    members.find((m) => m.name.toLowerCase() === q) ??
+    members.find((m) => m.name.toLowerCase().startsWith(q))
+  );
 }

@@ -19,7 +19,10 @@ import { isCategory, type Category, type TravelMode } from "@/lib/domain";
 
 /** Travel modes (design 6.1 icons, 7.1 colours). Colours are CSS variables so they switch with the theme.
  *  `dash` is the Leaflet/SVG dash pattern for the map line: solid for road and rail, dotted for flight and walk. */
-export const MODE_META: Record<TravelMode, { label: string; icon: LucideIcon; color: string; dash?: string }> = {
+export const MODE_META: Record<
+  TravelMode,
+  { label: string; icon: LucideIcon; color: string; dash?: string }
+> = {
   car: { label: "Car / cab", icon: CarTaxiFront, color: "var(--mode-car)" },
   bus: { label: "Bus", icon: Bus, color: "var(--mode-bus)" },
   train: { label: "Train", icon: TrainFront, color: "var(--mode-train)" },

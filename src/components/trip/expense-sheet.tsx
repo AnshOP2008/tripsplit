@@ -2,19 +2,28 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { ExpenseComments } from "./chat-cards";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/bits";
 import { isCategory, type Category, type Expense } from "@/lib/domain";
 import { CURRENCIES } from "@/lib/fx";
 import { CATEGORY_META } from "@/lib/labels";
 import { addExpense, ConflictError, deleteExpense, updateExpense } from "@/lib/db/ops";
-import { computeShares, findDuplicate, formatMoney, fromMinor, isActiveAt, isPositive, toMinor, type SplitType } from "@/lib/money";
+import {
+  findDuplicate,
+  formatMoney,
+  fromMinor,
+  isActiveAt,
+  toMinor,
+  type SplitType,
+} from "@/lib/money";
 import { fromLocalInput, toLocalInput } from "@/lib/time";
-import { cn } from "@/lib/utils";
-import { buildParticipants, defaultSelection, initialRows, memberByName, type RowState } from "@/lib/expense-form";
+import {
+  buildParticipants,
+  defaultSelection,
+  initialRows,
+  memberByName,
+  type RowState,
+} from "@/lib/expense-form";
 import { useExchangeRate } from "@/lib/use-exchange-rate";
 import { useTripCtx } from "./context";
 import { parseExpenseText, scanReceipt, type ParsedExpense } from "@/lib/ai-client";
@@ -22,6 +31,12 @@ import { ExpenseAiFill } from "./expense-ai-fill";
 import { CategoryPicker, ExpenseAmountField, ExpenseFxRow } from "./expense-form-parts";
 import { DuplicateWarning, StopFixedNotesFields, TitleWhenFields } from "./expense-detail-fields";
 import { ExpenseSplitPicker } from "./expense-split-picker";
+import {
+  ExpenseSheetFooter,
+  ExpenseSheetHeader,
+  previewSplit,
+  splitHint,
+} from "./expense-sheet-parts";
 
 const SHEET_CLASS =
   "gap-0 overflow-x-hidden overflow-y-auto p-0 md:data-[side=bottom]:inset-x-auto md:data-[side=bottom]:bottom-auto md:data-[side=bottom]:top-1/2 md:data-[side=bottom]:left-1/2 md:data-[side=bottom]:max-h-[90dvh] md:data-[side=bottom]:border-b-2 md:w-[min(860px,calc(100vw-3rem))] md:data-[side=bottom]:-translate-x-1/2 md:data-[side=bottom]:-translate-y-1/2 md:rounded-[14px] md:border-2 md:shadow-card";
@@ -33,7 +48,15 @@ const SHEET_CLASS =
  * The sheet's content mounts each time it opens, so the form starts from the expense (or blank)
  * through its initial state: there is nothing to reset by hand.
  */
-export function ExpenseSheet({ open, onOpenChange, expense }: { open: boolean; onOpenChange: (o: boolean) => void; expense?: Expense | null }) {
+export function ExpenseSheet({
+  open,
+  onOpenChange,
+  expense,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  expense?: Expense | null;
+}) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className={SHEET_CLASS}>
@@ -50,7 +73,9 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
   const editing = expense !== null;
   const [openedAt] = useState(() => expense?.spentAt ?? Date.now());
 
-  const [amount, setAmount] = useState(() => (expense ? String(fromMinor(expense.amount, expense.currency)) : ""));
+  const [amount, setAmount] = useState(() =>
+    expense ? String(fromMinor(expense.amount, expense.currency)) : "",
+  );
   const [aiOpen, setAiOpen] = useState(false);
   const [currency, setCurrency] = useState(expense?.currency ?? trip.baseCurrency);
   const [title, setTitle] = useState(expense?.title ?? "");
@@ -58,7 +83,9 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
   const [when, setWhen] = useState(() => toLocalInput(openedAt, tz));
   const [paidBy, setPaidBy] = useState(expense?.paidBy ?? ctx.me?.id ?? ctx.members[0]?.id ?? "");
   const [splitType, setSplitType] = useState<SplitType>(expense?.splitType ?? "equal");
-  const [savedRows, setRows] = useState<Record<string, RowState>>(() => initialRows(ctx.members, expense, openedAt));
+  const [savedRows, setRows] = useState<Record<string, RowState>>(() =>
+    initialRows(ctx.members, expense, openedAt),
+  );
   const [stopId, setStopId] = useState(expense?.stopId ?? "");
   const [isFixed, setIsFixed] = useState(expense?.isFixed ?? false);
   const [notes, setNotes] = useState(expense?.notes ?? "");
@@ -70,12 +97,16 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
   // Exact time of the expense. The datetime field only has minute precision, so unless the user edits
   // the time we keep the exact millisecond (matters for someone who joined a few seconds ago).
   const [exactAt, setExactAt] = useState<number | null>(openedAt);
-  const spentAt = useMemo(() => exactAt ?? (when ? fromLocalInput(when, tz) : 0), [exactAt, when, tz]);
+  const spentAt = useMemo(
+    () => exactAt ?? (when ? fromLocalInput(when, tz) : 0),
+    [exactAt, when, tz],
+  );
 
   // Late-joiner rule: until the user changes the split by hand, who shares it follows the date and the tagged stop.
   const skippedAtStop = ctx.stops.find((s) => s.id === stopId)?.skippedBy;
   const rows = useMemo(
-    () => (touchedSplit ? savedRows : defaultSelection(ctx.members, savedRows, spentAt, skippedAtStop)),
+    () =>
+      touchedSplit ? savedRows : defaultSelection(ctx.members, savedRows, spentAt, skippedAtStop),
     [touchedSplit, savedRows, ctx.members, spentAt, skippedAtStop],
   );
   /** Applies a hand edit to the split; from then on the selection no longer follows the date. */
@@ -94,30 +125,36 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
   });
 
   const amountMinor = toMinor(amount || "0", currency);
-  const participants = useMemo(() => buildParticipants(ctx.members, rows, splitType, currency, spentAt), [ctx.members, rows, splitType, currency, spentAt]);
+  const participants = useMemo(
+    () => buildParticipants(ctx.members, rows, splitType, currency, spentAt),
+    [ctx.members, rows, splitType, currency, spentAt],
+  );
   /** A blank title falls back to the category name, so amount → category → save is enough. */
   const finalTitle = title.trim() || CATEGORY_META[category].label;
 
   const ineligibleOn = ctx.members.filter((m) => rows[m.id]?.on && !isActiveAt(m, spentAt));
-  const preview = useMemo(() => {
-    if (!isPositive(amountMinor) || participants.length === 0)
-      return { shares: null as Map<string, number> | null, error: participants.length === 0 ? "Pick at least one person to split with" : null };
-    try {
-      return {
-        shares: computeShares({ id: "x", title: title || "Expense", amount: amountMinor, currency, fxRate: 1, paidBy, spentAt, splitType, participants }),
-        error: null,
-      };
-    } catch (e) {
-      return { shares: null, error: e instanceof Error ? e.message : String(e) };
-    }
-  }, [amountMinor, participants, title, currency, paidBy, spentAt, splitType]);
+  const preview = useMemo(
+    () => previewSplit({ amountMinor, participants, title, currency, paidBy, spentAt, splitType }),
+    [amountMinor, participants, title, currency, paidBy, spentAt, splitType],
+  );
 
-  const duplicate = !editing && !saving && amountMinor > 0 ? findDuplicate({ title, amount: amountMinor, currency, paidBy, spentAt }, ctx.expenses) : null;
+  const duplicate =
+    !editing && !saving && amountMinor > 0
+      ? findDuplicate({ title, amount: amountMinor, currency, paidBy, spentAt }, ctx.expenses)
+      : null;
   const rate = Number(fxRate);
-  const canSave = amountMinor > 0 && !!paidBy && !preview.error && (currency === trip.baseCurrency || rate > 0) && (ineligibleOn.length === 0 || ctx.isAdmin);
+  const canSave =
+    amountMinor > 0 &&
+    !!paidBy &&
+    !preview.error &&
+    (currency === trip.baseCurrency || rate > 0) &&
+    (ineligibleOn.length === 0 || ctx.isAdmin);
 
   function toggle(id: string) {
-    editRows((r) => ({ ...r, [id]: { value: r[id]?.value ?? "", explicit: r[id]?.explicit ?? false, on: !r[id]?.on } }));
+    editRows((r) => ({
+      ...r,
+      [id]: { value: r[id]?.value ?? "", explicit: r[id]?.explicit ?? false, on: !r[id]?.on },
+    }));
   }
   function setVal(id: string, v: string) {
     editRows((r) => ({ ...r, [id]: { value: v, on: true, explicit: r[id]?.explicit ?? false } }));
@@ -137,8 +174,13 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
       if (m) setPaidBy(m.id);
     }
     if (p.splitWith && p.splitWith.length && !p.splitWith.includes("all")) {
-      const ids = new Set(p.splitWith.flatMap((n) => memberByName(ctx.members, ctx.me, n)?.id ?? []));
-      if (ids.size) editRows((r) => Object.fromEntries(Object.entries(r).map(([id, v]) => [id, { ...v, on: ids.has(id) }])));
+      const ids = new Set(
+        p.splitWith.flatMap((n) => memberByName(ctx.members, ctx.me, n)?.id ?? []),
+      );
+      if (ids.size)
+        editRows((r) =>
+          Object.fromEntries(Object.entries(r).map(([id, v]) => [id, { ...v, on: ids.has(id) }])),
+        );
     }
   }
 
@@ -153,9 +195,15 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
         ctx.me?.name ?? "",
       );
       applyParsed(r.data);
-      toast.success(r.source === "rules" ? "Filled in from your text" : `Filled in by AI (${r.source}). Check it before saving.`);
+      toast.success(
+        r.source === "rules"
+          ? "Filled in from your text"
+          : `Filled in by AI (${r.source}). Check it before saving.`,
+      );
     } catch (e) {
-      toast.error("Couldn't understand that", { description: e instanceof Error ? e.message : String(e) });
+      toast.error("Couldn't understand that", {
+        description: e instanceof Error ? e.message : String(e),
+      });
     } finally {
       setAiBusy(null);
     }
@@ -167,9 +215,13 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
       const r = await scanReceipt(file, trip.baseCurrency);
       applyParsed(r.data);
       if (r.data.notes) setNotes(r.data.notes);
-      toast.success(`Receipt read${r.source === "ocr" ? " on your device" : ` by AI (${r.source})`}. Check the amount before saving.`);
+      toast.success(
+        `Receipt read${r.source === "ocr" ? " on your device" : ` by AI (${r.source})`}. Check the amount before saving.`,
+      );
     } catch (e) {
-      toast.error("Couldn't read that receipt", { description: e instanceof Error ? e.message : "Try a clearer photo, or type the amount." });
+      toast.error("Couldn't read that receipt", {
+        description: e instanceof Error ? e.message : "Try a clearer photo, or type the amount.",
+      });
     } finally {
       setAiBusy(null);
     }
@@ -196,12 +248,19 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
     try {
       if (editing && expense) await updateExpense(trip.id, ctx.actor, expense, draft);
       else await addExpense(trip.id, ctx.actor, draft);
-      toast.success(editing ? "Expense updated" : `Added ${formatMoney(amountMinor, currency)} · ${draft.title}`);
+      toast.success(
+        editing
+          ? "Expense updated"
+          : `Added ${formatMoney(amountMinor, currency)} · ${draft.title}`,
+      );
       onDone();
     } catch (e) {
       if (e instanceof ConflictError)
-        toast.error("Someone edited this expense at the same time", { description: "Their change is shown now. Re-open it to apply yours." });
-      else toast.error("Couldn't save", { description: e instanceof Error ? e.message : String(e) });
+        toast.error("Someone edited this expense at the same time", {
+          description: "Their change is shown now. Re-open it to apply yours.",
+        });
+      else
+        toast.error("Couldn't save", { description: e instanceof Error ? e.message : String(e) });
     } finally {
       setSaving(false);
     }
@@ -211,27 +270,23 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
     if (!expense) return;
     try {
       await deleteExpense(trip.id, ctx.actor, expense);
-      toast.success("Expense deleted", { description: "You can restore it from the Expenses tab." });
+      toast.success("Expense deleted", {
+        description: "You can restore it from the Expenses tab.",
+      });
       onDone();
     } catch (e) {
       toast.error("Couldn't delete", { description: e instanceof Error ? e.message : String(e) });
     }
   }
 
-  const steps = [amountMinor > 0, !!paidBy, amountMinor > 0 && !preview.error && participants.length > 0];
-  const each = splitType === "equal" && participants.length > 0 && amountMinor > 0 ? Math.floor(amountMinor / participants.length) : 0;
-
+  const steps = [
+    amountMinor > 0,
+    !!paidBy,
+    amountMinor > 0 && !preview.error && participants.length > 0,
+  ];
   return (
     <>
-      <SheetHeader className="gap-2 px-4 pt-2 pb-3 md:px-6 md:pt-5">
-        <SheetTitle className="font-heading text-xl font-bold">{editing ? "Edit expense" : "Add expense"}</SheetTitle>
-        <div className="flex gap-1.5" aria-hidden>
-          {steps.map((done, i) => (
-            <span key={i} className={cn("h-1.5 flex-1 rounded-full border border-ink transition-colors", done ? "bg-primary" : "bg-muted")} />
-          ))}
-        </div>
-        <SheetDescription className="text-xs">Splits are calculated exactly and always add up to the total.</SheetDescription>
-      </SheetHeader>
+      <ExpenseSheetHeader editing={editing} steps={steps} />
 
       <div className="grid grid-cols-1 gap-5 px-4 pb-4 *:min-w-0 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-7 md:px-6">
         {/* ---- left: amount, AI fill, category ---- */}
@@ -242,13 +297,12 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
             currency={currency}
             onCurrency={setCurrency}
             autoFocus={!editing}
-            hint={
-              each > 0
-                ? `≈ ${formatMoney(each, currency)} each · ${participants.length} people`
-                : participants.length > 0
-                  ? `${participants.length} people in the split`
-                  : "Pick who shares it below"
-            }
+            hint={splitHint({
+              splitType,
+              participantCount: participants.length,
+              amountMinor,
+              currency,
+            })}
           />
           {currency !== trip.baseCurrency && (
             <ExpenseFxRow
@@ -327,17 +381,16 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
         </div>
       </div>
 
-      <div className="sticky bottom-0 mt-auto flex gap-2 border-t-2 border-ink bg-card px-4 py-3 pb-[max(env(safe-area-inset-bottom),12px)] md:px-6">
-        {editing && ctx.isAdmin && (
-          <Button variant="destructive" size="icon" className="size-12" onClick={remove} aria-label="Delete expense">
-            <Trash2 />
-          </Button>
-        )}
-        <Button size="lg" className="flex-1" onClick={save} disabled={!canSave || saving}>
-          {saving && <Spinner />}
-          {editing ? "Save changes" : amountMinor > 0 ? `Add ${formatMoney(amountMinor, currency)}` : "Save expense"}
-        </Button>
-      </div>
+      <ExpenseSheetFooter
+        editing={editing}
+        canDelete={ctx.isAdmin}
+        onDelete={remove}
+        onSave={save}
+        saveDisabled={!canSave}
+        saving={saving}
+        amountMinor={amountMinor}
+        currency={currency}
+      />
     </>
   );
 }

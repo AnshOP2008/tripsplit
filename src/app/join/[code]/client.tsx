@@ -58,7 +58,9 @@ export default function JoinClient() {
         } catch {
           /* not a member yet */
         }
-        const req = await getDoc(doc(firestore(), "trips", found.tripId, "joinRequests", user.uid)).catch(() => null);
+        const req = await getDoc(
+          doc(firestore(), "trips", found.tripId, "joinRequests", user.uid),
+        ).catch(() => null);
         if (req?.exists()) setState({ kind: "pending", ...found });
         else setState({ kind: "ready", ...found });
       } catch (e) {
@@ -139,8 +141,13 @@ export default function JoinClient() {
           </div>
         )}
         {state.kind === "invalid" && (
-          <EmptyState icon={SearchX} title="This invite link doesn't work" action={<Button onClick={() => router.push("/")}>Go home</Button>}>
-            The code <span className="font-mono">{code}</span> doesn’t match any trip. The admin may have reset the link. Ask them for a fresh one.
+          <EmptyState
+            icon={SearchX}
+            title="This invite link doesn't work"
+            action={<Button onClick={() => router.push("/")}>Go home</Button>}
+          >
+            The code <span className="font-mono">{code}</span> doesn’t match any trip. The admin may
+            have reset the link. Ask them for a fresh one.
           </EmptyState>
         )}
         {state.kind === "error" && (
@@ -156,7 +163,9 @@ export default function JoinClient() {
               </span>
               <p className="eyebrow">You’re invited to</p>
               <h1 className="page-title text-[26px]">{state.tripName}</h1>
-              <p className="font-mono text-xs tracking-[0.2em] text-muted-foreground">CODE {code}</p>
+              <p className="font-mono text-xs tracking-[0.2em] text-muted-foreground">
+                CODE {code}
+              </p>
             </div>
             <form
               onSubmit={(e) => {
@@ -165,12 +174,20 @@ export default function JoinClient() {
               }}
               className="space-y-3"
             >
-              <Input value={you} onChange={(e) => setYou(e.target.value)} placeholder="Your name" maxLength={40} aria-label="Your name" autoFocus />
+              <Input
+                value={you}
+                onChange={(e) => setYou(e.target.value)}
+                placeholder="Your name"
+                maxLength={40}
+                aria-label="Your name"
+                autoFocus
+              />
               <Button type="submit" size="lg" className="w-full" disabled={!you.trim() || busy}>
                 {busy ? <Spinner /> : null} Join trip <ArrowRight />
               </Button>
               <p className="text-center text-xs text-muted-foreground">
-                <b className="text-foreground">No account needed.</b> Your join time is recorded, so you won’t be charged for expenses from before you joined.
+                <b className="text-foreground">No account needed.</b> Your join time is recorded, so
+                you won’t be charged for expenses from before you joined.
               </p>
             </form>
           </Card>
@@ -198,8 +215,8 @@ export default function JoinClient() {
             </Badge>
             <h1 className="font-heading text-xl font-bold">Waiting for the admin to approve you</h1>
             <p className="max-w-xs text-sm text-muted-foreground">
-              Your request to join <b className="text-foreground">{state.tripName}</b> was sent. Keep this page open: you’ll be taken to the trip as soon as
-              you’re approved.
+              Your request to join <b className="text-foreground">{state.tripName}</b> was sent.
+              Keep this page open: you’ll be taken to the trip as soon as you’re approved.
             </p>
             <Button
               variant="outline"

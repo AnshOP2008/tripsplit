@@ -9,5 +9,9 @@ const env = {
   NEXT_PUBLIC_FIREBASE_PROJECT_ID: "demo-tripsplit",
   NEXT_DIST_DIR: ".next-prodemu",
 };
-const child = spawn("npx", ["next", "start", "-p", process.env.PORT || "3200"], { env, stdio: "inherit", shell: true });
+const child = spawn("npx", ["next", "start", "-p", process.env.PORT || "3200"], {
+  env,
+  stdio: "inherit",
+  shell: true,
+});
 child.on("exit", (code) => process.exit(code ?? 0));

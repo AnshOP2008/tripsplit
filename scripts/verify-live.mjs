@@ -13,9 +13,19 @@ const home = await fetch(base);
 check(home.ok, `GET / → ${home.status}`);
 const html = await home.text();
 check(html.includes("Try the demo trip"), "home page offers the one-click demo");
-for (const h of ["content-security-policy", "strict-transport-security", "x-content-type-options", "x-frame-options", "referrer-policy", "permissions-policy"])
+for (const h of [
+  "content-security-policy",
+  "strict-transport-security",
+  "x-content-type-options",
+  "x-frame-options",
+  "referrer-policy",
+  "permissions-policy",
+])
   check(home.headers.has(h), `header: ${h}`);
-check(/frame-ancestors 'none'/.test(home.headers.get("content-security-policy") ?? ""), "CSP blocks framing");
+check(
+  /frame-ancestors 'none'/.test(home.headers.get("content-security-policy") ?? ""),
+  "CSP blocks framing",
+);
 
 for (const path of ["/new", "/insights"]) {
   const r = await fetch(base + path);
@@ -29,10 +39,20 @@ const health = await fetch(`${base}/api/health`)
   .catch(() => null);
 check(health?.ok === true, "GET /api/health → ok");
 
-const ai = await fetch(`${base}/api/ai/parse`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+const ai = await fetch(`${base}/api/ai/parse`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: "{}",
+});
 check(ai.status === 401, `POST /api/ai/parse without sign-in → ${ai.status} (expects 401)`);
-check(/default-src 'none'/.test(ai.headers.get("content-security-policy") ?? ""), "API responses load nothing (CSP default-src 'none')");
-check(/no-store/.test(ai.headers.get("cache-control") ?? ""), "API responses are never cached (Cache-Control: no-store)");
+check(
+  /default-src 'none'/.test(ai.headers.get("content-security-policy") ?? ""),
+  "API responses load nothing (CSP default-src 'none')",
+);
+check(
+  /no-store/.test(ai.headers.get("cache-control") ?? ""),
+  "API responses are never cached (Cache-Control: no-store)",
+);
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll checks passed");
 process.exit(failed ? 1 : 0);

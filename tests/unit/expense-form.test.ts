@@ -66,7 +66,12 @@ describe("initialRows", () => {
   });
 
   it("uses the expense currency's decimals (JPY has none)", () => {
-    const e = expense({ splitType: "exact", currency: "JPY", amount: 500, participants: [{ memberId: "a", value: 500 }] });
+    const e = expense({
+      splitType: "exact",
+      currency: "JPY",
+      amount: 500,
+      participants: [{ memberId: "a", value: 500 }],
+    });
     expect(initialRows(members, e, T0).a?.value).toBe("500");
   });
 
@@ -95,12 +100,24 @@ describe("buildParticipants", () => {
   const row = (on: boolean, value = "", explicit = false): RowState => ({ on, value, explicit });
 
   it("keeps only ticked people and omits the value for equal splits", () => {
-    const p = buildParticipants(members, { a: row(true), n: row(false), k: row(true) }, "equal", "INR", T0);
+    const p = buildParticipants(
+      members,
+      { a: row(true), n: row(false), k: row(true) },
+      "equal",
+      "INR",
+      T0,
+    );
     expect(p).toEqual([{ memberId: "a" }, { memberId: "k" }]);
   });
 
   it("parses exact amounts into minor units, blank meaning zero", () => {
-    const p = buildParticipants(members, { a: row(true, "1,250.5"), k: row(true, "") }, "exact", "INR", T0);
+    const p = buildParticipants(
+      members,
+      { a: row(true, "1,250.5"), k: row(true, "") },
+      "exact",
+      "INR",
+      T0,
+    );
     expect(p).toEqual([
       { memberId: "a", value: 125050 },
       { memberId: "k", value: 0 },
@@ -108,9 +125,15 @@ describe("buildParticipants", () => {
   });
 
   it("blank shares default to 1 and blank percent to 0", () => {
-    expect(buildParticipants(members, { a: row(true, "") }, "shares", "INR", T0)).toEqual([{ memberId: "a", value: 1 }]);
-    expect(buildParticipants(members, { a: row(true, "") }, "percent", "INR", T0)).toEqual([{ memberId: "a", value: 0 }]);
-    expect(buildParticipants(members, { a: row(true, "33.5") }, "percent", "INR", T0)).toEqual([{ memberId: "a", value: 33.5 }]);
+    expect(buildParticipants(members, { a: row(true, "") }, "shares", "INR", T0)).toEqual([
+      { memberId: "a", value: 1 },
+    ]);
+    expect(buildParticipants(members, { a: row(true, "") }, "percent", "INR", T0)).toEqual([
+      { memberId: "a", value: 0 },
+    ]);
+    expect(buildParticipants(members, { a: row(true, "33.5") }, "percent", "INR", T0)).toEqual([
+      { memberId: "a", value: 33.5 },
+    ]);
   });
 
   it("marks someone off the trip at spend time as explicitly included", () => {
@@ -119,11 +142,15 @@ describe("buildParticipants", () => {
   });
 
   it("keeps a row's explicit flag even when the person was on the trip", () => {
-    expect(buildParticipants(members, { a: row(true, "", true) }, "equal", "INR", T0)).toEqual([{ memberId: "a", explicit: true }]);
+    expect(buildParticipants(members, { a: row(true, "", true) }, "equal", "INR", T0)).toEqual([
+      { memberId: "a", explicit: true },
+    ]);
   });
 
   it("ignores rows for people no longer in the member list", () => {
-    expect(buildParticipants([aman], { a: row(true), ghost: row(true) }, "equal", "INR", T0)).toEqual([{ memberId: "a" }]);
+    expect(
+      buildParticipants([aman], { a: row(true), ghost: row(true) }, "equal", "INR", T0),
+    ).toEqual([{ memberId: "a" }]);
   });
 
   it("round-trips a saved exact split through the form unchanged", () => {
@@ -132,7 +159,9 @@ describe("buildParticipants", () => {
       { memberId: "k", value: 99999 },
     ];
     const e = expense({ splitType: "exact", participants });
-    expect(buildParticipants(members, initialRows(members, e, T0), "exact", "INR", T0)).toEqual(participants);
+    expect(buildParticipants(members, initialRows(members, e, T0), "exact", "INR", T0)).toEqual(
+      participants,
+    );
   });
 });
 

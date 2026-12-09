@@ -16,7 +16,9 @@ async function tabTo(page: Page, target: Locator, max = 60) {
   await expect(target).toBeFocused();
 }
 
-test("keyboard only: skip link, open the demo, end the tour, add an expense with N", async ({ browser }) => {
+test("keyboard only: skip link, open the demo, end the tour, add an expense with N", async ({
+  browser,
+}) => {
   const page = await newUser(browser);
   await page.goto("/");
 

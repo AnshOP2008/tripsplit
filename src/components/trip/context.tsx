@@ -5,7 +5,13 @@ import type { Member, Trip } from "@/lib/domain";
 import type { Actor } from "@/lib/db/ops";
 import { toExpenseInput, toMemberInfo, toSettlementInput, type TripData } from "@/lib/db/useTrip";
 import { countsTowardBalance } from "@/lib/payments";
-import { computeBalances, type ExpenseInput, type MemberBalance, type MemberInfo, type SettlementInput } from "@/lib/money";
+import {
+  computeBalances,
+  type ExpenseInput,
+  type MemberBalance,
+  type MemberInfo,
+  type SettlementInput,
+} from "@/lib/money";
 
 export interface TripCtx extends Omit<TripData, "trip"> {
   /** Always loaded: the page renders the provider only once the trip document exists. */
@@ -26,7 +32,19 @@ export interface TripCtx extends Omit<TripData, "trip"> {
 
 const Ctx = createContext<TripCtx | null>(null);
 
-export function TripProvider({ data, trip, uid, name, children }: { data: TripData; trip: Trip; uid: string; name: string; children: React.ReactNode }) {
+export function TripProvider({
+  data,
+  trip,
+  uid,
+  name,
+  children,
+}: {
+  data: TripData;
+  trip: Trip;
+  uid: string;
+  name: string;
+  children: React.ReactNode;
+}) {
   const value = useMemo<TripCtx>(() => {
     const me = data.members.find((m) => m.uid === uid) ?? null;
     const isAdmin = trip.adminUids.includes(uid);

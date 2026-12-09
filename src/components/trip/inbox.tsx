@@ -2,9 +2,23 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { Bell, BellRing, CheckCircle2, Hourglass, Inbox as InboxIcon, MessageCircle, XCircle } from "lucide-react";
+import {
+  Bell,
+  BellRing,
+  CheckCircle2,
+  Hourglass,
+  Inbox as InboxIcon,
+  MessageCircle,
+  XCircle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Money } from "@/components/bits";
 import { paymentStatus } from "@/lib/payments";
 import { formatMoney } from "@/lib/money";
@@ -18,7 +32,14 @@ import type { Settlement } from "@/lib/domain";
 export interface InboxItem {
   id: string;
   at: number;
-  kind: "pay-confirm" | "pay-waiting" | "pay-confirmed" | "pay-declined" | "pay-received" | "message" | "reminder";
+  kind:
+    | "pay-confirm"
+    | "pay-waiting"
+    | "pay-confirmed"
+    | "pay-declined"
+    | "pay-received"
+    | "message"
+    | "reminder";
   title: React.ReactNode;
   /** Same as the title, as plain text (for notifications). */
   plain?: string;
@@ -49,7 +70,9 @@ export function inboxItems(ctx: TripCtx, extra: InboxItem[] = []): InboxItem[] {
   for (const r of ctx.reminders ?? []) {
     if (r.from !== me || seenFrom.has(r.to)) continue;
     seenFrom.add(r.to);
-    const paidSince = ctx.settlements.some((s) => s.from === me && s.to === r.to && s.paidAt >= r.at && paymentStatus(s) !== "declined");
+    const paidSince = ctx.settlements.some(
+      (s) => s.from === me && s.to === r.to && s.paidAt >= r.at && paymentStatus(s) !== "declined",
+    );
     if (paidSince) continue;
     out.push({
       id: `rem-${r.id}`,
@@ -57,7 +80,8 @@ export function inboxItems(ctx: TripCtx, extra: InboxItem[] = []): InboxItem[] {
       kind: "reminder",
       title: (
         <>
-          {name(r.to)} reminded you to pay <Money minor={r.amount} currency={ctx.currency} className="font-bold" />
+          {name(r.to)} reminded you to pay{" "}
+          <Money minor={r.amount} currency={ctx.currency} className="font-bold" />
         </>
       ),
       plain: `${name(r.to)} reminded you to pay ${money(r.amount)}`,
@@ -69,7 +93,12 @@ export function inboxItems(ctx: TripCtx, extra: InboxItem[] = []): InboxItem[] {
 }
 
 /** The inbox line for one payment I sent or received, by its status; null for payments between others. */
-function paymentItem(s: Settlement, me: string, ctx: TripCtx, name: (id: string) => string): InboxItem | null {
+function paymentItem(
+  s: Settlement,
+  me: string,
+  ctx: TripCtx,
+  name: (id: string) => string,
+): InboxItem | null {
   const st = paymentStatus(s);
   const amount = <Money minor={s.amount} currency={ctx.currency} className="font-bold" />;
   const a = formatMoney(s.amount, ctx.currency);
@@ -174,7 +203,13 @@ export function useInbox(extra: InboxItem[] = []) {
   return { items, unread, seen, markSeen };
 }
 
-const NOTIFY: InboxItem["kind"][] = ["pay-confirm", "pay-confirmed", "pay-declined", "reminder", "message"];
+const NOTIFY: InboxItem["kind"][] = [
+  "pay-confirm",
+  "pay-confirmed",
+  "pay-declined",
+  "reminder",
+  "message",
+];
 
 /**
  * Tells you about new inbox items while TripSplit is open: a toast when you're looking at it, a
@@ -192,15 +227,24 @@ export function useInboxNotifications(items: InboxItem[], tripName: string, onOp
   useEffect(() => {
     if (!key || ctx.status !== "ready") return;
     const since = (last.current ??= Number(localStorage.getItem(key) ?? 0) || Date.now());
-    const fresh = items.flatMap((i) => (i.at > since && NOTIFY.includes(i.kind) && i.plain ? [{ ...i, plain: i.plain }] : [])).sort((a, b) => a.at - b.at);
+    const fresh = items
+      .flatMap((i) =>
+        i.at > since && NOTIFY.includes(i.kind) && i.plain ? [{ ...i, plain: i.plain }] : [],
+      )
+      .sort((a, b) => a.at - b.at);
     if (!fresh.length) return;
     last.current = Math.max(...fresh.map((i) => i.at));
     localStorage.setItem(key, String(last.current));
     for (const i of fresh.slice(-3)) {
-      if (document.visibilityState === "visible") toast(i.plain, { icon: "🔔", action: { label: "Open", onClick: () => openRef.current() } });
+      if (document.visibilityState === "visible")
+        toast(i.plain, { icon: "🔔", action: { label: "Open", onClick: () => openRef.current() } });
       else if ("Notification" in window && Notification.permission === "granted") {
         try {
-          const n = new Notification(`TripSplit · ${tripName}`, { body: i.plain, tag: i.id, icon: "/icons/icon-192.png" });
+          const n = new Notification(`TripSplit · ${tripName}`, {
+            body: i.plain,
+            tag: i.id,
+            icon: "/icons/icon-192.png",
+          });
           n.onclick = () => {
             window.focus();
             openRef.current();
@@ -222,28 +266,55 @@ const noSubscription = () => () => {};
 
 function NotifyToggle() {
   // The browser's current answer, read without a render-time effect; `answered` holds a reply given here.
-  const current = useSyncExternalStore(noSubscription, notificationPermission, () => "default" as const);
+  const current = useSyncExternalStore(
+    noSubscription,
+    notificationPermission,
+    () => "default" as const,
+  );
   const [answered, setPerm] = useState<NotificationPermission | null>(null);
   const perm = answered ?? current;
   if (perm === "granted")
-    return <p className="text-xs text-positive">🔔 Notifications are on: you&apos;ll get one when TripSplit is open in the background.</p>;
+    return (
+      <p className="text-xs text-positive">
+        🔔 Notifications are on: you&apos;ll get one when TripSplit is open in the background.
+      </p>
+    );
   if (perm === "unsupported") return null;
   if (perm === "denied")
     return (
       <p className="text-xs text-muted-foreground">
-        Notifications are blocked for this site. Allow them in your browser&apos;s site settings to get reminders.
+        Notifications are blocked for this site. Allow them in your browser&apos;s site settings to
+        get reminders.
       </p>
     );
   return (
-    <Button size="sm" variant="outline" onClick={() => Notification.requestPermission().then(setPerm)}>
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => Notification.requestPermission().then(setPerm)}
+    >
       <BellRing /> Turn on notifications
     </Button>
   );
 }
 
-export function InboxButton({ onOpen, unread, className }: { onOpen: () => void; unread: number; className?: string }) {
+export function InboxButton({
+  onOpen,
+  unread,
+  className,
+}: {
+  onOpen: () => void;
+  unread: number;
+  className?: string;
+}) {
   return (
-    <Button variant="outline" size="icon" onClick={onOpen} aria-label={unread ? `Inbox, ${unread} new` : "Inbox"} className={cn("relative", className)}>
+    <Button
+      variant="outline"
+      size="icon"
+      onClick={onOpen}
+      aria-label={unread ? `Inbox, ${unread} new` : "Inbox"}
+      className={cn("relative", className)}
+    >
       <Bell />
       {unread > 0 && (
         <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-card bg-accent px-1 text-[10px] font-bold text-accent-foreground tabular">
@@ -273,12 +344,16 @@ export function InboxSheet({
           <SheetTitle className="flex items-center gap-2 font-heading text-xl font-bold">
             <InboxIcon className="size-5" /> Inbox
           </SheetTitle>
-          <SheetDescription>Payments you sent and received, reminders and messages for you.</SheetDescription>
+          <SheetDescription>
+            Payments you sent and received, reminders and messages for you.
+          </SheetDescription>
           <NotifyToggle />
         </SheetHeader>
         <div className="flex-1 overflow-y-auto">
           {items.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">Nothing yet. When someone pays you or messages you, it shows up here.</p>
+            <p className="p-6 text-center text-sm text-muted-foreground">
+              Nothing yet. When someone pays you or messages you, it shows up here.
+            </p>
           ) : (
             <ul className="divide-y">
               {items.map((i) => {
@@ -296,10 +371,21 @@ export function InboxSheet({
                       <I.icon className={cn("mt-0.5 size-5 shrink-0", I.cls)} />
                       <span className="min-w-0 flex-1 text-sm">
                         <span className="block">{i.title}</span>
-                        {i.note && <span className="mt-0.5 block truncate text-xs text-muted-foreground">“{i.note}”</span>}
-                        <span className="mt-0.5 block text-[11px] text-muted-foreground">{timeAgo(i.at)}</span>
+                        {i.note && (
+                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                            “{i.note}”
+                          </span>
+                        )}
+                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                          {timeAgo(i.at)}
+                        </span>
                       </span>
-                      {fresh && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" aria-label="New" />}
+                      {fresh && (
+                        <span
+                          className="mt-1.5 size-2 shrink-0 rounded-full bg-accent"
+                          aria-label="New"
+                        />
+                      )}
                     </button>
                     {i.kind === "pay-confirm" && i.settlement && (
                       <div className="pl-8">

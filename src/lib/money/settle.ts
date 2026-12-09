@@ -27,7 +27,10 @@ export function simplifyDebts(nets: Map<MemberId, number> | Record<MemberId, num
   if (total !== 0) throw new Error(`Balances must sum to zero (got ${total})`);
   if (entries.length === 0) return [];
 
-  const groups = entries.length <= EXACT_LIMIT ? maxZeroSumPartition(entries.map(([, v]) => v)) : [entries.map((_, i) => i)];
+  const groups =
+    entries.length <= EXACT_LIMIT
+      ? maxZeroSumPartition(entries.map(([, v]) => v))
+      : [entries.map((_, i) => i)];
   const transfers: Transfer[] = [];
   for (const g of groups)
     transfers.push(
@@ -38,7 +41,9 @@ export function simplifyDebts(nets: Map<MemberId, number> | Record<MemberId, num
         }),
       ),
     );
-  return transfers.sort((a, b) => b.amount - a.amount || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+  return transfers.sort(
+    (a, b) => b.amount - a.amount || a.from.localeCompare(b.from) || a.to.localeCompare(b.to),
+  );
 }
 
 /** Partition indices into the maximum number of zero-sum groups (exact, bitmask DP). */
@@ -89,7 +94,8 @@ export function maxZeroSumPartition(values: number[]): number[][] {
 function greedy(group: [MemberId, number][]): Transfer[] {
   const debtors = group.filter(([, v]) => v < 0).map(([id, v]) => ({ id, amt: -v }));
   const creditors = group.filter(([, v]) => v > 0).map(([id, v]) => ({ id, amt: v }));
-  const order = (a: { id: string; amt: number }, b: { id: string; amt: number }) => b.amt - a.amt || a.id.localeCompare(b.id);
+  const order = (a: { id: string; amt: number }, b: { id: string; amt: number }) =>
+    b.amt - a.amt || a.id.localeCompare(b.id);
   const out: Transfer[] = [];
   while (debtors.length && creditors.length) {
     debtors.sort(order);

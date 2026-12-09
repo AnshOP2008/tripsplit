@@ -39,11 +39,17 @@ const forecastUrl = (lat: number, lng: number) =>
   `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=${FORECAST_DAYS}`;
 
 /** The forecast days that fall within the stay (YYYY-MM-DD in UTC), else the first few days. */
-function daysForStay(daily: OpenMeteoDaily, arriveAt: Stop["arriveAt"], departAt: Stop["departAt"]): DayForecast[] {
+function daysForStay(
+  daily: OpenMeteoDaily,
+  arriveAt: Stop["arriveAt"],
+  departAt: Stop["departAt"],
+): DayForecast[] {
   const all = daily.time.flatMap((date, i) => {
     const max = daily.temperature_2m_max[i];
     const min = daily.temperature_2m_min[i];
-    return max === undefined || min === undefined ? [] : [{ date, max, min, rain: daily.precipitation_probability_max[i] ?? 0 }];
+    return max === undefined || min === undefined
+      ? []
+      : [{ date, max, min, rain: daily.precipitation_probability_max[i] ?? 0 }];
   });
   const from = arriveAt ? new Date(arriveAt).toISOString().slice(0, 10) : (all[0]?.date ?? "");
   const to = departAt ? new Date(departAt).toISOString().slice(0, 10) : from;
@@ -75,7 +81,9 @@ export function Weather({ stop }: { stop: Stop }) {
       <div className="flex gap-2 overflow-x-auto text-xs">
         {days.map((d) => (
           <div key={d.date} className="min-w-16 rounded-lg bg-muted p-2 text-center">
-            <p className="text-muted-foreground">{new Date(d.date).toLocaleDateString("en-IN", { weekday: "short", day: "numeric" })}</p>
+            <p className="text-muted-foreground">
+              {new Date(d.date).toLocaleDateString("en-IN", { weekday: "short", day: "numeric" })}
+            </p>
             <p className="font-medium">
               {Math.round(d.max)}° / {Math.round(d.min)}°
             </p>
@@ -115,14 +123,28 @@ export function Suggestions({ stop }: { stop: Stop }) {
   async function load() {
     setLoading(true);
     try {
-      const days = stop.arriveAt && stop.departAt ? Math.max(0, Math.round((stop.departAt - stop.arriveAt) / MS_PER_DAY)) : undefined;
-      const r = await aiFetch("suggest", { place: stop.place || stop.name, next: next?.name, mode: leg ? MODE_META[leg.mode].label : undefined, days });
+      const days =
+        stop.arriveAt && stop.departAt
+          ? Math.max(0, Math.round((stop.departAt - stop.arriveAt) / MS_PER_DAY))
+          : undefined;
+      const r = await aiFetch("suggest", {
+        place: stop.place || stop.name,
+        next: next?.name,
+        mode: leg ? MODE_META[leg.mode].label : undefined,
+        days,
+      });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "AI unavailable");
       setData(j.data);
-      setDoc(doc(firestore(), "trips", trip.id, "ai", cacheId), { data: j.data, source: j.source, at: Date.now() }).catch(() => {});
+      setDoc(doc(firestore(), "trips", trip.id, "ai", cacheId), {
+        data: j.data,
+        source: j.source,
+        at: Date.now(),
+      }).catch(() => {});
     } catch (e) {
-      toast.error("Couldn't get suggestions right now", { description: e instanceof Error ? e.message : "Try again in a minute." });
+      toast.error("Couldn't get suggestions right now", {
+        description: e instanceof Error ? e.message : "Try again in a minute.",
+      });
     } finally {
       setLoading(false);
     }
@@ -144,7 +166,9 @@ export function Suggestions({ stop }: { stop: Stop }) {
           {data.bestTime && <p className="text-xs text-muted-foreground">⏱ {data.bestTime}</p>}
           <List icon={MapPinned} title="Must see" items={data.mustSee} />
           <List icon={UtensilsCrossed} title="Local food" items={data.food} />
-          {data.alongTheWay && data.alongTheWay.length > 0 && <List icon={MapPinned} title={`On the way to ${next?.name}`} items={data.alongTheWay} />}
+          {data.alongTheWay && data.alongTheWay.length > 0 && (
+            <List icon={MapPinned} title={`On the way to ${next?.name}`} items={data.alongTheWay} />
+          )}
           {data.tips.length > 0 && (
             <div>
               <p className="mb-1 flex items-center gap-1 text-xs font-medium">
@@ -157,7 +181,9 @@ export function Suggestions({ stop }: { stop: Stop }) {
               </ul>
             </div>
           )}
-          <p className="text-[10px] text-muted-foreground">AI suggestions. Double-check timings before you go.</p>
+          <p className="text-[10px] text-muted-foreground">
+            AI suggestions. Double-check timings before you go.
+          </p>
         </div>
       )}
     </div>
@@ -165,7 +191,15 @@ export function Suggestions({ stop }: { stop: Stop }) {
 }
 
 /** A titled list of places or dishes, each with a short reason. */
-function List({ icon: Icon, title, items }: { icon: typeof MapPinned; title: string; items: { name: string; why: string }[] }) {
+function List({
+  icon: Icon,
+  title,
+  items,
+}: {
+  icon: typeof MapPinned;
+  title: string;
+  items: { name: string; why: string }[];
+}) {
   if (!items.length) return null;
   return (
     <div>

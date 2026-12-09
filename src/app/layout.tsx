@@ -3,8 +3,18 @@ import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap" });
-const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["600", "700", "800"], display: "swap" });
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+const poppins = Poppins({
+  variable: "--font-poppins",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://tripsplit-gdg.vercel.app"),
@@ -18,7 +28,11 @@ export const metadata: Metadata = {
     description: "Collaborative group trip planner with smart expense settlement.",
     type: "website",
   },
-  twitter: { card: "summary_large_image", title: "TripSplit", description: "Plan the route. Split the bill. Stay friends." },
+  twitter: {
+    card: "summary_large_image",
+    title: "TripSplit",
+    description: "Plan the route. Split the bill. Stay friends.",
+  },
 };
 
 export const viewport: Viewport = {
@@ -33,7 +47,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${poppins.variable} h-full antialiased`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${poppins.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
       <body className="min-h-full flex flex-col">
         <a
           href="#main"

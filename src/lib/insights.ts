@@ -1,4 +1,10 @@
-import { computeBalances, computeBaseShares, type ExpenseInput, type MemberInfo, type SettlementInput } from "@/lib/money";
+import {
+  computeBalances,
+  computeBaseShares,
+  type ExpenseInput,
+  type MemberInfo,
+  type SettlementInput,
+} from "@/lib/money";
 
 /**
  * Personal spending insights across the trips saved on this device. Every number here is
@@ -47,7 +53,8 @@ export interface Insights {
   notes: string[];
 }
 
-const dayCount = (a: string, b: string) => Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) + 1);
+const dayCount = (a: string, b: string) =>
+  Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) + 1);
 
 export function tripStat(t: TripInput): TripStat {
   const bal = computeBalances(t.members, t.expenses, t.settlements).get(t.me);
@@ -78,7 +85,9 @@ export function tripStat(t: TripInput): TripStat {
     myPaid: bal?.paid ?? 0,
     groupAvg: people ? Math.round(total / people) : 0,
     perDay: Math.round(myShare / days),
-    byCategory: [...cats.entries()].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount),
+    byCategory: [...cats.entries()]
+      .map(([category, amount]) => ({ category, amount }))
+      .sort((a, b) => b.amount - a.amount),
     biggest,
     start: t.startDate,
   };
@@ -87,9 +96,16 @@ export function tripStat(t: TripInput): TripStat {
 /** Notes on my own payments and on expenses I shared (bill notes added automatically are skipped). */
 function myNotes(t: TripInput): string[] {
   const mine = t.settlements.filter((s) => s.from === t.me || s.to === t.me);
-  const paymentNotes = mine.flatMap((s) => [s.payerNote, s.receiverNote]).filter((n): n is string => !!n);
+  const paymentNotes = mine
+    .flatMap((s) => [s.payerNote, s.receiverNote])
+    .filter((n): n is string => !!n);
   const expenseNotes = t.expenses
-    .filter((e) => e.notes && !e.notes.startsWith("From a bill") && e.participants.some((p) => p.memberId === t.me))
+    .filter(
+      (e) =>
+        e.notes &&
+        !e.notes.startsWith("From a bill") &&
+        e.participants.some((p) => p.memberId === t.me),
+    )
     .map((e) => `${e.title}: ${e.notes}`);
   return [...paymentNotes, ...expenseNotes];
 }
@@ -106,7 +122,8 @@ export function buildInsights(trips: TripInput[]): Insights {
   const totalShare = same.reduce((s, t) => s + t.myShare, 0);
   const totalDays = same.reduce((s, t) => s + t.days, 0);
   const cats = new Map<string, number>();
-  for (const t of same) for (const c of t.byCategory) cats.set(c.category, (cats.get(c.category) ?? 0) + c.amount);
+  for (const t of same)
+    for (const c of t.byCategory) cats.set(c.category, (cats.get(c.category) ?? 0) + c.amount);
   const groupAvgSum = same.reduce((s, t) => s + t.groupAvg, 0);
   const notes = trips.flatMap(myNotes);
   return {
@@ -115,7 +132,11 @@ export function buildInsights(trips: TripInput[]): Insights {
     totalShare,
     avgPerDay: totalDays ? Math.round(totalShare / totalDays) : 0,
     byCategory: [...cats.entries()]
-      .map(([category, amount]) => ({ category, amount, pct: totalShare ? Math.round((amount / totalShare) * 100) : 0 }))
+      .map(([category, amount]) => ({
+        category,
+        amount,
+        pct: totalShare ? Math.round((amount / totalShare) * 100) : 0,
+      }))
       .sort((a, b) => b.amount - a.amount),
     vsGroup: groupAvgSum ? Math.round((totalShare / groupAvgSum) * 100) / 100 : 1,
     notes: [...new Set(notes.map((n) => n.trim().slice(0, 60)))].slice(0, 8),
@@ -141,7 +162,9 @@ export function aiPayload(i: Insights, toMajor: (minor: number, cur: string) => 
       myShare: toMajor(t.myShare, t.currency),
       groupAvgShare: toMajor(t.groupAvg, t.currency),
       topCategory: t.byCategory[0]?.category ?? null,
-      biggest: t.biggest ? `${t.biggest.title.slice(0, 30)} ${toMajor(t.biggest.amount, t.currency)}` : null,
+      biggest: t.biggest
+        ? `${t.biggest.title.slice(0, 30)} ${toMajor(t.biggest.amount, t.currency)}`
+        : null,
     })),
     notes: i.notes,
   };

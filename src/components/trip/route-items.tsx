@@ -2,10 +2,29 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronDown, ChevronUp, Clock, ExternalLink, GripVertical, MapPin, Pencil, Plus, Sparkles, Trash2, UserX } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  ExternalLink,
+  GripVertical,
+  MapPin,
+  Pencil,
+  Plus,
+  Sparkles,
+  Trash2,
+  UserX,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { isTravelMode, pinOf, TRAVEL_MODES, type Leg, type Stop, type TravelMode } from "@/lib/domain";
+import {
+  isTravelMode,
+  pinOf,
+  TRAVEL_MODES,
+  type Leg,
+  type Stop,
+  type TravelMode,
+} from "@/lib/domain";
 import { MODE_META, tint } from "@/lib/labels";
 import { estimateRoute, formatDistance, formatDuration } from "@/lib/geo";
 import { googleFlights, googleMapsDirections, suggestMode } from "@/lib/route-suggest";
@@ -32,14 +51,19 @@ export function StopCard({
   const ctx = useTripCtx();
   const tz = ctx.trip.timeZone;
   const now = useNow(60_000);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stop.id, disabled: ctx.closed });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: stop.id,
+    disabled: ctx.closed,
+  });
   const stay = stop.arriveAt && stop.departAt ? stop.departAt - stop.arriveAt : null;
   const end = index === 0 || index === count - 1;
   const role = index === 0 ? "Start" : index === count - 1 ? "End" : null;
   const skippers = (stop.skippedBy ?? []).map((id) => ctx.memberById.get(id)?.name).filter(Boolean);
-  const fresh = stop.version === 1 && now - stop.updatedAt < 15 * 60_000 && stop.updatedBy !== ctx.actor.uid;
+  const fresh =
+    stop.version === 1 && now - stop.updatedAt < 15 * 60_000 && stop.updatedBy !== ctx.actor.uid;
   const addedBy = fresh ? ctx.members.find((m) => m.uid === stop.updatedBy)?.name : null;
-  const time = (t: number) => formatDateTime(t, tz, { weekday: "short", hour: "numeric", minute: "2-digit" });
+  const time = (t: number) =>
+    formatDateTime(t, tz, { weekday: "short", hour: "numeric", minute: "2-digit" });
   return (
     <div
       ref={setNodeRef}
@@ -56,7 +80,12 @@ export function StopCard({
           {index + 1}
         </span>
       </div>
-      <div className={cn("min-w-0 flex-1 rounded-[10px] border-2 border-ink bg-card p-3 shadow-btn", fresh && "outline-2 outline-offset-2 outline-primary")}>
+      <div
+        className={cn(
+          "min-w-0 flex-1 rounded-[10px] border-2 border-ink bg-card p-3 shadow-btn",
+          fresh && "outline-2 outline-offset-2 outline-primary",
+        )}
+      >
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-heading text-[15px] font-bold">
@@ -68,7 +97,9 @@ export function StopCard({
                 </Badge>
               )}
             </p>
-            {stop.place && stop.place !== stop.name && <p className="truncate text-xs text-muted-foreground">{stop.place}</p>}
+            {stop.place && stop.place !== stop.name && (
+              <p className="truncate text-xs text-muted-foreground">{stop.place}</p>
+            )}
             {stop.lat == null && (
               <p className="flex items-center gap-1 text-[11px] text-warning">
                 <MapPin className="size-3" /> Pick a place to show it on the map
@@ -76,7 +107,8 @@ export function StopCard({
             )}
             {(stop.arriveAt || stop.departAt) && (
               <p className="mt-1 text-xs text-muted-foreground tabular">
-                {stop.arriveAt ? time(stop.arriveAt) : "—"} → {stop.departAt ? time(stop.departAt) : "—"}
+                {stop.arriveAt ? time(stop.arriveAt) : "—"} →{" "}
+                {stop.departAt ? time(stop.departAt) : "—"}
                 {stay !== null && stay > 0 && (
                   <span className="ml-2 inline-flex items-center gap-1 font-semibold text-foreground">
                     <Clock className="size-3" /> {formatDuration(stay / 1000)} stay
@@ -108,14 +140,31 @@ export function StopCard({
           </Button>
           {!ctx.closed && (
             <>
-              <Button size="icon-xs" variant="ghost" onClick={onDelete} aria-label={`Remove ${stop.name}`}>
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                onClick={onDelete}
+                aria-label={`Remove ${stop.name}`}
+              >
                 <Trash2 />
               </Button>
               <span className="ml-auto" />
-              <Button size="icon-xs" variant="ghost" disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${stop.name} up`}>
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                disabled={index === 0}
+                onClick={() => onMove(-1)}
+                aria-label={`Move ${stop.name} up`}
+              >
                 <ChevronUp />
               </Button>
-              <Button size="icon-xs" variant="ghost" disabled={index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${stop.name} down`}>
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                disabled={index === count - 1}
+                onClick={() => onMove(1)}
+                aria-label={`Move ${stop.name} down`}
+              >
                 <ChevronDown />
               </Button>
             </>
@@ -126,7 +175,19 @@ export function StopCard({
   );
 }
 
-export function LegRow({ from, to, leg, onMode, onInsert }: { from: Stop; to: Stop; leg?: Leg; onMode: (m: TravelMode) => void; onInsert: () => void }) {
+export function LegRow({
+  from,
+  to,
+  leg,
+  onMode,
+  onInsert,
+}: {
+  from: Stop;
+  to: Stop;
+  leg?: Leg;
+  onMode: (m: TravelMode) => void;
+  onInsert: () => void;
+}) {
   const ctx = useTripCtx();
   const mode = leg?.mode ?? "car";
   const M = MODE_META[mode];
@@ -157,7 +218,10 @@ export function LegRow({ from, to, leg, onMode, onInsert }: { from: Stop; to: St
           <span className="invisible pl-1.5 text-foreground" aria-hidden>
             {M.label}
           </span>
-          <ChevronDown className="pointer-events-none absolute right-1.5 size-4 text-foreground" aria-hidden />
+          <ChevronDown
+            className="pointer-events-none absolute right-1.5 size-4 text-foreground"
+            aria-hidden
+          />
         </label>
         <span className="text-xs text-muted-foreground tabular">
           {leg?.distanceM
@@ -166,7 +230,9 @@ export function LegRow({ from, to, leg, onMode, onInsert }: { from: Stop; to: St
               ? "calculating…"
               : ""}
         </span>
-        {from.lat != null && to.lat != null && <LegHelp from={from} to={to} mode={mode} onMode={onMode} />}
+        {from.lat != null && to.lat != null && (
+          <LegHelp from={from} to={to} mode={mode} onMode={onMode} />
+        )}
         {!ctx.closed && (
           <Button
             size="xs"
@@ -184,7 +250,17 @@ export function LegRow({ from, to, leg, onMode, onInsert }: { from: Stop; to: St
 }
 
 /** Directions in Google Maps (free link, no API key) and a hint when another way of travelling is clearly faster. */
-export function LegHelp({ from, to, mode, onMode }: { from: Stop; to: Stop; mode: TravelMode; onMode: (m: TravelMode) => void }) {
+export function LegHelp({
+  from,
+  to,
+  mode,
+  onMode,
+}: {
+  from: Stop;
+  to: Stop;
+  mode: TravelMode;
+  onMode: (m: TravelMode) => void;
+}) {
   const ctx = useTripCtx();
   const a = pinOf(from);
   const b = pinOf(to);
@@ -192,14 +268,22 @@ export function LegHelp({ from, to, mode, onMode }: { from: Stop; to: Stop; mode
   const best = suggestMode(a, b);
   const current = estimateRoute(a, b, mode).durationS;
   const faster = best.mode !== mode && best.durationS < current * 0.8;
-  const href = mode === "flight" ? googleFlights(from.name, to.name) : googleMapsDirections([a, b], mode);
+  const href =
+    mode === "flight" ? googleFlights(from.name, to.name) : googleMapsDirections([a, b], mode);
   return (
     <>
       <Button
         size="xs"
         variant="ghost"
         nativeButton={false}
-        render={<a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Directions from ${from.name} to ${to.name} in Google Maps`} />}
+        render={
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Directions from ${from.name} to ${to.name} in Google Maps`}
+          />
+        }
       >
         <ExternalLink /> Directions
       </Button>
@@ -210,7 +294,8 @@ export function LegHelp({ from, to, mode, onMode }: { from: Stop; to: Stop; mode
           title={best.reason}
           aria-label={`${MODE_META[best.mode].label} ≈ ${formatDuration(best.durationS)}: suggested. ${best.reason}. Tap to use it.`}
         >
-          <Sparkles className="size-3" /> {MODE_META[best.mode].label} ≈ {formatDuration(best.durationS)}
+          <Sparkles className="size-3" /> {MODE_META[best.mode].label} ≈{" "}
+          {formatDuration(best.durationS)}
         </button>
       )}
     </>

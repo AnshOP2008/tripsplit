@@ -20,11 +20,24 @@ export interface Conversation {
 /** The trip's group sections (built-in, then custom) and a private chat with every other member who has the app. */
 export function conversations(ctx: TripCtx): { sections: Conversation[]; dms: Conversation[] } {
   const sections: Conversation[] = [
-    ...BUILTIN_SECTIONS.map((s) => ({ key: s.id, label: s.name, emoji: s.emoji, hint: s.hint, target: { scope: "group", section: s.id } as Target })),
-    ...ctx.channels.map((c) => ({ key: c.id, label: c.name, emoji: c.emoji, target: { scope: "group", section: c.id } as Target })),
+    ...BUILTIN_SECTIONS.map((s) => ({
+      key: s.id,
+      label: s.name,
+      emoji: s.emoji,
+      hint: s.hint,
+      target: { scope: "group", section: s.id } as Target,
+    })),
+    ...ctx.channels.map((c) => ({
+      key: c.id,
+      label: c.name,
+      emoji: c.emoji,
+      target: { scope: "group", section: c.id } as Target,
+    })),
   ];
   const dms: Conversation[] = ctx.members.flatMap((m): Conversation[] =>
-    m.uid && m.id !== ctx.me?.id ? [{ key: `dm:${m.id}`, label: m.name, dmWith: m, target: { scope: "dm", withUid: m.uid } }] : [],
+    m.uid && m.id !== ctx.me?.id
+      ? [{ key: `dm:${m.id}`, label: m.name, dmWith: m, target: { scope: "dm", withUid: m.uid } }]
+      : [],
   );
   return { sections, dms };
 }
@@ -102,7 +115,10 @@ export function useUnread(ctx: TripCtx) {
   const counts = new Map<string, number>();
   for (const c of [...sections, ...dms]) {
     const since = read[c.key] ?? 0;
-    counts.set(c.key, messagesIn(ctx, c).filter((m) => m.authorId !== me && m.at > since && !m.deleted).length);
+    counts.set(
+      c.key,
+      messagesIn(ctx, c).filter((m) => m.authorId !== me && m.at > since && !m.deleted).length,
+    );
   }
   return { counts, read };
 }

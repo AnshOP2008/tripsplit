@@ -23,7 +23,9 @@ import { at } from "../support/at";
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1, 4, 30); // 1 Dec 10:00 IST
 
-const exp = (p: Partial<ExpenseInput> & Pick<ExpenseInput, "id" | "amount" | "paidBy" | "participants">): ExpenseInput => ({
+const exp = (
+  p: Partial<ExpenseInput> & Pick<ExpenseInput, "id" | "amount" | "paidBy" | "participants">,
+): ExpenseInput => ({
   title: p.id,
   currency: "INR",
   fxRate: 1,
@@ -55,24 +57,32 @@ describe("allocate: edge cases and invariants", () => {
 
   it("property: negating the total negates every part", () => {
     fc.assert(
-      fc.property(fc.integer({ min: 1, max: 1e9 }), fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 1, maxLength: 10 }), (t, w) => {
-        expect(allocate(-t, w)).toEqual(allocate(t, w).map((x) => (x === 0 ? 0 : -x)));
-      }),
+      fc.property(
+        fc.integer({ min: 1, max: 1e9 }),
+        fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 1, maxLength: 10 }),
+        (t, w) => {
+          expect(allocate(-t, w)).toEqual(allocate(t, w).map((x) => (x === 0 ? 0 : -x)));
+        },
+      ),
     );
   });
 
   it("property: every part is within one unit of its exact proportional share, never negative, zero weights get zero", () => {
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 1e9 }), fc.array(fc.integer({ min: 0, max: 1000 }), { minLength: 1, maxLength: 15 }), (t, w) => {
-        const W = sum(w);
-        fc.pre(W > 0);
-        const parts = allocate(t, w);
-        parts.forEach((p, i) => {
-          expect(p).toBeGreaterThanOrEqual(0);
-          expect(Math.abs(p - (t * at(w, i)) / W)).toBeLessThan(1);
-          if (w[i] === 0) expect(p).toBe(0);
-        });
-      }),
+      fc.property(
+        fc.integer({ min: 0, max: 1e9 }),
+        fc.array(fc.integer({ min: 0, max: 1000 }), { minLength: 1, maxLength: 15 }),
+        (t, w) => {
+          const W = sum(w);
+          fc.pre(W > 0);
+          const parts = allocate(t, w);
+          parts.forEach((p, i) => {
+            expect(p).toBeGreaterThanOrEqual(0);
+            expect(Math.abs(p - (t * at(w, i)) / W)).toBeLessThan(1);
+            if (w[i] === 0) expect(p).toBe(0);
+          });
+        },
+      ),
     );
   });
 
@@ -151,7 +161,13 @@ describe("billShares / billParticipants: edge cases", () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 1e8 }),
-        fc.array(fc.record({ memberId: fc.constantFrom("a", "b", "c", "d"), amount: fc.integer({ min: 0, max: 1e6 }) }), { maxLength: 8 }),
+        fc.array(
+          fc.record({
+            memberId: fc.constantFrom("a", "b", "c", "d"),
+            amount: fc.integer({ min: 0, max: 1e6 }),
+          }),
+          { maxLength: 8 },
+        ),
         fc.constantFrom<"payer" | "equal">("payer", "equal"),
         (total, claims, mode) => {
           const claimed = sum(claims.map((c) => c.amount));
@@ -198,11 +214,20 @@ describe("eligibility: boundaries and unknown members", () => {
   });
 
   it("someone in the gap between two periods has 'already-left', not 'not-joined-yet'", () => {
-    expect(eligibilityIssues(members, { spentAt: T0 + 2 * DAY, participants: [{ memberId: "r" }] })).toEqual([{ memberId: "r", reason: "already-left" }]);
+    expect(
+      eligibilityIssues(members, { spentAt: T0 + 2 * DAY, participants: [{ memberId: "r" }] }),
+    ).toEqual([{ memberId: "r", reason: "already-left" }]);
   });
 
   it("eligibilityIssues ignores ids that are not members; chargeableParticipants drops them", () => {
-    const e = { spentAt: T0, participants: [{ memberId: "a" }, { memberId: "ghost" }, { memberId: "ghost2", explicit: true }] };
+    const e = {
+      spentAt: T0,
+      participants: [
+        { memberId: "a" },
+        { memberId: "ghost" },
+        { memberId: "ghost2", explicit: true },
+      ],
+    };
     expect(eligibilityIssues(members, e)).toEqual([]);
     expect(chargeableParticipants(members, e)).toEqual([{ memberId: "a" }]);
   });
@@ -210,7 +235,9 @@ describe("eligibility: boundaries and unknown members", () => {
   it("chargeableParticipants keeps an explicitly included absentee and drops an implicit one", () => {
     const e = { spentAt: T0 + 2 * DAY, participants: [{ memberId: "a" }, { memberId: "r" }] };
     expect(chargeableParticipants(members, e)).toEqual([{ memberId: "a" }]);
-    expect(chargeableParticipants(members, { ...e, participants: [{ memberId: "r", explicit: true }] })).toEqual([{ memberId: "r", explicit: true }]);
+    expect(
+      chargeableParticipants(members, { ...e, participants: [{ memberId: "r", explicit: true }] }),
+    ).toEqual([{ memberId: "r", explicit: true }]);
   });
 });
 
@@ -237,15 +264,20 @@ describe("money format: parsing and display edge cases", () => {
   });
 
   it("returns NaN for malformed input", () => {
-    for (const s of ["", ".", "-", "1.2.3", "12a", "1e5"]) expect(Number.isNaN(toMinor(s, "INR"))).toBe(true);
+    for (const s of ["", ".", "-", "1.2.3", "12a", "1e5"])
+      expect(Number.isNaN(toMinor(s, "INR"))).toBe(true);
   });
 
   it("property: formatting minor units to major and parsing back is lossless", () => {
     fc.assert(
-      fc.property(fc.integer({ min: -1e12, max: 1e12 }), fc.constantFrom("INR", "USD", "JPY", "KWD"), (m, cur) => {
-        const major = fromMinor(m, cur).toFixed(currencyDigits(cur));
-        expect(toMinor(major, cur)).toBe(m);
-      }),
+      fc.property(
+        fc.integer({ min: -1e12, max: 1e12 }),
+        fc.constantFrom("INR", "USD", "JPY", "KWD"),
+        (m, cur) => {
+          const major = fromMinor(m, cur).toFixed(currencyDigits(cur));
+          expect(toMinor(major, cur)).toBe(m);
+        },
+      ),
     );
   });
 
@@ -285,9 +317,30 @@ describe("analytics: dayKey, buildReport and findDuplicate", () => {
     const r = buildReport(
       [],
       [
-        exp({ id: "fuel", amount: 1000, currency: "USD", fxRate: 80, paidBy: "a", participants: eq("a", "b"), category: "transport" }),
-        exp({ id: "misc", amount: 500, paidBy: "b", participants: eq("a", "b"), spentAt: T0 + DAY }),
-        exp({ id: "chai", amount: 300, paidBy: "b", participants: eq("a", "b"), spentAt: T0 + DAY, category: "food" }),
+        exp({
+          id: "fuel",
+          amount: 1000,
+          currency: "USD",
+          fxRate: 80,
+          paidBy: "a",
+          participants: eq("a", "b"),
+          category: "transport",
+        }),
+        exp({
+          id: "misc",
+          amount: 500,
+          paidBy: "b",
+          participants: eq("a", "b"),
+          spentAt: T0 + DAY,
+        }),
+        exp({
+          id: "chai",
+          amount: 300,
+          paidBy: "b",
+          participants: eq("a", "b"),
+          spentAt: T0 + DAY,
+          category: "food",
+        }),
       ],
     );
     expect(r.total).toBe(80800);
@@ -304,7 +357,10 @@ describe("analytics: dayKey, buildReport and findDuplicate", () => {
   it("the first of two equally big expenses is reported as the biggest", () => {
     const r = buildReport(
       [],
-      [exp({ id: "x", amount: 700, paidBy: "a", participants: eq("a") }), exp({ id: "y", amount: 700, paidBy: "a", participants: eq("a") })],
+      [
+        exp({ id: "x", amount: 700, paidBy: "a", participants: eq("a") }),
+        exp({ id: "y", amount: 700, paidBy: "a", participants: eq("a") }),
+      ],
     );
     expect(r.biggestExpense?.id).toBe("x");
   });
@@ -315,12 +371,16 @@ describe("analytics: dayKey, buildReport and findDuplicate", () => {
     expect(before.transfers).toEqual([{ from: "b", to: "a", amount: 500 }]);
     expect(before.unsimplifiedCount).toBe(1);
     expect(sum(before.perPerson.map((p) => p.net))).toBe(0);
-    const after = buildReport([], es, [{ id: "s1", from: "b", to: "a", amount: 500, paidAt: T0 + 1 }]);
+    const after = buildReport([], es, [
+      { id: "s1", from: "b", to: "a", amount: 500, paidAt: T0 + 1 },
+    ]);
     expect(after.transfers).toEqual([]);
   });
 
   it("findDuplicate: the 12-hour window is inclusive, and an expense never duplicates itself", () => {
-    const existing = [{ id: "1", title: "Cab", amount: 800, currency: "INR", paidBy: "a", spentAt: T0 }];
+    const existing = [
+      { id: "1", title: "Cab", amount: 800, currency: "INR", paidBy: "a", spentAt: T0 },
+    ];
     const c = { amount: 800, currency: "INR", paidBy: "a" };
     expect(findDuplicate({ ...c, spentAt: T0 + 12 * 3600_000 }, existing)?.id).toBe("1");
     expect(findDuplicate({ ...c, spentAt: T0 - 12 * 3600_000 - 1 }, existing)).toBeNull();

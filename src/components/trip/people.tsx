@@ -7,10 +7,25 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Avatar, BalanceChip, Field, Money } from "@/components/bits";
 import { InviteBlock } from "./invite-dialog";
-import { addOfflineMember, approveJoin, markLeft, rejectJoin, rejoin, restoreExpense, setRole } from "@/lib/db/ops";
+import {
+  addOfflineMember,
+  approveJoin,
+  markLeft,
+  rejectJoin,
+  rejoin,
+  restoreExpense,
+  setRole,
+} from "@/lib/db/ops";
 import type { Member } from "@/lib/domain";
 import { isActiveAt } from "@/lib/money";
 import { formatDateTime, fromLocalInput, timeAgo, toLocalInput, tripDayNumber } from "@/lib/time";
@@ -52,7 +67,9 @@ export function PeopleTab() {
           <Card className="gap-2">
             <div className="flex items-center justify-between px-(--card-spacing)">
               <h2 className="font-heading text-base font-bold">Join requests</h2>
-              {ctx.joinRequests.length > 0 && <Badge variant="accent">{ctx.joinRequests.length} pending</Badge>}
+              {ctx.joinRequests.length > 0 && (
+                <Badge variant="accent">{ctx.joinRequests.length} pending</Badge>
+              )}
             </div>
             {ctx.joinRequests.length === 0 ? (
               <p className="px-(--card-spacing) text-xs text-muted-foreground">
@@ -67,9 +84,19 @@ export function PeopleTab() {
                     <Avatar name={r.name} color="var(--cat-other)" size={34} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{r.name}</p>
-                      <p className="text-xs text-muted-foreground">Asked {timeAgo(r.at)} via link</p>
+                      <p className="text-xs text-muted-foreground">
+                        Asked {timeAgo(r.at)} via link
+                      </p>
                     </div>
-                    <Button size="sm" onClick={() => run(approveJoin(trip, ctx.actor, r, ctx.members.length), `${r.name} joined the trip`)}>
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        run(
+                          approveJoin(trip, ctx.actor, r, ctx.members.length),
+                          `${r.name} joined the trip`,
+                        )
+                      }
+                    >
                       <Check /> Approve
                     </Button>
                     <Button
@@ -86,7 +113,8 @@ export function PeopleTab() {
             )}
             {ctx.joinRequests.length > 0 && (
               <p className="px-(--card-spacing) text-xs text-muted-foreground">
-                Their join time is recorded when you approve, so they aren’t charged for earlier expenses.
+                Their join time is recorded when you approve, so they aren’t charged for earlier
+                expenses.
               </p>
             )}
           </Card>
@@ -95,7 +123,10 @@ export function PeopleTab() {
         <Card className="gap-2">
           <div className="flex items-center justify-between px-(--card-spacing)">
             <h2 className="flex items-center gap-2 font-heading text-base font-bold">
-              Members & roles <span className="text-sm font-normal text-muted-foreground">({ctx.members.length})</span>
+              Members & roles{" "}
+              <span className="text-sm font-normal text-muted-foreground">
+                ({ctx.members.length})
+              </span>
             </h2>
             {ctx.isAdmin && !ctx.closed && (
               <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
@@ -115,7 +146,9 @@ export function PeopleTab() {
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
                       {m.name}
-                      {m.id === ctx.me?.id && <span className="text-xs font-normal text-muted-foreground">(you)</span>}
+                      {m.id === ctx.me?.id && (
+                        <span className="text-xs font-normal text-muted-foreground">(you)</span>
+                      )}
                       {m.role === "admin" && (
                         <Badge variant="secondary" className="h-5 text-[10px]">
                           <Crown /> Admin
@@ -130,7 +163,8 @@ export function PeopleTab() {
                     <p className="text-xs text-muted-foreground">
                       {m.periods.map((p, i) => (
                         <span key={i}>
-                          {i > 0 && " · "}Joined Day {Math.max(1, tripDayNumber(p.joinedAt, trip.startDate, trip.timeZone))} ·{" "}
+                          {i > 0 && " · "}Joined Day{" "}
+                          {Math.max(1, tripDayNumber(p.joinedAt, trip.startDate, trip.timeZone))} ·{" "}
                           {formatDateTime(p.joinedAt, trip.timeZone)}
                           {p.leftAt && ` → left ${formatDateTime(p.leftAt, trip.timeZone)}`}
                         </span>
@@ -141,12 +175,24 @@ export function PeopleTab() {
                   {ctx.isAdmin && !ctx.closed && (
                     <div className="flex w-full flex-wrap gap-1 pl-12">
                       {m.uid && m.role === "member" && (
-                        <Button size="xs" variant="outline" onClick={() => run(setRole(trip, ctx.actor, m, "admin"), `${m.name} is now an admin`)}>
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={() =>
+                            run(setRole(trip, ctx.actor, m, "admin"), `${m.name} is now an admin`)
+                          }
+                        >
                           <Crown /> Make admin
                         </Button>
                       )}
                       {m.role === "admin" && trip.adminUids.length > 1 && (
-                        <Button size="xs" variant="outline" onClick={() => run(setRole(trip, ctx.actor, m, "member"), `${m.name} is now a member`)}>
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={() =>
+                            run(setRole(trip, ctx.actor, m, "member"), `${m.name} is now a member`)
+                          }
+                        >
                           Remove admin
                         </Button>
                       )}
@@ -155,7 +201,13 @@ export function PeopleTab() {
                           <LogOut /> Mark as left
                         </Button>
                       ) : (
-                        <Button size="xs" variant="ghost" onClick={() => run(rejoin(trip.id, ctx.actor, m), `${m.name} is back on the trip`)}>
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() =>
+                            run(rejoin(trip.id, ctx.actor, m), `${m.name} is back on the trip`)
+                          }
+                        >
                           <LogIn /> Re-join
                         </Button>
                       )}
@@ -166,7 +218,8 @@ export function PeopleTab() {
             })}
           </ul>
           <p className="px-(--card-spacing) text-xs text-muted-foreground">
-            People who leave aren’t charged for expenses after they leave. Their earlier share stays.
+            People who leave aren’t charged for expenses after they leave. Their earlier share
+            stays.
           </p>
         </Card>
 
@@ -181,7 +234,11 @@ export function PeopleTab() {
                   <span className="flex-1 truncate">{e.title}</span>
                   <Money minor={e.amount} currency={e.currency} className="text-muted-foreground" />
                   {!ctx.closed && (
-                    <Button size="xs" variant="outline" onClick={() => run(restoreExpense(trip.id, ctx.actor, e), "Expense restored")}>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => run(restoreExpense(trip.id, ctx.actor, e), "Expense restored")}
+                    >
                       <Undo2 /> Restore
                     </Button>
                   )}
@@ -207,10 +264,18 @@ function LeaveDialog({ member, onClose }: { member: Member | null; onClose: () =
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Mark {member?.name} as left</DialogTitle>
-          <DialogDescription>They won’t be included by default in expenses after this time. Expenses before it are unchanged.</DialogDescription>
+          <DialogDescription>
+            They won’t be included by default in expenses after this time. Expenses before it are
+            unchanged.
+          </DialogDescription>
         </DialogHeader>
         <Field label="Left at" htmlFor="leftat">
-          <Input id="leftat" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+          <Input
+            id="leftat"
+            type="datetime-local"
+            value={when}
+            onChange={(e) => setWhen(e.target.value)}
+          />
         </Field>
         <DialogFooter>
           <Button
@@ -243,20 +308,44 @@ function AddMemberDialog({ open, onClose }: { open: boolean; onClose: () => void
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add someone who isn’t using the app</DialogTitle>
-          <DialogDescription>Useful for parents or friends without a phone. You can split expenses with them like anyone else.</DialogDescription>
+          <DialogDescription>
+            Useful for parents or friends without a phone. You can split expenses with them like
+            anyone else.
+          </DialogDescription>
         </DialogHeader>
         <Field label="Name" htmlFor="mname">
-          <Input id="mname" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoFocus />
+          <Input
+            id="mname"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={40}
+            autoFocus
+          />
         </Field>
-        <Field label="Joined the trip at" htmlFor="mjoin" hint="They're only charged for expenses from this time on.">
-          <Input id="mjoin" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+        <Field
+          label="Joined the trip at"
+          htmlFor="mjoin"
+          hint="They're only charged for expenses from this time on."
+        >
+          <Input
+            id="mjoin"
+            type="datetime-local"
+            value={when}
+            onChange={(e) => setWhen(e.target.value)}
+          />
         </Field>
         <DialogFooter>
           <Button
             disabled={!name.trim()}
             onClick={async () => {
               try {
-                await addOfflineMember(ctx.trip, ctx.actor, name, fromLocalInput(when, tz), ctx.members.length);
+                await addOfflineMember(
+                  ctx.trip,
+                  ctx.actor,
+                  name,
+                  fromLocalInput(when, tz),
+                  ctx.members.length,
+                );
                 toast.success(`${name.trim()} added`);
                 setName("");
                 onClose();

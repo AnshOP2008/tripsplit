@@ -16,7 +16,10 @@ export function PublicLink({ report }: { report: TripReport }) {
   const ctx = useTripCtx();
   const trip = ctx.trip;
   const [busy, setBusy] = useState(false);
-  const url = trip.publicReportId && typeof window !== "undefined" ? `${window.location.origin}/r/${trip.publicReportId}` : null;
+  const url =
+    trip.publicReportId && typeof window !== "undefined"
+      ? `${window.location.origin}/r/${trip.publicReportId}`
+      : null;
   const publish = async () => {
     setBusy(true);
     try {
@@ -34,7 +37,11 @@ export function PublicLink({ report }: { report: TripReport }) {
       });
       const link = `${window.location.origin}/r/${id}`;
       await navigator.clipboard.writeText(link).catch(() => {});
-      toast.success(trip.publicReportId ? "Read-only link updated with the latest numbers (copied)" : "Read-only link created and copied");
+      toast.success(
+        trip.publicReportId
+          ? "Read-only link updated with the latest numbers (copied)"
+          : "Read-only link created and copied",
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -48,7 +55,11 @@ export function PublicLink({ report }: { report: TripReport }) {
       </Button>
       {url && (
         <>
-          <Button variant="ghost" nativeButton={false} render={<a href={url} target="_blank" rel="noreferrer" />}>
+          <Button
+            variant="ghost"
+            nativeButton={false}
+            render={<a href={url} target="_blank" rel="noreferrer" />}
+          >
             Open link
           </Button>
           <Button

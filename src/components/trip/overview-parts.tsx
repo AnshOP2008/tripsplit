@@ -23,7 +23,15 @@ function joinedDay(m: Member, trip: Trip) {
 }
 
 /** Members list with balances, role / late-joiner / left badges, and the fair pick for the next bill. */
-export function MembersCard({ others, now, onInvite }: { others: Member[]; now: number; onInvite: () => void }) {
+export function MembersCard({
+  others,
+  now,
+  onInvite,
+}: {
+  others: Member[];
+  now: number;
+  onInvite: () => void;
+}) {
   const ctx = useTripCtx();
   const trip = ctx.trip;
   const next = whoPaysNext(ctx.balances);
@@ -42,11 +50,18 @@ export function MembersCard({ others, now, onInvite }: { others: Member[]; now: 
           const left = m.periods.at(-1)?.leftAt;
           return (
             <li key={m.id} className="flex items-center gap-3 py-2.5">
-              <Avatar name={m.name} color={m.color} size={36} online={others.some((o) => o.id === m.id)} />
+              <Avatar
+                name={m.name}
+                color={m.color}
+                size={36}
+                online={others.some((o) => o.id === m.id)}
+              />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
                   {m.name}
-                  {m.id === ctx.me?.id && <span className="text-xs font-normal text-muted-foreground">(you)</span>}
+                  {m.id === ctx.me?.id && (
+                    <span className="text-xs font-normal text-muted-foreground">(you)</span>
+                  )}
                   {m.role === "admin" && (
                     <Badge variant="secondary" className="h-5 text-[10px]">
                       <Crown /> Admin
@@ -64,7 +79,11 @@ export function MembersCard({ others, now, onInvite }: { others: Member[]; now: 
                   )}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Joined Day {d} · {formatDateTime(m.periods[0]?.joinedAt ?? trip.createdAt, trip.timeZone, { day: "numeric", month: "short" })}
+                  Joined Day {d} ·{" "}
+                  {formatDateTime(m.periods[0]?.joinedAt ?? trip.createdAt, trip.timeZone, {
+                    day: "numeric",
+                    month: "short",
+                  })}
                 </p>
               </div>
               {b && <BalanceChip minor={b.net} currency={ctx.currency} />}
@@ -74,8 +93,9 @@ export function MembersCard({ others, now, onInvite }: { others: Member[]; now: 
       </ul>
       {next && (
         <p className="flex items-center gap-1.5 px-(--card-spacing) pt-1 text-xs text-muted-foreground">
-          <Sparkles className="size-3.5 text-primary-text" /> Fair pick for the next bill: <b className="text-foreground">{ctx.memberById.get(next)?.name}</b>{" "}
-          (owes the most right now)
+          <Sparkles className="size-3.5 text-primary-text" /> Fair pick for the next bill:{" "}
+          <b className="text-foreground">{ctx.memberById.get(next)?.name}</b> (owes the most right
+          now)
         </p>
       )}
     </Card>
@@ -83,7 +103,17 @@ export function MembersCard({ others, now, onInvite }: { others: Member[]; now: 
 }
 
 /** Big-number tile that jumps to a section. */
-export function StatCard({ icon: Icon, value, label, onClick }: { icon: typeof Receipt; value: number; label: string; onClick: () => void }) {
+export function StatCard({
+  icon: Icon,
+  value,
+  label,
+  onClick,
+}: {
+  icon: typeof Receipt;
+  value: number;
+  label: string;
+  onClick: () => void;
+}) {
   return (
     <button
       onClick={onClick}
@@ -118,7 +148,9 @@ export function ActivityFeed() {
         <History className="size-4" /> Activity
       </h2>
       {ctx.activity.length === 0 ? (
-        <p className="px-(--card-spacing) text-sm text-muted-foreground">Changes by anyone in the group show up here live.</p>
+        <p className="px-(--card-spacing) text-sm text-muted-foreground">
+          Changes by anyone in the group show up here live.
+        </p>
       ) : (
         <ul className="max-h-80 space-y-2.5 overflow-auto px-(--card-spacing)">
           {ctx.activity.slice(0, ACTIVITY_LIMIT).map((a) => {

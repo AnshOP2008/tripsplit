@@ -13,7 +13,13 @@ import { aiPayload, payloadHash } from "@/lib/insights";
 import { fetchInsights, type InsightsResult } from "@/lib/ai-client";
 import { useTravelInsights } from "@/lib/use-travel-insights";
 import { AiIcon } from "@/components/ai-icon";
-import { AiInsightsCard, CategoryBreakdown, PaymentNotes, Stat, TripList } from "./travel-insights-parts";
+import {
+  AiInsightsCard,
+  CategoryBreakdown,
+  PaymentNotes,
+  Stat,
+  TripList,
+} from "./travel-insights-parts";
 
 /** localStorage key for the last AI answer on this device. */
 const SAVED = "tripsplit:insights";
@@ -59,7 +65,15 @@ export const TRAVEL_PROMPTS = [
  * only when asked (`autoRun` asks once on open, e.g. after tapping "Give me insights…").
  * `onAsk` opens the AI chat with a prompt; without it the chat prompts are hidden.
  */
-export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | null | undefined; autoRun?: boolean; onAsk?: (prompt: string) => void }) {
+export function TravelInsights({
+  uid,
+  autoRun = false,
+  onAsk,
+}: {
+  uid: string | null | undefined;
+  autoRun?: boolean;
+  onAsk?: (prompt: string) => void;
+}) {
   const { ins, error } = useTravelInsights(uid);
   const savedRaw = useStoredString(SAVED);
   const saved = useMemo(() => parseSaved(savedRaw), [savedRaw]);
@@ -77,7 +91,9 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
     setNote(null);
     // Same numbers as last time: show the saved answer instead of spending AI tokens again.
     if (saved?.hash === hash) {
-      setNote("Nothing changed since your last insights, so these are the same (no new AI request).");
+      setNote(
+        "Nothing changed since your last insights, so these are the same (no new AI request).",
+      );
       return;
     }
     setAsking(true);
@@ -140,9 +156,22 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat icon={Plane} label="Trips" value={String(ins.trips.length)} />
-        <Stat icon={PiggyBank} label="Your total share" value={<Money minor={ins.totalShare} currency={cur} />} />
-        <Stat icon={CalendarDays} label="You spend per day" value={<Money minor={ins.avgPerDay} currency={cur} />} />
-        <Stat icon={Users} label="vs. your groups" value={vsGroupLabel(ins.vsGroup)} hint="Your share compared with the average member" />
+        <Stat
+          icon={PiggyBank}
+          label="Your total share"
+          value={<Money minor={ins.totalShare} currency={cur} />}
+        />
+        <Stat
+          icon={CalendarDays}
+          label="You spend per day"
+          value={<Money minor={ins.avgPerDay} currency={cur} />}
+        />
+        <Stat
+          icon={Users}
+          label="vs. your groups"
+          value={vsGroupLabel(ins.vsGroup)}
+          hint="Your share compared with the average member"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-4 *:min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -152,7 +181,14 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
           {ins.notes.length > 0 && <PaymentNotes notes={ins.notes} />}
         </div>
 
-        <AiInsightsCard ref={aiRef} saved={saved} asking={asking} aiError={aiError} note={note} onAsk={ask} />
+        <AiInsightsCard
+          ref={aiRef}
+          saved={saved}
+          asking={asking}
+          aiError={aiError}
+          note={note}
+          onAsk={ask}
+        />
       </div>
 
       {onAsk && (
@@ -160,7 +196,9 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
           <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
             <AiIcon className="size-5" /> Chat with AI about your trips
           </h2>
-          <p className="text-xs text-muted-foreground">Pick a question to open it in the AI chat.</p>
+          <p className="text-xs text-muted-foreground">
+            Pick a question to open it in the AI chat.
+          </p>
           <PromptChips prompts={TRAVEL_PROMPTS.slice(1)} onPick={onAsk} />
         </Card>
       )}
@@ -169,7 +207,13 @@ export function TravelInsights({ uid, autoRun = false, onAsk }: { uid: string | 
 }
 
 /** Suggested AI prompts as tappable chips. */
-export function PromptChips({ prompts, onPick }: { prompts: string[]; onPick: (p: string) => void }) {
+export function PromptChips({
+  prompts,
+  onPick,
+}: {
+  prompts: string[];
+  onPick: (p: string) => void;
+}) {
   return (
     <ul className="flex flex-wrap gap-1.5" aria-label="Suggested questions for the AI">
       {prompts.map((p) => (

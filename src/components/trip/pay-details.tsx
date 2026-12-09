@@ -53,7 +53,12 @@ export function PayeeDetails({
     <section className="space-y-2" aria-label={`${to.name}'s payment details`}>
       <p className="eyebrow">Pay to {to.name}</p>
       {upiId ? (
-        <DetailRow icon={Smartphone} label="UPI ID" value={upiId} onCopy={() => copy(upiId, "UPI ID")} />
+        <DetailRow
+          icon={Smartphone}
+          label="UPI ID"
+          value={upiId}
+          onCopy={() => copy(upiId, "UPI ID")}
+        />
       ) : (
         <p className="text-xs text-muted-foreground">{to.name} hasn&apos;t added a UPI ID yet.</p>
       )}
@@ -65,14 +70,29 @@ export function PayeeDetails({
           onCopy={() => copy(phone, "Phone number")}
           extra={
             <>
-              <Button size="icon-sm" variant="ghost" nativeButton={false} render={<a href={`tel:${to.phone}`} />} aria-label={`Call ${to.name}`}>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                nativeButton={false}
+                render={<a href={`tel:${to.phone}`} />}
+                aria-label={`Call ${to.name}`}
+              >
                 <Phone />
               </Button>
               <Button
                 size="icon-sm"
                 variant="ghost"
                 nativeButton={false}
-                render={<a href={whatsappLink(phone, `Hi ${to.name}, paying you ${amountText} for ${tripName}.`)} target="_blank" rel="noreferrer" />}
+                render={
+                  <a
+                    href={whatsappLink(
+                      phone,
+                      `Hi ${to.name}, paying you ${amountText} for ${tripName}.`,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                  />
+                }
                 aria-label={`WhatsApp ${to.name}`}
               >
                 <MessageCircle />
@@ -100,7 +120,8 @@ export function PayeeDetails({
       </div>
       {upiWithAmount && (
         <p className="text-[11px] text-muted-foreground">
-          On a phone, the UPI buttons open GPay, PhonePe, Paytm or your bank app. On a computer, scan the QR code with your phone.
+          On a phone, the UPI buttons open GPay, PhonePe, Paytm or your bank app. On a computer,
+          scan the QR code with your phone.
         </p>
       )}
       {showQr && upiWithAmount && (
@@ -142,7 +163,13 @@ function DetailRow({
 }
 
 /** Radio chips for how the money was paid (UPI, cash, bank, other). */
-export function MethodPicker({ value, onChange }: { value: PayMethod; onChange: (m: PayMethod) => void }) {
+export function MethodPicker({
+  value,
+  onChange,
+}: {
+  value: PayMethod;
+  onChange: (m: PayMethod) => void;
+}) {
   return (
     <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="How was it paid">
       {METHODS.map((m) => (
@@ -153,7 +180,9 @@ export function MethodPicker({ value, onChange }: { value: PayMethod; onChange: 
           onClick={() => onChange(m.v)}
           className={cn(
             "h-8 rounded-full border-2 px-3 text-xs font-semibold",
-            value === m.v ? "border-ink bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground",
+            value === m.v
+              ? "border-ink bg-primary text-primary-foreground"
+              : "border-border bg-card text-muted-foreground",
           )}
         >
           {m.label}

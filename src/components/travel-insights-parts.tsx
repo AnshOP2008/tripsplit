@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import type { Ref } from "react";
-import { Lightbulb, MapPinned, NotebookPen, type LucideIcon, Sparkles, TrendingUp } from "lucide-react";
+import {
+  Lightbulb,
+  MapPinned,
+  NotebookPen,
+  type LucideIcon,
+  Sparkles,
+  TrendingUp,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Money, Spinner } from "@/components/bits";
@@ -11,12 +18,27 @@ import type { Insights, TripStat } from "@/lib/insights";
 import type { InsightsResult } from "@/lib/ai-client";
 import { AiIcon } from "@/components/ai-icon";
 
-const GENERATED_AT_FORMAT: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
+const GENERATED_AT_FORMAT: Intl.DateTimeFormatOptions = {
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+};
 
 /** Icon, colour and label for a category id (unknown ids fall back to "Other"). */
 
 /** A headline number with its icon and label. */
-export function Stat({ icon: Icon, label, value, hint }: { icon: LucideIcon; label: string; value: React.ReactNode; hint?: string }) {
+export function Stat({
+  icon: Icon,
+  label,
+  value,
+  hint,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: React.ReactNode;
+  hint?: string;
+}) {
   return (
     <div className="rounded-[10px] border-2 border-ink bg-card p-3 shadow-btn" title={hint}>
       <Icon className="size-4 text-muted-foreground" />
@@ -27,7 +49,13 @@ export function Stat({ icon: Icon, label, value, hint }: { icon: LucideIcon; lab
 }
 
 /** "Where your money goes": your share by category, as bars. */
-export function CategoryBreakdown({ byCategory, currency }: { byCategory: Insights["byCategory"]; currency: string }) {
+export function CategoryBreakdown({
+  byCategory,
+  currency,
+}: {
+  byCategory: Insights["byCategory"];
+  currency: string;
+}) {
   return (
     <Card className="gap-3 px-(--card-spacing)">
       <h2 className="font-heading text-base font-bold">Where your money goes</h2>
@@ -40,10 +68,17 @@ export function CategoryBreakdown({ byCategory, currency }: { byCategory: Insigh
                 <M.icon className="size-4" style={{ color: M.color }} />
                 <span className="flex-1">{M.label}</span>
                 <span className="text-xs text-muted-foreground">{c.pct}%</span>
-                <Money minor={c.amount} currency={currency} className="w-24 text-right font-semibold" />
+                <Money
+                  minor={c.amount}
+                  currency={currency}
+                  className="w-24 text-right font-semibold"
+                />
               </div>
               <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full" style={{ width: `${c.pct}%`, background: M.color }} />
+                <div
+                  className="h-full rounded-full"
+                  style={{ width: `${c.pct}%`, background: M.color }}
+                />
               </div>
             </li>
           );
@@ -61,15 +96,20 @@ export function TripList({ trips }: { trips: TripStat[] }) {
       <ul className="divide-y">
         {trips.map((t) => (
           <li key={t.id}>
-            <Link href={`/trip/${t.id}?tab=report`} className="block rounded-[8px] py-2.5 hover:bg-muted/50">
+            <Link
+              href={`/trip/${t.id}?tab=report`}
+              className="block rounded-[8px] py-2.5 hover:bg-muted/50"
+            >
               <div className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-sm font-semibold">{t.name}</span>
                 <Money minor={t.myShare} currency={t.currency} className="font-bold" />
               </div>
               <p className="truncate text-xs text-muted-foreground">
-                {t.route.join(" → ")} · {t.days} day{t.days === 1 ? "" : "s"} · {t.people} people · <Money minor={t.perDay} currency={t.currency} />
+                {t.route.join(" → ")} · {t.days} day{t.days === 1 ? "" : "s"} · {t.people} people ·{" "}
+                <Money minor={t.perDay} currency={t.currency} />
                 /day
-                {t.byCategory[0] && ` · mostly ${categoryMeta(t.byCategory[0].category).label.toLowerCase()}`}
+                {t.byCategory[0] &&
+                  ` · mostly ${categoryMeta(t.byCategory[0].category).label.toLowerCase()}`}
               </p>
             </Link>
           </li>
@@ -124,10 +164,12 @@ export function AiInsightsCard({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        Sends only the totals above (no names, phone numbers or chats) and asks for suggestions. It runs only when you ask, and only again when your trips
-        change.
+        Sends only the totals above (no names, phone numbers or chats) and asks for suggestions. It
+        runs only when you ask, and only again when your trips change.
       </p>
-      {note && <p className="rounded-[8px] border-2 border-border bg-muted/50 p-2 text-xs">{note}</p>}
+      {note && (
+        <p className="rounded-[8px] border-2 border-border bg-muted/50 p-2 text-xs">{note}</p>
+      )}
       {aiError && (
         <p className="rounded-[8px] border-2 border-destructive bg-destructive/10 p-2 text-sm text-destructive">
           {aiError}. Your numbers are unaffected; try again in a minute.
@@ -140,7 +182,8 @@ export function AiInsightsCard({
       )}
       {!saved && !asking && !aiError && (
         <p className="rounded-[10px] border-2 border-dashed border-ink p-4 text-sm text-muted-foreground">
-          Press “Show insights” for tips on spending smarter, a recap of your last trip and ideas for where to go next.
+          Press “Show insights” for tips on spending smarter, a recap of your last trip and ideas
+          for where to go next.
         </p>
       )}
       {saved && <AiAnswer at={saved.at} data={saved.data} />}
@@ -189,7 +232,8 @@ function AiAnswer({ at, data }: { at: number; data: InsightsResult }) {
         </section>
       )}
       <p className="text-[11px] text-muted-foreground">
-        Generated {new Date(at).toLocaleString("en-IN", GENERATED_AT_FORMAT)} · suggestions only, not financial advice
+        Generated {new Date(at).toLocaleString("en-IN", GENERATED_AT_FORMAT)} · suggestions only,
+        not financial advice
       </p>
     </div>
   );

@@ -1,12 +1,20 @@
 "use client";
 
-import { addDoc, collection, doc, runTransaction, updateDoc, type DocumentReference } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  doc,
+  runTransaction,
+  updateDoc,
+  type DocumentReference,
+} from "firebase/firestore";
 import { firestore } from "@/lib/firebase";
 import { type Activity } from "@/lib/domain";
 
 export const tripRef = (tripId: string) => doc(firestore(), "trips", tripId);
 export const sub = (tripId: string, name: string) => collection(firestore(), "trips", tripId, name);
-export const subDoc = (tripId: string, name: string, id: string) => doc(firestore(), "trips", tripId, name, id);
+export const subDoc = (tripId: string, name: string, id: string) =>
+  doc(firestore(), "trips", tripId, name, id);
 
 export class ConflictError extends Error {
   constructor(public current: unknown) {
@@ -20,8 +28,21 @@ export interface Actor {
   name: string;
 }
 
-export async function log(tripId: string, actor: Actor, type: string, summary: string, undo: Activity["undo"] = null) {
-  const a: Omit<Activity, "id"> = { actorUid: actor.uid, actorName: actor.name, type, summary, at: Date.now(), undo };
+export async function log(
+  tripId: string,
+  actor: Actor,
+  type: string,
+  summary: string,
+  undo: Activity["undo"] = null,
+) {
+  const a: Omit<Activity, "id"> = {
+    actorUid: actor.uid,
+    actorName: actor.name,
+    type,
+    summary,
+    at: Date.now(),
+    undo,
+  };
   // Activity is best effort; never block the real action on it.
   try {
     await addDoc(sub(tripId, "activity"), a);
@@ -41,7 +62,11 @@ const errorCode = (e: unknown) => (e as { code?: string } | null)?.code;
  * write: the security rules accept it only when the new version is exactly the stored one + 1,
  * so a stale edit is still refused server-side.
  */
-export async function versionedUpdate(ref: DocumentReference, expectedVersion: number, patch: Record<string, unknown>) {
+export async function versionedUpdate(
+  ref: DocumentReference,
+  expectedVersion: number,
+  patch: Record<string, unknown>,
+) {
   try {
     await runTransaction(firestore(), async (tx) => {
       const snap = await tx.get(ref);

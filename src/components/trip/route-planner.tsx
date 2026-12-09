@@ -3,9 +3,28 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { CalendarPlus, ExternalLink, Navigation, Plus, Route as RouteIcon, Wand2 } from "lucide-react";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import {
+  CalendarPlus,
+  ExternalLink,
+  Navigation,
+  Plus,
+  Route as RouteIcon,
+  Wand2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +40,10 @@ import { SuggestTimesDialog } from "./suggest-times-dialog";
 import { LegRow, StopCard } from "./route-items";
 import { RouteOrderHint } from "./route-order-hint";
 
-const RouteMap = dynamic(() => import("./route-map"), { ssr: false, loading: () => <Skeleton className="h-full min-h-56 w-full rounded-none" /> });
+const RouteMap = dynamic(() => import("./route-map"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-full min-h-56 w-full rounded-none" />,
+});
 
 export function RoutePlanner() {
   const ctx = useTripCtx();
@@ -41,7 +63,11 @@ export function RoutePlanner() {
     try {
       await moveStop(trip.id, ctx.actor, stops, from, to);
     } catch (e) {
-      toast.error(e instanceof ConflictError ? "Someone else just moved this stop. The route has been refreshed." : String(e instanceof Error ? e.message : e));
+      toast.error(
+        e instanceof ConflictError
+          ? "Someone else just moved this stop. The route has been refreshed."
+          : String(e instanceof Error ? e.message : e),
+      );
     }
   }
   function onDragEnd(e: DragEndEvent) {
@@ -66,7 +92,14 @@ export function RoutePlanner() {
   }
   async function changeMode(a: Stop, b: Stop, mode: TravelMode) {
     try {
-      await setLeg(trip.id, ctx.actor, a.id, b.id, { mode, geoKey: null }, `set ${a.name} → ${b.name} to ${MODE_META[mode].label.toLowerCase()}`);
+      await setLeg(
+        trip.id,
+        ctx.actor,
+        a.id,
+        b.id,
+        { mode, geoKey: null },
+        `set ${a.name} → ${b.name} to ${MODE_META[mode].label.toLowerCase()}`,
+      );
       toast.success(`${a.name} → ${b.name}: ${MODE_META[mode].label}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -81,7 +114,9 @@ export function RoutePlanner() {
     a.download = `${trip.name.replace(/[^\w-]+/g, "-")}.ics`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast.success("Calendar file downloaded. Open it to add the stops and journeys to your calendar.");
+    toast.success(
+      "Calendar file downloaded. Open it to add the stops and journeys to your calendar.",
+    );
   }
 
   const journeys = stops.flatMap((a, i) => {
@@ -133,14 +168,21 @@ export function RoutePlanner() {
               size="sm"
               variant="outline"
               nativeButton={false}
-              render={<a href={googleMapsDirections(located.slice(0, 11))} target="_blank" rel="noopener noreferrer" />}
+              render={
+                <a
+                  href={googleMapsDirections(located.slice(0, 11))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
             >
               <Navigation /> Whole route in Google Maps
             </Button>
           )}
         </div>
         <p className="text-xs text-muted-foreground">
-          Drag the handle (or use the arrows) to reorder. Tap a travel chip to change how you get there. Everyone sees changes instantly.
+          Drag the handle (or use the arrows) to reorder. Tap a travel chip to change how you get
+          there. Everyone sees changes instantly.
         </p>
         <RouteOrderHint stops={stops} />
 
@@ -161,7 +203,13 @@ export function RoutePlanner() {
                       onMove={(d) => move(i, i + d)}
                     />
                     {next && (
-                      <LegRow from={s} to={next} leg={leg} onMode={(m) => changeMode(s, next, m)} onInsert={() => setEditing({ stop: null, afterIndex: i })} />
+                      <LegRow
+                        from={s}
+                        to={next}
+                        leg={leg}
+                        onMode={(m) => changeMode(s, next, m)}
+                        onInsert={() => setEditing({ stop: null, afterIndex: i })}
+                      />
                     )}
                   </li>
                 );
@@ -170,7 +218,10 @@ export function RoutePlanner() {
           </SortableContext>
         </DndContext>
         {!ctx.closed && (
-          <Button className="w-full" onClick={() => setEditing({ stop: null, afterIndex: stops.length - 2 })}>
+          <Button
+            className="w-full"
+            onClick={() => setEditing({ stop: null, afterIndex: stops.length - 2 })}
+          >
             <Plus /> Add stop
           </Button>
         )}
@@ -183,13 +234,25 @@ export function RoutePlanner() {
         >
           <RouteMap stops={stops} legs={legs} timeZone={trip.timeZone} />
         </div>
-        <ul className="mt-3 hidden flex-wrap gap-x-4 gap-y-1 text-xs lg:flex" aria-label="Map legend">
+        <ul
+          className="mt-3 hidden flex-wrap gap-x-4 gap-y-1 text-xs lg:flex"
+          aria-label="Map legend"
+        >
           {usedModes.map((m) => {
             const M = MODE_META[m];
             return (
               <li key={m} className="flex items-center gap-1.5">
                 <svg width="26" height="6" aria-hidden>
-                  <line x1="2" y1="3" x2="24" y2="3" stroke={M.color} strokeWidth="4" strokeDasharray={M.dash} strokeLinecap="round" />
+                  <line
+                    x1="2"
+                    y1="3"
+                    x2="24"
+                    y2="3"
+                    stroke={M.color}
+                    strokeWidth="4"
+                    strokeDasharray={M.dash}
+                    strokeLinecap="round"
+                  />
                 </svg>
                 {M.label}
               </li>

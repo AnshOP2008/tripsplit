@@ -27,13 +27,21 @@ describe("domain constants and their display metadata stay in sync", () => {
 
   it("tint mixes any colour with transparency, 13% by default", () => {
     expect(tint("#10B981")).toBe("color-mix(in oklab, #10B981 13%, transparent)");
-    expect(tint("var(--cat-food)", 30)).toBe("color-mix(in oklab, var(--cat-food) 30%, transparent)");
+    expect(tint("var(--cat-food)", 30)).toBe(
+      "color-mix(in oklab, var(--cat-food) 30%, transparent)",
+    );
   });
 });
 
 describe("time helpers in non-Indian zones", () => {
   it("round-trips datetime-local values across zones with and without DST", () => {
-    for (const tz of ["UTC", "Asia/Kolkata", "America/New_York", "Asia/Kathmandu", "Australia/Sydney"]) {
+    for (const tz of [
+      "UTC",
+      "Asia/Kolkata",
+      "America/New_York",
+      "Asia/Kathmandu",
+      "Australia/Sydney",
+    ]) {
       for (const s of ["2026-01-15T08:05", "2026-07-15T23:59", "2026-12-31T00:00"]) {
         expect(toLocalInput(fromLocalInput(s, tz), tz)).toBe(s);
       }
@@ -49,7 +57,9 @@ describe("time helpers in non-Indian zones", () => {
     const t = Date.UTC(2026, 11, 1, 20, 0); // 01:30 on Wed 2 Dec in India
     expect(formatDay(t, "Asia/Kolkata")).toMatch(/Wed.*2 Dec/);
     expect(formatDay(t, "UTC")).toMatch(/Tue.*1 Dec/);
-    expect(formatDateTime(t, "Asia/Kolkata", { hour: "2-digit", minute: "2-digit", hour12: false })).toBe("01:30");
+    expect(
+      formatDateTime(t, "Asia/Kolkata", { hour: "2-digit", minute: "2-digit", hour12: false }),
+    ).toBe("01:30");
   });
 
   it("days before the trip start are numbered 0 and below", () => {
@@ -67,7 +77,8 @@ describe("csvCell (expense export)", () => {
   });
 
   it("neutralises text a spreadsheet would run as a formula", () => {
-    for (const evil of ['=HYPERLINK("http://x")', "+1+1", "-2+3", "@SUM(A1)", "\tcmd"]) expect(csvCell(evil).replace(/^"/, "")).toMatch(/^'/);
+    for (const evil of ['=HYPERLINK("http://x")', "+1+1", "-2+3", "@SUM(A1)", "\tcmd"])
+      expect(csvCell(evil).replace(/^"/, "")).toMatch(/^'/);
     expect(csvCell("=1,2")).toBe(`"'=1,2"`);
   });
 
@@ -118,7 +129,10 @@ describe("settlementText (WhatsApp summary)", () => {
     let blob: Blob | undefined;
     const link = { href: "", download: "", click: vi.fn() };
     vi.stubGlobal("document", { createElement: () => link });
-    vi.stubGlobal("URL", { createObjectURL: (b: Blob) => ((blob = b), "blob:x"), revokeObjectURL: vi.fn() });
+    vi.stubGlobal("URL", {
+      createObjectURL: (b: Blob) => ((blob = b), "blob:x"),
+      revokeObjectURL: vi.fn(),
+    });
     const c = {
       ...ctx(),
       members: [infos[0], hostile],
@@ -131,12 +145,16 @@ describe("settlementText (WhatsApp summary)", () => {
     expect(link.click).toHaveBeenCalledOnce();
     expect(link.download).toBe("Goa-expenses.csv");
     const [header, row] = (await blob!.text()).split("\n");
-    expect(header).toBe("Date,Title,Category,Paid by,Amount,Currency,Amount (INR),Split,Aman share,'=HYPERLINK(1) share");
+    expect(header).toBe(
+      "Date,Title,Category,Paid by,Amount,Currency,Amount (INR),Split,Aman share,'=HYPERLINK(1) share",
+    );
     expect(row).toContain(",Hotel,stay,Aman,3000,INR,3000,equal,1500,1500");
   });
 
   it("says everyone is settled once the payment is recorded", () => {
-    const text = settlementText(ctx([{ id: "s", from: "b", to: "a", amount: 150000, paidAt: 2000 }]));
+    const text = settlementText(
+      ctx([{ id: "s", from: "b", to: "a", amount: 150000, paidAt: 2000 }]),
+    );
     expect(text).toContain("Everyone is settled up");
     expect(text).not.toContain("pays");
   });
@@ -144,7 +162,8 @@ describe("settlementText (WhatsApp summary)", () => {
 
 describe("exchange rates (fetch is stubbed, no network)", () => {
   afterEach(() => vi.unstubAllGlobals());
-  const ok = (rates: Record<string, number>) => vi.fn(async () => new Response(JSON.stringify({ rates }), { status: 200 }));
+  const ok = (rates: Record<string, number>) =>
+    vi.fn(async () => new Response(JSON.stringify({ rates }), { status: 200 }));
 
   it("every supported currency is a unique ISO code that Intl knows", () => {
     expect(new Set(CURRENCIES).size).toBe(CURRENCIES.length);
@@ -167,7 +186,9 @@ describe("exchange rates (fetch is stubbed, no network)", () => {
     expect(await getRate("USD", "INR", "2020-01-02")).toBe(83.5);
     expect(await getRate("USD", "INR", "2020-01-02")).toBe(83.5);
     expect(f).toHaveBeenCalledTimes(1);
-    expect(String((f.mock.calls[0] as unknown[])[0])).toContain("/v1/2020-01-02?base=USD&symbols=INR");
+    expect(String((f.mock.calls[0] as unknown[])[0])).toContain(
+      "/v1/2020-01-02?base=USD&symbols=INR",
+    );
     await getRate("USD", "INR", "2999-01-01");
     expect(String((f.mock.calls[1] as unknown[])[0])).toContain("/v1/latest?");
   });

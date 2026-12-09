@@ -3,7 +3,17 @@
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import { ArrowRight, BellRing, CheckCircle2, Hourglass, QrCode, Smartphone, Trash2, Wallet, XCircle } from "lucide-react";
+import {
+  ArrowRight,
+  BellRing,
+  CheckCircle2,
+  Hourglass,
+  QrCode,
+  Smartphone,
+  Trash2,
+  Wallet,
+  XCircle,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,7 +37,8 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
     const from = ctx.memberById.get(t.from);
     const to = ctx.memberById.get(t.to);
     const amount = formatMoney(t.amount, ctx.currency);
-    const url = typeof window === "undefined" ? "" : `${window.location.origin}/trip/${trip.id}?tab=balances`;
+    const url =
+      typeof window === "undefined" ? "" : `${window.location.origin}/trip/${trip.id}?tab=balances`;
     const text = `Hi ${from?.name ?? ""}! Quick reminder from TripSplit: you owe ${to?.name ?? "me"} ${amount} for “${trip.name}”.${to?.upiId ? ` UPI: ${to.upiId}.` : ""} Pay and tap “I paid” here: ${url}`;
     return whatsappLink(from?.phone ?? null, text);
   };
@@ -40,17 +51,25 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
       window.open(wa, "_blank", "noopener,noreferrer");
       return;
     }
-    const recent = ctx.reminders.find((r) => r.from === t.from && r.to === t.to && Date.now() - r.at < 6 * 3_600_000);
+    const recent = ctx.reminders.find(
+      (r) => r.from === t.from && r.to === t.to && Date.now() - r.at < 6 * 3_600_000,
+    );
     if (recent) {
       toast(`You already reminded ${payer.name} ${timeAgo(recent.at)}.`, {
-        action: { label: "WhatsApp", onClick: () => window.open(wa, "_blank", "noopener,noreferrer") },
+        action: {
+          label: "WhatsApp",
+          onClick: () => window.open(wa, "_blank", "noopener,noreferrer"),
+        },
       });
       return;
     }
     try {
       await sendReminder(trip.id, ctx.actor, { from: t.from, to: t.to, amount: t.amount });
       toast.success(`Reminder sent. ${payer.name} will see it in their inbox.`, {
-        action: { label: "Also WhatsApp", onClick: () => window.open(wa, "_blank", "noopener,noreferrer") },
+        action: {
+          label: "Also WhatsApp",
+          onClick: () => window.open(wa, "_blank", "noopener,noreferrer"),
+        },
       });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -61,7 +80,8 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
     <section className="space-y-2.5" aria-label="Settle up" data-tour="settle-plan">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-heading text-base font-bold">
-          <Wallet className="size-4 text-primary-text" /> {compact ? "Settle up" : "Suggested settlement"}
+          <Wallet className="size-4 text-primary-text" />{" "}
+          {compact ? "Settle up" : "Suggested settlement"}
         </h2>
         {transfers.length > 0 && (
           <Badge variant="positive">
@@ -71,7 +91,8 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
       </div>
       {!compact && (
         <p className="text-xs text-muted-foreground">
-          The fewest possible payments to make everyone even. Circular debts cancel out. A payment counts once the receiver confirms it.
+          The fewest possible payments to make everyone even. Circular debts cancel out. A payment
+          counts once the receiver confirms it.
         </p>
       )}
       {transfers.length === 0 ? (
@@ -85,13 +106,21 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
             const to = ctx.memberById.get(t.to);
             const upi =
               to?.upiId && trip.baseCurrency === "INR"
-                ? upiLink({ upiId: to.upiId, name: to.name, amountMinor: t.amount, note: `TripSplit: ${trip.name}` })
+                ? upiLink({
+                    upiId: to.upiId,
+                    name: to.name,
+                    amountMinor: t.amount,
+                    note: `TripSplit: ${trip.name}`,
+                  })
                 : null;
             const pending = pendingBetween(ctx.settlements, t.from, t.to);
             const iPay = meId === t.from;
             const iGet = meId === t.to;
             return (
-              <li key={`${t.from}-${t.to}`} className="rounded-[10px] border-2 border-ink bg-card p-3 shadow-btn">
+              <li
+                key={`${t.from}-${t.to}`}
+                className="rounded-[10px] border-2 border-ink bg-card p-3 shadow-btn"
+              >
                 <div className="flex flex-wrap items-center gap-3">
                   {!compact && upi && i === 0 && (
                     <button
@@ -110,22 +139,33 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
                       {to && <Avatar name={to.name} color={to.color} size={24} />}
                       <span className="truncate">{name(t.to)}</span>
                     </div>
-                    <Money minor={t.amount} currency={ctx.currency} className="mt-1 block text-xl font-bold" />
+                    <Money
+                      minor={t.amount}
+                      currency={ctx.currency}
+                      className="mt-1 block text-xl font-bold"
+                    />
                   </div>
                   {pending && (
                     <div className="w-full space-y-2 rounded-[8px] border-[1.5px] border-warning bg-warning/10 p-2 text-xs">
                       <p className="flex items-center gap-1.5 font-semibold">
-                        <Hourglass className="size-3.5 text-warning" /> {name(t.from)} says they paid <Money minor={pending.amount} currency={ctx.currency} /> ·
-                        waiting for {iGet ? "you" : name(t.to)} to confirm
+                        <Hourglass className="size-3.5 text-warning" /> {name(t.from)} says they
+                        paid <Money minor={pending.amount} currency={ctx.currency} /> · waiting for{" "}
+                        {iGet ? "you" : name(t.to)} to confirm
                       </p>
-                      {pending.payerNote && <p className="text-muted-foreground">“{pending.payerNote}”</p>}
+                      {pending.payerNote && (
+                        <p className="text-muted-foreground">“{pending.payerNote}”</p>
+                      )}
                       {!compact && iGet && <AnswerPayment s={pending} compact />}
                     </div>
                   )}
                   {!compact && (
                     <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2.5">
                       {iPay && !pending && (
-                        <Button size="sm" variant="accent" onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}>
+                        <Button
+                          size="sm"
+                          variant="accent"
+                          onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}
+                        >
                           <Smartphone /> Pay {name(t.to)}
                         </Button>
                       )}
@@ -135,17 +175,31 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
                         </Button>
                       )}
                       {!iPay && !iGet && (
-                        <Button size="sm" variant="ghost" onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}
+                        >
                           <QrCode /> How to pay
                         </Button>
                       )}
                       {iGet && !pending && (
-                        <Button size="sm" variant="outline" className="ml-auto" onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="ml-auto"
+                          onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}
+                        >
                           <CheckCircle2 /> Mark as received
                         </Button>
                       )}
                       {!iPay && !iGet && ctx.isAdmin && !pending && (
-                        <Button size="sm" variant="outline" className="ml-auto" onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="ml-auto"
+                          onClick={() => setPay({ from: t.from, to: t.to, amount: t.amount })}
+                        >
                           <CheckCircle2 /> Record payment
                         </Button>
                       )}
@@ -157,9 +211,14 @@ export function SettlePlan({ transfers, compact }: { transfers: Transfer[]; comp
           })}
         </ul>
       )}
-      {!compact && transfers.some((t) => !ctx.memberById.get(t.to)?.upiId) && trip.baseCurrency === "INR" && (
-        <p className="text-[11px] text-muted-foreground">Add a UPI ID in People &amp; settings → Your profile to get one-tap “Pay” buttons and QR codes.</p>
-      )}
+      {!compact &&
+        transfers.some((t) => !ctx.memberById.get(t.to)?.upiId) &&
+        trip.baseCurrency === "INR" && (
+          <p className="text-[11px] text-muted-foreground">
+            Add a UPI ID in People &amp; settings → Your profile to get one-tap “Pay” buttons and QR
+            codes.
+          </p>
+        )}
       <PayDialog target={pay} onOpenChange={(o) => !o && setPay(null)} />
     </section>
   );
@@ -186,7 +245,10 @@ export function PaymentsCard() {
                 {st === "confirmed" ? (
                   <CheckCircle2 className="size-4 shrink-0 text-positive" aria-label="Confirmed" />
                 ) : st === "pending" ? (
-                  <Hourglass className="size-4 shrink-0 text-warning" aria-label="Waiting for confirmation" />
+                  <Hourglass
+                    className="size-4 shrink-0 text-warning"
+                    aria-label="Waiting for confirmation"
+                  />
                 ) : (
                   <XCircle className="size-4 shrink-0 text-negative" aria-label="Not received" />
                 )}
@@ -202,14 +264,21 @@ export function PaymentsCard() {
                 <Money
                   minor={s.amount}
                   currency={ctx.currency}
-                  className={cn("font-bold", st !== "confirmed" && "text-muted-foreground line-through decoration-1")}
+                  className={cn(
+                    "font-bold",
+                    st !== "confirmed" && "text-muted-foreground line-through decoration-1",
+                  )}
                 />
                 {(s.createdBy === ctx.actor.uid || ctx.isAdmin) && (
                   <Button
                     size="icon-xs"
                     variant="ghost"
                     aria-label="Remove payment"
-                    onClick={() => deleteSettlement(trip.id, ctx.actor, s.id).catch((e) => toast.error(String(e?.message ?? e)))}
+                    onClick={() =>
+                      deleteSettlement(trip.id, ctx.actor, s.id).catch((e) =>
+                        toast.error(String(e?.message ?? e)),
+                      )
+                    }
                   >
                     <Trash2 />
                   </Button>
@@ -219,12 +288,14 @@ export function PaymentsCard() {
                 <div className="ml-6 space-y-0.5 text-xs">
                   {payerNote && (
                     <p>
-                      <span className="font-semibold">{from}:</span> <span className="text-muted-foreground">“{payerNote}”</span>
+                      <span className="font-semibold">{from}:</span>{" "}
+                      <span className="text-muted-foreground">“{payerNote}”</span>
                     </p>
                   )}
                   {s.receiverNote && (
                     <p>
-                      <span className="font-semibold">{to}:</span> <span className="text-muted-foreground">“{s.receiverNote}”</span>
+                      <span className="font-semibold">{to}:</span>{" "}
+                      <span className="text-muted-foreground">“{s.receiverNote}”</span>
                     </p>
                   )}
                 </div>

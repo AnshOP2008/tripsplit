@@ -6,7 +6,14 @@ import { toast } from "sonner";
 import { Hash, ImagePlus, Plus, Reply, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Spinner } from "@/components/bits";
 import { type Message } from "@/lib/domain";
 import { createChannel, type NewMessage } from "@/lib/db/chat-ops";
@@ -77,18 +84,39 @@ export function Composer({
       {image && (
         <div className="relative w-fit">
           {/* eslint-disable-next-line @next/next/no-img-element -- data URL preview */}
-          <img src={image} alt="Attachment preview, not sent yet" className="max-h-32 rounded-[8px] border-2 border-ink" />
-          <Button size="icon-xs" variant="outline" className="absolute -top-2 -right-2" onClick={() => setImage(null)} aria-label="Remove photo">
+          <img
+            src={image}
+            alt="Attachment preview, not sent yet"
+            className="max-h-32 rounded-[8px] border-2 border-ink"
+          />
+          <Button
+            size="icon-xs"
+            variant="outline"
+            className="absolute -top-2 -right-2"
+            onClick={() => setImage(null)}
+            aria-label="Remove photo"
+          >
             <X />
           </Button>
         </div>
       )}
       <div className="flex items-end gap-1.5">
         <ComposerExtras conv={conv} onSend={onSend} />
-        <Button size="icon" variant="ghost" onClick={() => fileRef.current?.click()} aria-label="Send a photo">
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={() => fileRef.current?.click()}
+          aria-label="Send a photo"
+        >
           <ImagePlus />
         </Button>
-        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0]).finally(() => (e.target.value = ""))} />
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => pick(e.target.files?.[0]).finally(() => (e.target.value = ""))}
+        />
         <textarea
           ref={inputRef}
           value={text}
@@ -101,11 +129,18 @@ export function Composer({
           }}
           rows={1}
           maxLength={2000}
-          placeholder={conv.dmWith ? `Message ${conv.dmWith.name} privately` : `Message #${conv.label}`}
+          placeholder={
+            conv.dmWith ? `Message ${conv.dmWith.name} privately` : `Message #${conv.label}`
+          }
           aria-label="Message"
           className="max-h-32 min-h-10 flex-1 resize-none rounded-[8px] border-2 border-input bg-card px-3 py-2 text-sm field-sizing-content placeholder:text-muted-foreground"
         />
-        <Button size="icon" onClick={submit} disabled={busy || (!text.trim() && !image)} aria-label="Send">
+        <Button
+          size="icon"
+          onClick={submit}
+          disabled={busy || (!text.trim() && !image)}
+          aria-label="Send"
+        >
           {busy ? <Spinner /> : <Send />}
         </Button>
       </div>
@@ -115,7 +150,15 @@ export function Composer({
 
 export const EMOJIS = ["📌", "🍜", "🎟️", "🏨", "🚗", "📸", "🛍️", "🎉"];
 
-export function NewSectionDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (id: string) => void }) {
+export function NewSectionDialog({
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onCreated: (id: string) => void;
+}) {
   const ctx = useTripCtx();
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState(EMOJIS[0] ?? "📌");
@@ -141,7 +184,10 @@ export function NewSectionDialog({ open, onOpenChange, onCreated }: { open: bool
           <DialogTitle className="flex items-center gap-2">
             <Hash className="size-5" /> New section
           </DialogTitle>
-          <DialogDescription>A space for one topic, like food spots, tickets or photos. Everyone in the trip can see it.</DialogDescription>
+          <DialogDescription>
+            A space for one topic, like food spots, tickets or photos. Everyone in the trip can see
+            it.
+          </DialogDescription>
         </DialogHeader>
         <Input
           value={name}

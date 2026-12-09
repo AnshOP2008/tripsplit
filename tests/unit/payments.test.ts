@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { computeBalances } from "@/lib/money";
-import { confirmsImmediately, countsTowardBalance, normalisePhone, pendingBetween, upiLink } from "@/lib/payments";
+import {
+  confirmsImmediately,
+  countsTowardBalance,
+  normalisePhone,
+  pendingBetween,
+  upiLink,
+} from "@/lib/payments";
 
-const members = ["A", "B"].map((id) => ({ id, name: id, periods: [{ joinedAt: 0, leftAt: null }] }));
+const members = ["A", "B"].map((id) => ({
+  id,
+  name: id,
+  periods: [{ joinedAt: 0, leftAt: null }],
+}));
 const dinner = {
   id: "e1",
   title: "Dinner",
@@ -17,8 +27,16 @@ const dinner = {
 
 describe("payment confirmation", () => {
   it("a pending or declined payment does not change balances; a confirmed one does", () => {
-    const pay = (status?: "pending" | "confirmed" | "declined") => ({ id: "s", from: "B", to: "A", amount: 500, paidAt: 20, status });
-    const net = (status?: "pending" | "confirmed" | "declined") => computeBalances(members, [dinner], [pay(status)].filter(countsTowardBalance)).get("B")!.net;
+    const pay = (status?: "pending" | "confirmed" | "declined") => ({
+      id: "s",
+      from: "B",
+      to: "A",
+      amount: 500,
+      paidAt: 20,
+      status,
+    });
+    const net = (status?: "pending" | "confirmed" | "declined") =>
+      computeBalances(members, [dinner], [pay(status)].filter(countsTowardBalance)).get("B")!.net;
     expect(net("pending")).toBe(-500);
     expect(net("declined")).toBe(-500);
     expect(net("confirmed")).toBe(0);
@@ -32,7 +50,9 @@ describe("payment confirmation", () => {
     expect(confirmsImmediately({ ...base, actorMemberId: "A" })).toBe(true); // receiver records it
     expect(confirmsImmediately({ ...base, actorMemberId: "C", isAdmin: true })).toBe(true);
     expect(confirmsImmediately({ ...base, actorMemberId: "B", isAdmin: true })).toBe(false); // an admin paying still needs the receiver
-    expect(confirmsImmediately({ ...base, actorMemberId: "B", receiverHasAccount: false })).toBe(true);
+    expect(confirmsImmediately({ ...base, actorMemberId: "B", receiverHasAccount: false })).toBe(
+      true,
+    );
   });
 
   it("finds the newest pending payment for a pair", () => {
@@ -49,7 +69,9 @@ describe("payment confirmation", () => {
 
 describe("payment links", () => {
   it("builds a UPI link with or without an amount", () => {
-    expect(upiLink({ upiId: "riya@okaxis", name: "Riya S", amountMinor: 170000 })).toBe("upi://pay?pa=riya%40okaxis&pn=Riya%20S&am=1700.00&cu=INR");
+    expect(upiLink({ upiId: "riya@okaxis", name: "Riya S", amountMinor: 170000 })).toBe(
+      "upi://pay?pa=riya%40okaxis&pn=Riya%20S&am=1700.00&cu=INR",
+    );
     expect(upiLink({ upiId: "riya@okaxis", name: "Riya" })).not.toContain("am=");
   });
 
@@ -114,7 +136,9 @@ describe("bill posted in chat → exact split", () => {
 
   it("rejects claims above the total and empty equal splits", async () => {
     const { billShares } = await import("@/lib/money");
-    expect(() => billShares(1000, [{ memberId: "B", amount: 1200 }], "A", "payer")).toThrow(/more than the bill total/);
+    expect(() => billShares(1000, [{ memberId: "B", amount: 1200 }], "A", "payer")).toThrow(
+      /more than the bill total/,
+    );
     expect(() => billShares(1000, [], "A", "equal")).toThrow(/Nobody/);
     expect(Object.fromEntries(billShares(1000, [], "A", "payer"))).toEqual({ A: 1000 });
   });

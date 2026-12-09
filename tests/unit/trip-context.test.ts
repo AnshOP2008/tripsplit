@@ -13,7 +13,16 @@ const trip = {
   budget: 2000000,
 } as Trip;
 const member = (id: string, name: string, phone?: string): Member =>
-  ({ id, uid: id, name, role: "member", color: "#000", periods: [{ joinedAt: Date.UTC(2026, 11, 1), leftAt: null }], createdAt: 0, phone }) as Member;
+  ({
+    id,
+    uid: id,
+    name,
+    role: "member",
+    color: "#000",
+    periods: [{ joinedAt: Date.UTC(2026, 11, 1), leftAt: null }],
+    createdAt: 0,
+    phone,
+  }) as Member;
 const members = [member("a", "Asha", "+919999999999"), member("b", "Bo")];
 const stops = [
   { id: "s1", name: "Mumbai", arriveAt: null, departAt: null, notes: "" },
@@ -50,7 +59,15 @@ const report = {
 
 describe("tripContextText", () => {
   it("includes people, route, totals and the settle-up plan, marks me, and leaves out phone numbers", () => {
-    const t = tripContextText({ trip, members, stops, legs: [], expenses: [exp(1)], report, meId: "b" });
+    const t = tripContextText({
+      trip,
+      members,
+      stops,
+      legs: [],
+      expenses: [exp(1)],
+      report,
+      meId: "b",
+    });
     expect(t).toContain("Bo (me)");
     expect(t).toContain("1. Mumbai");
     expect(t).toContain("Bo (me) pays Asha ₹150");
@@ -59,7 +76,10 @@ describe("tripContextText", () => {
   });
   it("stays under the size cap and keeps the newest expenses", () => {
     const many = Array.from({ length: 300 }, (_, i) => exp(i));
-    const t = tripContextText({ trip, members, stops, legs: [], expenses: many, report, meId: null }, 3000);
+    const t = tripContextText(
+      { trip, members, stops, legs: [], expenses: many, report, meId: null },
+      3000,
+    );
     expect(t.length).toBeLessThanOrEqual(3100);
     expect(t).toContain("Expense number 299");
     expect(t).toMatch(/older expenses/);

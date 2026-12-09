@@ -9,7 +9,11 @@ import { createRemoteJWKSet, decodeJwt, jwtVerify } from "jose";
  * published keys (cached by jose), plus issuer, audience and expiry, as the Firebase docs describe:
  * https://firebase.google.com/docs/auth/admin/verify-id-tokens#verify_id_tokens_using_a_third-party_jwt_library
  */
-const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
+const JWKS = createRemoteJWKSet(
+  new URL(
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com",
+  ),
+);
 
 export class AuthError extends Error {}
 

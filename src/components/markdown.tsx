@@ -22,18 +22,30 @@ const components: Components = {
   ul: ({ children }) => <ul className="my-1.5 list-disc space-y-1 pl-5">{children}</ul>,
   ol: ({ children }) => <ol className="my-1.5 list-decimal space-y-1 pl-5">{children}</ol>,
   li: ({ children }) => <li className="pl-0.5">{children}</li>,
-  h1: ({ children }) => <p className="mt-2.5 mb-1 font-heading text-[15px] font-bold first:mt-0">{children}</p>,
-  h2: ({ children }) => <p className="mt-2.5 mb-1 font-heading text-[15px] font-bold first:mt-0">{children}</p>,
+  h1: ({ children }) => (
+    <p className="mt-2.5 mb-1 font-heading text-[15px] font-bold first:mt-0">{children}</p>
+  ),
+  h2: ({ children }) => (
+    <p className="mt-2.5 mb-1 font-heading text-[15px] font-bold first:mt-0">{children}</p>
+  ),
   h3: ({ children }) => <p className="mt-2 mb-1 font-bold first:mt-0">{children}</p>,
   h4: ({ children }) => <p className="mt-2 mb-1 font-bold first:mt-0">{children}</p>,
-  code: ({ children }) => <code className="rounded bg-muted px-1 py-0.5 text-[0.9em]">{children}</code>,
-  blockquote: ({ children }) => <blockquote className="my-1.5 border-l-4 border-border pl-3 text-muted-foreground">{children}</blockquote>,
+  code: ({ children }) => (
+    <code className="rounded bg-muted px-1 py-0.5 text-[0.9em]">{children}</code>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="my-1.5 border-l-4 border-border pl-3 text-muted-foreground">
+      {children}
+    </blockquote>
+  ),
   table: ({ children }) => (
     <div className="my-2 overflow-x-auto">
       <table className="w-full border-collapse text-xs">{children}</table>
     </div>
   ),
-  th: ({ children }) => <th className="border-b-2 border-ink px-2 py-1 text-left font-bold">{children}</th>,
+  th: ({ children }) => (
+    <th className="border-b-2 border-ink px-2 py-1 text-left font-bold">{children}</th>
+  ),
   td: ({ children }) => <td className="border-b border-border px-2 py-1">{children}</td>,
   hr: () => <hr className="my-2 border-border" />,
 };

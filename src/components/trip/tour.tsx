@@ -73,7 +73,8 @@ function cardPosition(box: Box | null, vw: number, vh: number, cardW: number): R
   const centredLeft = (vw - cardW) / 2;
   if (!box) return { left: centredLeft, top: Math.max(EDGE, (vh - CARD_EST_H) / 2) };
   const left = Math.min(Math.max(EDGE, box.left), vw - cardW - EDGE);
-  if (box.top + box.height + CARD_EST_H + EDGE < vh) return { left, top: box.top + box.height + 10 };
+  if (box.top + box.height + CARD_EST_H + EDGE < vh)
+    return { left, top: box.top + box.height + 10 };
   if (box.top - CARD_EST_H - EDGE > 0) return { left, top: box.top - CARD_EST_H - 10 };
   return { left: centredLeft, bottom: EDGE };
 }
@@ -84,7 +85,17 @@ function cardPosition(box: Box | null, vw: number, vh: number, cardW: number): R
  * Targets are CSS selectors; the first *visible* match is used (desktop and mobile have different
  * copies of some buttons). If nothing matches, the card is shown in the middle of the screen.
  */
-export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey; go: (k: TabKey) => void; onClose: () => void }) {
+export function Tour({
+  tripId,
+  tab,
+  go,
+  onClose,
+}: {
+  tripId: string;
+  tab: TabKey;
+  go: (k: TabKey) => void;
+  onClose: () => void;
+}) {
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -167,7 +178,13 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
       {box ? (
         <div
           className="pointer-events-none fixed z-40 rounded-[12px] border-[3px] border-primary transition-all duration-200"
-          style={{ top: box.top, left: box.left, width: box.width, height: box.height, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.38)" }}
+          style={{
+            top: box.top,
+            left: box.left,
+            width: box.width,
+            height: box.height,
+            boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.38)",
+          }}
           aria-hidden
           data-testid="tour-highlight"
         />
@@ -221,7 +238,13 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
             Section {sectionIdx + 1}/{SECTIONS.length}
             {inSection.length > 1 && ` · ${posInSection + 1}/${inSection.length}`}
           </span>
-          <Button variant="ghost" size="icon-sm" className="ml-auto" onClick={end} aria-label="End tour">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="ml-auto"
+            onClick={end}
+            aria-label="End tour"
+          >
             <X />
           </Button>
         </div>
@@ -229,7 +252,13 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
         <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
         <div className="mt-3 flex gap-1" aria-hidden>
           {SECTIONS.map((s, k) => (
-            <span key={s} className={cn("h-1.5 flex-1 rounded-full", k < sectionIdx ? "bg-primary" : k === sectionIdx ? "bg-ink" : "bg-muted")} />
+            <span
+              key={s}
+              className={cn(
+                "h-1.5 flex-1 rounded-full",
+                k < sectionIdx ? "bg-primary" : k === sectionIdx ? "bg-ink" : "bg-muted",
+              )}
+            />
           ))}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -250,7 +279,8 @@ export function Tour({ tripId, tab, go, onClose }: { tripId: string; tab: TabKey
             </Button>
           )}
           <Button size="sm" onClick={next}>
-            {i === STEPS.length - 1 ? "Finish" : i === 0 ? "Start the tour" : "Next"} {i < STEPS.length - 1 && <ChevronRight />}
+            {i === STEPS.length - 1 ? "Finish" : i === 0 ? "Start the tour" : "Next"}{" "}
+            {i < STEPS.length - 1 && <ChevronRight />}
           </Button>
         </div>
       </div>

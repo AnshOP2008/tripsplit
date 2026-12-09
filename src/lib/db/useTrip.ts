@@ -1,10 +1,33 @@
 "use client";
 
-import { collection, doc, limit, onSnapshot, orderBy, query, where, type CollectionReference, type Query } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  where,
+  type CollectionReference,
+  type Query,
+} from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
 import { firestore } from "@/lib/firebase";
 import { record } from "./records";
-import type { Activity, Channel, ChecklistItem, Reminder, Expense, JoinRequest, Leg, Member, Message, Settlement, Stop, Trip } from "@/lib/domain";
+import type {
+  Activity,
+  Channel,
+  ChecklistItem,
+  Reminder,
+  Expense,
+  JoinRequest,
+  Leg,
+  Member,
+  Message,
+  Settlement,
+  Stop,
+  Trip,
+} from "@/lib/domain";
 import type { ExpenseInput, MemberInfo, SettlementInput } from "@/lib/money";
 
 export interface TripData {
@@ -56,7 +79,8 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
   useEffect(() => {
     if (!tripId || !uid) return;
     const db = firestore();
-    const mark = (k: string) => (hasPending: boolean) => setPending((p) => (p[k] === hasPending ? p : { ...p, [k]: hasPending }));
+    const mark = (k: string) => (hasPending: boolean) =>
+      setPending((p) => (p[k] === hasPending ? p : { ...p, [k]: hasPending }));
     const onErr = (e: Error & { code?: string }) => {
       if (e.code === "permission-denied") setStatus("denied");
       else {
@@ -81,7 +105,11 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
         onErr,
       ),
     );
-    const subscribe = <T extends { id: string }>(name: string, set: (rows: T[]) => void, q?: (c: CollectionReference) => Query) => {
+    const subscribe = <T extends { id: string }>(
+      name: string,
+      set: (rows: T[]) => void,
+      q?: (c: CollectionReference) => Query,
+    ) => {
       const c = collection(db, "trips", tripId, name);
       unsubs.push(
         onSnapshot(
@@ -100,7 +128,9 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
     subscribe<Leg>("legs", setLegs);
     subscribe<Expense>("expenses", setExpenses);
     subscribe<Settlement>("settlements", setSettlements);
-    subscribe<Activity>("activity", setActivity, (c) => query(c, orderBy("at", "desc"), limit(100)));
+    subscribe<Activity>("activity", setActivity, (c) =>
+      query(c, orderBy("at", "desc"), limit(100)),
+    );
     // Chat: group messages are readable by every member; private ones only by their two people,
     // so they're a separate query the security rules can check.
     const listen = <T extends { id: string }>(set: (rows: T[]) => void, q: Query) =>
@@ -116,7 +146,10 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
     listen<Message>(setGroupMsgs, query(msgs, where("scope", "==", "group")));
     listen<Message>(setDmMsgs, query(msgs, where("dmUids", "array-contains", uid)));
     listen<ChecklistItem>(setChecklist, query(collection(db, "trips", tripId, "checklist")));
-    listen<Reminder>(setReminders, query(collection(db, "trips", tripId, "reminders"), orderBy("at", "desc"), limit(50)));
+    listen<Reminder>(
+      setReminders,
+      query(collection(db, "trips", tripId, "reminders"), orderBy("at", "desc"), limit(50)),
+    );
     return () => unsubs.forEach((u) => u());
   }, [tripId, uid]);
 
@@ -131,9 +164,15 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
   }, [tripId, uid, isAdmin]);
 
   return useMemo(() => {
-    const sortedStops = [...stops].sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : a.id.localeCompare(b.id)));
-    const sortedMembers = [...members].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
-    const live = allExpenses.filter((e) => !e.deletedAt).sort((a, b) => b.spentAt - a.spentAt || b.createdAt - a.createdAt);
+    const sortedStops = [...stops].sort((a, b) =>
+      a.position < b.position ? -1 : a.position > b.position ? 1 : a.id.localeCompare(b.id),
+    );
+    const sortedMembers = [...members].sort(
+      (a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id),
+    );
+    const live = allExpenses
+      .filter((e) => !e.deletedAt)
+      .sort((a, b) => b.spentAt - a.spentAt || b.createdAt - a.createdAt);
     return {
       trip,
       members: sortedMembers,
@@ -152,7 +191,24 @@ export function useTrip(tripId: string | null, uid: string | null, isAdmin: bool
       error,
       pendingWrites: Object.values(pending).some(Boolean),
     };
-  }, [trip, members, stops, legs, allExpenses, settlements, activity, joinRequests, channels, groupMsgs, dmMsgs, checklist, reminders, status, error, pending]);
+  }, [
+    trip,
+    members,
+    stops,
+    legs,
+    allExpenses,
+    settlements,
+    activity,
+    joinRequests,
+    channels,
+    groupMsgs,
+    dmMsgs,
+    checklist,
+    reminders,
+    status,
+    error,
+    pending,
+  ]);
 }
 
 /** Adapters from Firestore docs to the pure money engine's inputs. */

@@ -33,7 +33,12 @@ export function TitleWhenFields({
         />
       </Field>
       <Field label="When" htmlFor="when">
-        <Input id="when" type="datetime-local" value={when} onChange={(e) => onWhen(e.target.value)} />
+        <Input
+          id="when"
+          type="datetime-local"
+          value={when}
+          onChange={(e) => onWhen(e.target.value)}
+        />
       </Field>
     </div>
   );
@@ -50,7 +55,15 @@ interface StopFixedNotesProps {
 }
 
 /** Optional stop tag, fixed-cost switch and notes. */
-export function StopFixedNotesFields({ stops, stopId, onStopId, isFixed, onFixed, notes, onNotes }: StopFixedNotesProps) {
+export function StopFixedNotesFields({
+  stops,
+  stopId,
+  onStopId,
+  isFixed,
+  onFixed,
+  notes,
+  onNotes,
+}: StopFixedNotesProps) {
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
@@ -66,7 +79,11 @@ export function StopFixedNotesFields({ stops, stopId, onStopId, isFixed, onFixed
         </Field>
         <label className="flex h-[42px] items-center justify-between gap-2 self-end rounded-[8px] border-2 border-ink px-3 text-sm">
           <span className="font-medium">Fixed cost</span>
-          <Switch checked={isFixed} onCheckedChange={(v) => onFixed(!!v)} aria-label="Pre-booked / fixed cost" />
+          <Switch
+            checked={isFixed}
+            onCheckedChange={(v) => onFixed(!!v)}
+            aria-label="Pre-booked / fixed cost"
+          />
         </label>
       </div>
       <Field label="Notes (optional)" htmlFor="notes">
@@ -79,9 +96,13 @@ export function StopFixedNotesFields({ stops, stopId, onStopId, isFixed, onFixed
 /** Warning that a matching expense was already added. */
 export function DuplicateWarning({ title }: { title: string }) {
   return (
-    <p className="flex items-start gap-2 rounded-[8px] border-2 border-warning bg-warning/10 p-2.5 text-xs" role="alert">
+    <p
+      className="flex items-start gap-2 rounded-[8px] border-2 border-warning bg-warning/10 p-2.5 text-xs"
+      role="alert"
+    >
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
-      Looks like “{title}” for the same amount was already added by the same person around this time. Save anyway if it’s a different expense.
+      Looks like “{title}” for the same amount was already added by the same person around this
+      time. Save anyway if it’s a different expense.
     </p>
   );
 }

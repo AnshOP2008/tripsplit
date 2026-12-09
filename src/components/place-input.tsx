@@ -66,9 +66,14 @@ export function PlaceInput({
         aria-expanded={open}
         aria-autocomplete="list"
       />
-      {loading && <Spinner className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground" />}
+      {loading && (
+        <Spinner className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground" />
+      )}
       {open && results.length > 0 && (
-        <ul role="listbox" className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-lg border bg-popover p-1 shadow-lg">
+        <ul
+          role="listbox"
+          className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-lg border bg-popover p-1 shadow-lg"
+        >
           {results.map((p) => (
             <li key={`${p.lat},${p.lng}`}>
               <button

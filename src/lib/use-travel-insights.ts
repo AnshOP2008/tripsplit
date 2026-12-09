@@ -20,7 +20,8 @@ async function loadTrips(uid: string): Promise<TripInput[]> {
       const t = await getDoc(doc(db, "trips", r.id));
       if (!t.exists()) continue;
       const trip = record<Trip>(t);
-      const get = async <T extends { id: string }>(name: string) => (await getDocs(collection(db, "trips", r.id, name))).docs.map((d) => record<T>(d));
+      const get = async <T extends { id: string }>(name: string) =>
+        (await getDocs(collection(db, "trips", r.id, name))).docs.map((d) => record<T>(d));
       const [members, expenses, settlements, stops] = await Promise.all([
         get<Member>("members"),
         get<Expense>("expenses"),
@@ -38,7 +39,9 @@ async function loadTrips(uid: string): Promise<TripInput[]> {
         route: stops.sort((a, b) => (a.position < b.position ? -1 : 1)).map((s) => s.name),
         me: me.id,
         members: members.map((m) => ({ id: m.id, name: m.name, periods: m.periods })),
-        expenses: expenses.filter((e) => !e.deletedAt).map((e) => ({ ...toExpenseInput(e), notes: e.notes })),
+        expenses: expenses
+          .filter((e) => !e.deletedAt)
+          .map((e) => ({ ...toExpenseInput(e), notes: e.notes })),
         settlements: settlements.filter(countsTowardBalance).map((s) => ({
           id: s.id,
           from: s.from,

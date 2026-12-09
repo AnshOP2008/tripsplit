@@ -14,7 +14,12 @@ import { cn } from "@/lib/utils";
 /** Longest question the composer accepts (the same cap is applied before sending). */
 export const MAX_QUESTION_CHARS = 800;
 
-const CHAT_DATE_FORMAT: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
+const CHAT_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+};
 
 /** The saved chats of this trip, with a "New chat" button and a delete button per chat. */
 export function ChatList({
@@ -35,7 +40,13 @@ export function ChatList({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b-2 border-ink p-3">
-        <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={onBack} aria-label="Back to the chat">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="md:hidden"
+          onClick={onBack}
+          aria-label="Back to the chat"
+        >
           <ChevronLeft />
         </Button>
         <p className="flex-1 font-heading text-sm font-bold">Chats about this trip</p>
@@ -44,7 +55,11 @@ export function ChatList({
         </Button>
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto p-2" aria-label="Chat history">
-        {chats.length === 0 && <li className="p-2 text-xs text-muted-foreground">Your chats appear here. Each one is saved on this device.</li>}
+        {chats.length === 0 && (
+          <li className="p-2 text-xs text-muted-foreground">
+            Your chats appear here. Each one is saved on this device.
+          </li>
+        )}
         {chats.map((c) => (
           <li key={c.id} className="group flex items-center gap-1">
             <button
@@ -52,15 +67,23 @@ export function ChatList({
               aria-current={c.id === currentId ? "true" : undefined}
               className={cn(
                 "min-w-0 flex-1 rounded-[8px] border-2 px-2.5 py-2 text-left",
-                c.id === currentId ? "border-ink bg-sidebar-accent" : "border-transparent hover:bg-muted",
+                c.id === currentId
+                  ? "border-ink bg-sidebar-accent"
+                  : "border-transparent hover:bg-muted",
               )}
             >
               <span className="block truncate text-sm font-semibold">{c.title}</span>
               <span className="block text-[11px] text-muted-foreground">
-                {c.turns.length} message{c.turns.length === 1 ? "" : "s"} · {new Date(c.at).toLocaleString("en-IN", CHAT_DATE_FORMAT)}
+                {c.turns.length} message{c.turns.length === 1 ? "" : "s"} ·{" "}
+                {new Date(c.at).toLocaleString("en-IN", CHAT_DATE_FORMAT)}
               </span>
             </button>
-            <Button variant="ghost" size="icon-sm" onClick={() => onDelete(c.id)} aria-label={`Delete chat: ${c.title}`}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => onDelete(c.id)}
+              aria-label={`Delete chat: ${c.title}`}
+            >
               <Trash2 />
             </Button>
           </li>
@@ -71,7 +94,15 @@ export function ChatList({
 }
 
 /** What an empty chat shows: a greeting and tappable suggested questions. */
-export function EmptyChat({ tripName, prompts, onPick }: { tripName: string; prompts: readonly string[]; onPick: (prompt: string) => void }) {
+export function EmptyChat({
+  tripName,
+  prompts,
+  onPick,
+}: {
+  tripName: string;
+  prompts: readonly string[];
+  onPick: (prompt: string) => void;
+}) {
   return (
     <div className="mx-auto flex max-w-lg flex-col items-center gap-3 pt-4 text-center">
       <span className="grid size-14 place-items-center rounded-full border-2 border-ink bg-card shadow-btn">
@@ -79,7 +110,10 @@ export function EmptyChat({ tripName, prompts, onPick }: { tripName: string; pro
       </span>
       <div>
         <p className="font-heading text-lg font-bold">Ask anything about {tripName}</p>
-        <p className="text-xs text-muted-foreground">Places and food at each stop, who owes what, budget, packing… Tap a suggestion or type below.</p>
+        <p className="text-xs text-muted-foreground">
+          Places and food at each stop, who owes what, budget, packing… Tap a suggestion or type
+          below.
+        </p>
       </div>
       <ul className="grid w-full gap-2 sm:grid-cols-2" aria-label="Suggested questions">
         {prompts.map((s) => (
@@ -103,14 +137,19 @@ export function ChatBubble({ turn }: { turn: ChatTurn }) {
   return (
     <div className={cn("flex items-end gap-2", fromUser ? "justify-end" : "justify-start")}>
       {turn.role === "assistant" && (
-        <span className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-card" aria-label="AI">
+        <span
+          className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-card"
+          aria-label="AI"
+        >
           <AiIcon className="size-[18px]" />
         </span>
       )}
       <div
         className={cn(
           "max-w-[85%] border-2 border-ink px-3 py-2 text-sm break-words",
-          fromUser ? "rounded-[16px] rounded-br-[4px] bg-primary whitespace-pre-wrap text-primary-foreground" : "rounded-[16px] rounded-bl-[4px] bg-card",
+          fromUser
+            ? "rounded-[16px] rounded-br-[4px] bg-primary whitespace-pre-wrap text-primary-foreground"
+            : "rounded-[16px] rounded-bl-[4px] bg-card",
         )}
       >
         {turn.role === "assistant" ? <Markdown text={turn.content} /> : turn.content}
@@ -157,12 +196,23 @@ export function AiComposer({
     >
       <div className="flex items-end gap-2">
         <Popover>
-          <PopoverTrigger render={<Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 rounded-full" aria-label="What the AI sees" />}>
+          <PopoverTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-11 shrink-0 rounded-full"
+                aria-label="What the AI sees"
+              />
+            }
+          >
             <Info />
           </PopoverTrigger>
           <PopoverContent side="top" align="start" className="text-xs leading-relaxed">
-            Each question sends this trip&apos;s route, names, expenses and balances, your totals from other trips and the last {HISTORY_SENT} messages of this
-            chat. No phone numbers, UPI IDs or group chat. Amounts come from the app, not the AI.
+            Each question sends this trip&apos;s route, names, expenses and balances, your totals
+            from other trips and the last {HISTORY_SENT} messages of this chat. No phone numbers,
+            UPI IDs or group chat. Amounts come from the app, not the AI.
           </PopoverContent>
         </Popover>
         <label htmlFor="ai-q" className="sr-only">
@@ -184,7 +234,13 @@ export function AiComposer({
           placeholder="Ask about your trip…"
           className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border-2 border-ink bg-card px-4 py-2.5 text-sm [field-sizing:content] placeholder:text-muted-foreground"
         />
-        <Button type="submit" size="icon" className="size-11 shrink-0 rounded-full" disabled={!text.trim() || busy} aria-label="Send question">
+        <Button
+          type="submit"
+          size="icon"
+          className="size-11 shrink-0 rounded-full"
+          disabled={!text.trim() || busy}
+          aria-label="Send question"
+        >
           <ArrowUp />
         </Button>
       </div>

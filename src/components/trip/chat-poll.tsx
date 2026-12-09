@@ -5,14 +5,22 @@ import { toast } from "sonner";
 import { BarChart3, CheckCircle2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Avatar, Field } from "@/components/bits";
 import { type PollMessage } from "@/lib/domain";
 import { newOptionId, vote, type NewMessage } from "@/lib/db/chat-ops";
 import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 
-const run = (p: Promise<unknown>) => p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
+const run = (p: Promise<unknown>) =>
+  p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
 
 /* ------------------------------------------------------------------ polls */
 
@@ -22,7 +30,10 @@ export function PollCard({ m }: { m: PollMessage }) {
   const votes = m.votes ?? {};
   const total = Object.keys(votes).length;
   const mine = votes[uid];
-  const top = Math.max(0, ...m.poll.options.map((o) => Object.values(votes).filter((v) => v === o.id).length));
+  const top = Math.max(
+    0,
+    ...m.poll.options.map((o) => Object.values(votes).filter((v) => v === o.id).length),
+  );
   return (
     <div className="w-[min(320px,calc(100vw-180px))] space-y-2">
       <p className="flex items-start gap-1.5 font-semibold">
@@ -45,7 +56,10 @@ export function PollCard({ m }: { m: PollMessage }) {
                 )}
               >
                 <span
-                  className={cn("absolute bottom-0 left-0 h-1", voters.length === top && top > 0 ? "bg-primary" : "bg-muted-foreground/40")}
+                  className={cn(
+                    "absolute bottom-0 left-0 h-1",
+                    voters.length === top && top > 0 ? "bg-primary" : "bg-muted-foreground/40",
+                  )}
                   style={{ width: `${pct}%` }}
                   aria-hidden
                 />
@@ -58,7 +72,9 @@ export function PollCard({ m }: { m: PollMessage }) {
                     ))}
                   </span>
                   <span className="text-xs font-semibold tabular">{voters.length}</span>
-                  <span className="sr-only">{voters.length === 1 ? " vote" : " votes"}. Tap to vote.</span>
+                  <span className="sr-only">
+                    {voters.length === 1 ? " vote" : " votes"}. Tap to vote.
+                  </span>
                 </span>
               </button>
             </li>
@@ -72,7 +88,15 @@ export function PollCard({ m }: { m: PollMessage }) {
   );
 }
 
-export function PollDialog({ open, onOpenChange, onSend }: { open: boolean; onOpenChange: (o: boolean) => void; onSend: (m: NewMessage) => Promise<void> }) {
+export function PollDialog({
+  open,
+  onOpenChange,
+  onSend,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onSend: (m: NewMessage) => Promise<void>;
+}) {
   const [q, setQ] = useState("");
   const [opts, setOpts] = useState(["", ""]);
   const [busy, setBusy] = useState(false);
@@ -80,7 +104,10 @@ export function PollDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
   const submit = async () => {
     setBusy(true);
     try {
-      await onSend({ kind: "poll", poll: { question: q.trim(), options: clean.map((text) => ({ id: newOptionId(), text })) } });
+      await onSend({
+        kind: "poll",
+        poll: { question: q.trim(), options: clean.map((text) => ({ id: newOptionId(), text })) },
+      });
       setQ("");
       setOpts(["", ""]);
       onOpenChange(false);
@@ -95,10 +122,18 @@ export function PollDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>New poll</DialogTitle>
-          <DialogDescription>Everyone in this chat can vote once and change their vote.</DialogDescription>
+          <DialogDescription>
+            Everyone in this chat can vote once and change their vote.
+          </DialogDescription>
         </DialogHeader>
         <Field label="Question" htmlFor="pollq">
-          <Input id="pollq" value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} placeholder="e.g. Ajmer or Kishangarh on the way?" />
+          <Input
+            id="pollq"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            maxLength={120}
+            placeholder="e.g. Ajmer or Kishangarh on the way?"
+          />
         </Field>
         <div className="space-y-2">
           {opts.map((o, i) => (
@@ -111,7 +146,12 @@ export function PollDialog({ open, onOpenChange, onSend }: { open: boolean; onOp
                 aria-label={`Option ${i + 1}`}
               />
               {opts.length > 2 && (
-                <Button size="icon" variant="ghost" onClick={() => setOpts(opts.filter((_, j) => j !== i))} aria-label={`Remove option ${i + 1}`}>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => setOpts(opts.filter((_, j) => j !== i))}
+                  aria-label={`Remove option ${i + 1}`}
+                >
                   <X />
                 </Button>
               )}

@@ -54,7 +54,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const value = useMemo(() => ({ ready, user, name, setName, ensureSignedIn, error }), [ready, user, name, setName, ensureSignedIn, error]);
+  const value = useMemo(
+    () => ({ ready, user, name, setName, ensureSignedIn, error }),
+    [ready, user, name, setName, ensureSignedIn, error],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

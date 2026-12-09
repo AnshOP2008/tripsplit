@@ -5,7 +5,13 @@ import { toast } from "sonner";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Avatar, Money } from "@/components/bits";
 import { answerPayment, recordSettlement } from "@/lib/db/ops";
 import type { Settlement } from "@/lib/domain";
@@ -38,7 +44,13 @@ const paymentKey = (t: PayTarget | null) => (t ? `${t.from}>${t.to}>${t.amount}`
  *
  * When the person opening it is the receiver, it records "X paid me" (confirmed straight away).
  */
-export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTarget | null; onOpenChange: (open: boolean) => void }) {
+export function PayDialog({
+  target: openTarget,
+  onOpenChange,
+}: {
+  target: PayTarget | null;
+  onOpenChange: (open: boolean) => void;
+}) {
   const ctx = useTripCtx();
   const trip = ctx.trip;
   const [note, setNote] = useState("");
@@ -67,15 +79,33 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
   const inr = trip.baseCurrency === "INR";
   const amountText = target ? formatMoney(target.amount, ctx.currency) : "";
   const upiWithAmount =
-    target && to?.upiId && inr ? upiLink({ upiId: to.upiId, name: to.name, amountMinor: target.amount, note: `TripSplit: ${trip.name}` }) : null;
+    target && to?.upiId && inr
+      ? upiLink({
+          upiId: to.upiId,
+          name: to.name,
+          amountMinor: target.amount,
+          note: `TripSplit: ${trip.name}`,
+        })
+      : null;
   const upiOpen = to?.upiId ? upiLink({ upiId: to.upiId, name: to.name }) : null;
-  const copy = payCopy(payRole(iAmPayer, iAmReceiver, canRecord), from?.name ?? "", to?.name ?? "", amountText);
+  const copy = payCopy(
+    payRole(iAmPayer, iAmReceiver, canRecord),
+    from?.name ?? "",
+    to?.name ?? "",
+    amountText,
+  );
 
   async function submit() {
     if (!target || !from || !to) return;
     setBusy(true);
     try {
-      const immediate = confirmsImmediately({ actorMemberId: meId, isAdmin: ctx.isAdmin, from: target.from, to: target.to, receiverHasAccount: !!to.uid });
+      const immediate = confirmsImmediately({
+        actorMemberId: meId,
+        isAdmin: ctx.isAdmin,
+        from: target.from,
+        to: target.to,
+        receiverHasAccount: !!to.uid,
+      });
       const now = Date.now();
       await recordSettlement(
         trip.id,
@@ -95,7 +125,11 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
         },
         { from: from.name, to: to.name, amount: amountText },
       );
-      toast.success(immediate ? `Recorded: ${from.name} paid ${to.name} ${amountText}` : `Sent to ${to.name} to confirm. It counts once they tap “Received”.`);
+      toast.success(
+        immediate
+          ? `Recorded: ${from.name} paid ${to.name} ${amountText}`
+          : `Sent to ${to.name} to confirm. It counts once they tap “Received”.`,
+      );
       onOpenChange(false);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -120,20 +154,43 @@ export function PayDialog({ target: openTarget, onOpenChange }: { target: PayTar
                 <p className="text-xs text-muted-foreground">
                   {from.name} → {to.name}
                 </p>
-                <Money minor={target.amount} currency={ctx.currency} className="font-heading text-2xl font-bold" />
+                <Money
+                  minor={target.amount}
+                  currency={ctx.currency}
+                  className="font-heading text-2xl font-bold"
+                />
               </div>
             </div>
 
-            {!iAmReceiver && <PayeeDetails key={key} to={to} amountText={amountText} tripName={trip.name} upiWithAmount={upiWithAmount} upiOpen={upiOpen} />}
+            {!iAmReceiver && (
+              <PayeeDetails
+                key={key}
+                to={to}
+                amountText={amountText}
+                tripName={trip.name}
+                upiWithAmount={upiWithAmount}
+                upiOpen={upiOpen}
+              />
+            )}
 
             {canRecord && (
-              <section className="space-y-2 border-t-2 border-dashed pt-3" aria-label="Record the payment">
+              <section
+                className="space-y-2 border-t-2 border-dashed pt-3"
+                aria-label="Record the payment"
+              >
                 <p className="eyebrow">{copy.eyebrow}</p>
                 <MethodPicker value={method} onChange={setMethod} />
                 <label htmlFor="paynote" className="block text-sm font-semibold">
-                  {copy.noteLabel} <span className="font-normal text-muted-foreground">· optional</span>
+                  {copy.noteLabel}{" "}
+                  <span className="font-normal text-muted-foreground">· optional</span>
                 </label>
-                <Input id="paynote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} placeholder={copy.placeholder} />
+                <Input
+                  id="paynote"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  maxLength={NOTE_MAX}
+                  placeholder={copy.placeholder}
+                />
                 <Button className="w-full" disabled={busy} onClick={submit}>
                   <CheckCircle2 /> {copy.button}
                 </Button>
@@ -174,7 +231,9 @@ export function payCopy(role: PayRole, from: string, to: string, amountText: str
     description: descriptions[role],
     eyebrow: role === "payer" ? "After paying" : "Record it",
     noteLabel: receiver ? "Your note (why you got it)" : "Note (what it's for)",
-    placeholder: receiver ? "e.g. Hotel share, received in cash" : "e.g. My share of the hotel and dinner",
+    placeholder: receiver
+      ? "e.g. Hotel share, received in cash"
+      : "e.g. My share of the hotel and dinner",
     button: buttons[role],
   };
 }
@@ -190,7 +249,11 @@ export function AnswerPayment({ s, compact }: { s: Settlement; compact?: boolean
     setBusy(true);
     try {
       await answerPayment(ctx.trip.id, ctx.actor, s, accept, note, { from, amount });
-      toast.success(accept ? `Confirmed. ${from}'s ${amount} now counts.` : `Marked as not received. ${from} has been told.`);
+      toast.success(
+        accept
+          ? `Confirmed. ${from}'s ${amount} now counts.`
+          : `Marked as not received. ${from} has been told.`,
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -198,7 +261,12 @@ export function AnswerPayment({ s, compact }: { s: Settlement; compact?: boolean
     }
   };
   return (
-    <div className={cn("space-y-2", !compact && "rounded-[8px] border-2 border-warning bg-warning/10 p-2.5")}>
+    <div
+      className={cn(
+        "space-y-2",
+        !compact && "rounded-[8px] border-2 border-warning bg-warning/10 p-2.5",
+      )}
+    >
       <Input
         value={note}
         onChange={(e) => setNote(e.target.value)}

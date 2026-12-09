@@ -12,5 +12,9 @@ const env = {
   NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "demo-app",
   NEXT_DIST_DIR: ".next-emu",
 };
-const child = spawn("npx", ["next", "dev", "-p", process.env.PORT || "3100"], { env, stdio: "inherit", shell: true });
+const child = spawn("npx", ["next", "dev", "-p", process.env.PORT || "3100"], {
+  env,
+  stdio: "inherit",
+  shell: true,
+});
 child.on("exit", (code) => process.exit(code ?? 0));

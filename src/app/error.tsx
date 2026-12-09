@@ -8,7 +8,10 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   useEffect(() => {
     console.error(error);
   }, [error]);
-  const digest = error instanceof Error && "digest" in error ? String((error as Error & { digest?: string }).digest ?? "") : "";
+  const digest =
+    error instanceof Error && "digest" in error
+      ? String((error as Error & { digest?: string }).digest ?? "")
+      : "";
   return (
     <StatusPage
       code="Oops"
@@ -23,7 +26,10 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         </button>
       }
     >
-      <p>Nothing you saved is lost: every expense and stop is stored in the cloud. Try again, or go back home and reopen the trip.</p>
+      <p>
+        Nothing you saved is lost: every expense and stop is stored in the cloud. Try again, or go
+        back home and reopen the trip.
+      </p>
       {digest && <p className="mt-2 font-mono text-xs">Error ID: {digest}</p>}
     </StatusPage>
   );

@@ -6,7 +6,16 @@ import { History, Menu, MessageSquarePlus } from "lucide-react";
 import { AiIcon } from "@/components/ai-icon";
 import { Button } from "@/components/ui/button";
 import { askTripAI } from "@/lib/ai-client";
-import { emptyStore, HISTORY_SENT, loadStore, saveStore, withNewChat, withoutChat, withTurn, type AiStore } from "@/lib/ai-chats";
+import {
+  emptyStore,
+  HISTORY_SENT,
+  loadStore,
+  saveStore,
+  withNewChat,
+  withoutChat,
+  withTurn,
+  type AiStore,
+} from "@/lib/ai-chats";
 import { buildReport, fromMinor } from "@/lib/money";
 import { aiPayload } from "@/lib/insights";
 import { tripContextText } from "@/lib/trip-context";
@@ -14,7 +23,14 @@ import { useTravelInsights } from "@/lib/use-travel-insights";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/lib/session";
 import { useTripCtx } from "./context";
-import { AiComposer, ChatBubble, ChatList, EmptyChat, MAX_QUESTION_CHARS, ThinkingBubble } from "./ai-chat-parts";
+import {
+  AiComposer,
+  ChatBubble,
+  ChatList,
+  EmptyChat,
+  MAX_QUESTION_CHARS,
+  ThinkingBubble,
+} from "./ai-chat-parts";
 
 /** How much of the cross-trip insights JSON goes into the AI context. */
 const OTHER_TRIPS_CONTEXT_CHARS = 2800;
@@ -91,7 +107,15 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
     }
   }, [ctx.infos, ctx.inputs, ctx.settleInputs, trip.timeZone]);
   const context = useMemo(() => {
-    const here = tripContextText({ trip, members: ctx.members, stops: ctx.stops, legs: ctx.legs, expenses: ctx.expenses, report, meId: ctx.me?.id ?? null });
+    const here = tripContextText({
+      trip,
+      members: ctx.members,
+      stops: ctx.stops,
+      legs: ctx.legs,
+      expenses: ctx.expenses,
+      report,
+      meId: ctx.me?.id ?? null,
+    });
     const all =
       ins && ins.trips.length > 0
         ? `\n\nMY TRIPS ON THIS DEVICE (my own share, exact totals):\n${JSON.stringify(aiPayload(ins, fromMinor)).slice(0, OTHER_TRIPS_CONTEXT_CHARS)}`
@@ -139,7 +163,13 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
       data-testid="ai-chat"
       data-tour="ai-chat"
     >
-      <aside className={cn("min-h-0 flex-col border-r-2 border-ink bg-sidebar/60", listOpen ? "flex" : "hidden md:flex")} aria-label="AI chats">
+      <aside
+        className={cn(
+          "min-h-0 flex-col border-r-2 border-ink bg-sidebar/60",
+          listOpen ? "flex" : "hidden md:flex",
+        )}
+        aria-label="AI chats"
+      >
         <ChatList
           chats={past}
           currentId={store.current}
@@ -150,20 +180,38 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
         />
       </aside>
 
-      <section className={cn("min-h-0 flex-col", listOpen ? "hidden md:flex" : "flex")} aria-label="AI chat">
+      <section
+        className={cn("min-h-0 flex-col", listOpen ? "hidden md:flex" : "flex")}
+        aria-label="AI chat"
+      >
         {/* header, like a messenger */}
         <div className="flex items-center gap-2.5 border-b-2 border-ink px-3 py-2.5">
           {onMenu && (
-            <Button variant="outline" size="icon" className="md:hidden" onClick={onMenu} aria-label="Trip menu">
+            <Button
+              variant="outline"
+              size="icon"
+              className="md:hidden"
+              onClick={onMenu}
+              aria-label="Trip menu"
+            >
               <Menu />
             </Button>
           )}
-          <span className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink bg-card" title="AI chat">
+          <span
+            className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink bg-card"
+            title="AI chat"
+          >
             <AiIcon className="size-6" />
           </span>
           <span className="sr-only">AI chat for {trip.name}</span>
           <span className="flex-1" />
-          <Button variant="outline" size="sm" className="md:hidden" onClick={() => setListOpen(true)} aria-label="Chat history">
+          <Button
+            variant="outline"
+            size="sm"
+            className="md:hidden"
+            onClick={() => setListOpen(true)}
+            aria-label="Chat history"
+          >
             <History /> History
           </Button>
           <Button variant="outline" size="sm" onClick={newChat} aria-label="New chat">
@@ -172,13 +220,21 @@ export function AiTab({ ask, onMenu }: { ask?: string; onMenu?: () => void }) {
         </div>
 
         {/* messages */}
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/50 px-3 py-4" aria-live="polite" aria-label="AI chat messages">
-          {turns.length === 0 && !busy && <EmptyChat tripName={trip.name} prompts={TRIP_PROMPTS} onPick={send} />}
+        <div
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/50 px-3 py-4"
+          aria-live="polite"
+          aria-label="AI chat messages"
+        >
+          {turns.length === 0 && !busy && (
+            <EmptyChat tripName={trip.name} prompts={TRIP_PROMPTS} onPick={send} />
+          )}
           {turns.map((t, k) => (
             <ChatBubble key={k} turn={t} />
           ))}
           {busy && <ThinkingBubble />}
-          {error && <p className="text-center text-sm text-destructive">{error}. Try again in a minute.</p>}
+          {error && (
+            <p className="text-center text-sm text-destructive">{error}. Try again in a minute.</p>
+          )}
           <div ref={endRef} />
         </div>
 

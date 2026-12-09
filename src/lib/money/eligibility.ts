@@ -28,7 +28,10 @@ export interface EligibilityIssue {
  * Participants of an expense who were NOT on the trip at its time and were not explicitly included.
  * The UI blocks saving (or asks the admin to tick "include anyway") when this is non-empty.
  */
-export function eligibilityIssues(members: MemberInfo[], expense: Pick<ExpenseInput, "spentAt" | "participants">): EligibilityIssue[] {
+export function eligibilityIssues(
+  members: MemberInfo[],
+  expense: Pick<ExpenseInput, "spentAt" | "participants">,
+): EligibilityIssue[] {
   const byId = new Map(members.map((m) => [m.id, m]));
   const issues: EligibilityIssue[] = [];
   for (const p of expense.participants) {
@@ -36,7 +39,10 @@ export function eligibilityIssues(members: MemberInfo[], expense: Pick<ExpenseIn
     const m = byId.get(p.memberId);
     if (!m || isActiveAt(m, expense.spentAt)) continue;
     const firstJoin = Math.min(...m.periods.map((x) => x.joinedAt));
-    issues.push({ memberId: p.memberId, reason: expense.spentAt < firstJoin ? "not-joined-yet" : "already-left" });
+    issues.push({
+      memberId: p.memberId,
+      reason: expense.spentAt < firstJoin ? "not-joined-yet" : "already-left",
+    });
   }
   return issues;
 }
@@ -46,7 +52,10 @@ export function eligibilityIssues(members: MemberInfo[], expense: Pick<ExpenseIn
  * This is the safety net that guarantees a late joiner is never charged for earlier expenses by accident,
  * even if a stale client sent them.
  */
-export function chargeableParticipants(members: MemberInfo[], expense: Pick<ExpenseInput, "spentAt" | "participants">): Participant[] {
+export function chargeableParticipants(
+  members: MemberInfo[],
+  expense: Pick<ExpenseInput, "spentAt" | "participants">,
+): Participant[] {
   const byId = new Map(members.map((m) => [m.id, m]));
   return expense.participants.filter((p) => {
     const m = byId.get(p.memberId);

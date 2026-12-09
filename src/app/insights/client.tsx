@@ -33,10 +33,18 @@ export default function InsightsClient() {
       <div>
         <h1 className="page-title text-3xl md:text-4xl">Your travel insights</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          From the trips saved on this device. Every number is calculated exactly by the app; AI only adds suggestions when you ask.
+          From the trips saved on this device. Every number is calculated exactly by the app; AI
+          only adds suggestions when you ask.
         </p>
       </div>
-      <TravelInsights uid={user?.uid} onAsk={lastTrip ? (p) => router.push(`/trip/${lastTrip}?tab=ai&ask=${encodeURIComponent(p)}`) : undefined} />
+      <TravelInsights
+        uid={user?.uid}
+        onAsk={
+          lastTrip
+            ? (p) => router.push(`/trip/${lastTrip}?tab=ai&ask=${encodeURIComponent(p)}`)
+            : undefined
+        }
+      />
     </div>
   );
 }

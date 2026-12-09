@@ -5,7 +5,15 @@ import type { Member, Message } from "@/lib/domain";
 import { at } from "../support/at";
 
 const member = (id: string, uid: string | null): Member =>
-  ({ id, uid, name: id.toUpperCase(), role: "member", color: "#000", periods: [{ joinedAt: 0, leftAt: null }], createdAt: 0 }) as Member;
+  ({
+    id,
+    uid,
+    name: id.toUpperCase(),
+    role: "member",
+    color: "#000",
+    periods: [{ joinedAt: 0, leftAt: null }],
+    createdAt: 0,
+  }) as Member;
 const msg = (p: Partial<Message> & Pick<Message, "id">): Message => ({
   scope: "group",
   section: "general",
@@ -22,19 +30,33 @@ const a = member("a", "u1");
 const b = member("b", "u2");
 const c = member("c", null); // added by the admin, no app
 const ctx = (over: Partial<TripCtx> = {}): TripCtx =>
-  ({ me: a, members: [a, b, c], channels: [{ id: "food", name: "food", emoji: "🍜" }], messages: [], ...over }) as unknown as TripCtx;
+  ({
+    me: a,
+    members: [a, b, c],
+    channels: [{ id: "food", name: "food", emoji: "🍜" }],
+    messages: [],
+    ...over,
+  }) as unknown as TripCtx;
 
 describe("conversations", () => {
   it("lists the three built-in sections first, then custom channels", () => {
     const { sections } = conversations(ctx());
     expect(sections.map((s) => s.key)).toEqual(["general", "payments", "travel", "food"]);
-    expect(sections[3]).toMatchObject({ label: "food", emoji: "🍜", target: { scope: "group", section: "food" } });
+    expect(sections[3]).toMatchObject({
+      label: "food",
+      emoji: "🍜",
+      target: { scope: "group", section: "food" },
+    });
   });
 
   it("offers a private chat only with other members who have the app", () => {
     const { dms } = conversations(ctx());
     expect(dms).toHaveLength(1);
-    expect(at(dms, 0)).toMatchObject({ key: "dm:b", label: "B", target: { scope: "dm", withUid: "u2" } });
+    expect(at(dms, 0)).toMatchObject({
+      key: "dm:b",
+      label: "B",
+      target: { scope: "dm", withUid: "u2" },
+    });
   });
 
   it("a viewer who is not a member sees private chats with everyone on the app", () => {
@@ -64,7 +86,8 @@ describe("messagesIn", () => {
 
   it("expense comments never leak into a chat section", () => {
     const { sections } = conversations(ctx({ messages }));
-    for (const s of sections) expect(messagesIn(ctx({ messages }), s).some((m) => m.id === "4")).toBe(false);
+    for (const s of sections)
+      expect(messagesIn(ctx({ messages }), s).some((m) => m.id === "4")).toBe(false);
   });
 });
 
@@ -74,7 +97,9 @@ describe("snippet and replyRef", () => {
   });
 
   it("labels polls, bills and photos", () => {
-    expect(snippet(msg({ id: "p", kind: "poll", poll: { question: "Where next?", options: [] } }))).toBe("📊 Where next?");
+    expect(
+      snippet(msg({ id: "p", kind: "poll", poll: { question: "Where next?", options: [] } })),
+    ).toBe("📊 Where next?");
     expect(snippet(msg({ id: "p2", kind: "poll", poll: null }))).toBe("📊 Poll");
     expect(snippet(msg({ id: "b", kind: "bill", bill: null }))).toBe("🧾 Bill");
     expect(snippet(msg({ id: "i", kind: "image", text: "" }))).toBe("📷 Photo");
@@ -88,6 +113,11 @@ describe("snippet and replyRef", () => {
 
   it("a reply quotes the author, a snippet and the chat's scope", () => {
     const dm = at(conversations(ctx()).dms, 0);
-    expect(replyRef(msg({ id: "m1", authorName: "Riya", text: "on my way" }), dm)).toEqual({ id: "m1", authorName: "Riya", snippet: "on my way", scope: "dm" });
+    expect(replyRef(msg({ id: "m1", authorName: "Riya", text: "on my way" }), dm)).toEqual({
+      id: "m1",
+      authorName: "Riya",
+      snippet: "on my way",
+      scope: "dm",
+    });
   });
 });

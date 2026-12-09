@@ -2,11 +2,28 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BarChart3, CircleHelp, Home, LayoutGrid, MessageCircle, Receipt, Route as RouteIcon, Scale, Settings, TrendingUp } from "lucide-react";
+import {
+  BarChart3,
+  CircleHelp,
+  Home,
+  LayoutGrid,
+  MessageCircle,
+  Receipt,
+  Route as RouteIcon,
+  Scale,
+  Settings,
+  TrendingUp,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/bits";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { AiIcon } from "@/components/ai-icon";
 import { cn } from "@/lib/utils";
 import type { Member, Trip } from "@/lib/domain";
@@ -14,7 +31,17 @@ import type { Member, Trip } from "@/lib/domain";
 export type IconType = React.ComponentType<{ className?: string }>;
 
 /** Every section of a trip, as used in the `?tab=` URL parameter. */
-export const TAB_KEYS = ["overview", "route", "expenses", "balances", "chat", "ai", "report", "travels", "people"] as const;
+export const TAB_KEYS = [
+  "overview",
+  "route",
+  "expenses",
+  "balances",
+  "chat",
+  "ai",
+  "report",
+  "travels",
+  "people",
+] as const;
 export type TabKey = (typeof TAB_KEYS)[number];
 
 /** True when `value` names a section; anything else in the URL falls back to the overview. */
@@ -34,7 +61,10 @@ export const NAV: { key: TabKey; label: string; title: string; icon: IconType }[
   { key: "travels", label: "My travels", title: "Your travel insights", icon: TrendingUp },
   { key: "people", label: "People & settings", title: "Trip settings", icon: Settings },
 ];
-export const NAV_BY_KEY = Object.fromEntries(NAV.map((n) => [n.key, n])) as Record<TabKey, (typeof NAV)[number]>;
+export const NAV_BY_KEY = Object.fromEntries(NAV.map((n) => [n.key, n])) as Record<
+  TabKey,
+  (typeof NAV)[number]
+>;
 
 /** Emoji shown for a trip without a cover emoji. */
 export const DEFAULT_TRIP_EMOJI = "🧳";
@@ -157,7 +187,8 @@ export function MobileMenu({
       >
         <SheetHeader className="border-b-2 border-ink">
           <SheetTitle className="flex items-center gap-2 font-heading text-lg font-bold">
-            <span aria-hidden>{trip.coverEmoji ?? DEFAULT_TRIP_EMOJI}</span> <span className="truncate">{trip.name}</span>
+            <span aria-hidden>{trip.coverEmoji ?? DEFAULT_TRIP_EMOJI}</span>{" "}
+            <span className="truncate">{trip.name}</span>
           </SheetTitle>
           <SheetDescription>Go to another part of the trip.</SheetDescription>
         </SheetHeader>
@@ -194,7 +225,12 @@ export function MobileMenu({
           </button>
           <div className="mt-2 flex items-center gap-2 border-t-2 border-border pt-3">
             <ThemeToggle />
-            <Button variant="outline" className="flex-1" nativeButton={false} render={<Link href="/" />}>
+            <Button
+              variant="outline"
+              className="flex-1"
+              nativeButton={false}
+              render={<Link href="/" />}
+            >
               <LayoutGrid /> All trips
             </Button>
           </div>

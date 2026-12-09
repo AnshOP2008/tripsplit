@@ -5,7 +5,9 @@ export function currencyDigits(currency: string): number {
   let d = digitsCache.get(currency);
   if (d === undefined) {
     try {
-      d = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+      d =
+        new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
+          .maximumFractionDigits ?? 2;
     } catch {
       d = 2;
     }
@@ -35,7 +37,11 @@ export function fromMinor(minor: number, currency: string): number {
 const fmtCache = new Map<string, Intl.NumberFormat>();
 
 /** Format minor units for display: 290000 INR → "₹2,900". Drops ".00" when whole. */
-export function formatMoney(minor: number, currency: string, opts: { sign?: boolean; compact?: boolean } = {}): string {
+export function formatMoney(
+  minor: number,
+  currency: string,
+  opts: { sign?: boolean; compact?: boolean } = {},
+): string {
   const d = currencyDigits(currency);
   const whole = minor % 10 ** d === 0;
   const key = `${currency}|${whole}|${opts.compact}`;

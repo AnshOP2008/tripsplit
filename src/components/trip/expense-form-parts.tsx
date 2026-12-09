@@ -20,7 +20,14 @@ interface AmountProps {
 }
 
 /** Big amount input with its currency picker. */
-export function ExpenseAmountField({ amount, onAmount, currency, onCurrency, autoFocus, hint }: AmountProps) {
+export function ExpenseAmountField({
+  amount,
+  onAmount,
+  currency,
+  onCurrency,
+  autoFocus,
+  hint,
+}: AmountProps) {
   const step = 1 / 10 ** currencyDigits(currency);
   return (
     <div className="rounded-[10px] border-2 border-ink bg-muted/60 p-3">
@@ -28,7 +35,12 @@ export function ExpenseAmountField({ amount, onAmount, currency, onCurrency, aut
         Amount
       </label>
       <div className="mt-1 flex items-center gap-2">
-        <NativeSelect aria-label="Currency" className="h-12 w-[5.5rem] text-base font-semibold" value={currency} onChange={(e) => onCurrency(e.target.value)}>
+        <NativeSelect
+          aria-label="Currency"
+          className="h-12 w-[5.5rem] text-base font-semibold"
+          value={currency}
+          onChange={(e) => onCurrency(e.target.value)}
+        >
           {CURRENCIES.map((c) => (
             <option key={c}>{c}</option>
           ))}
@@ -61,18 +73,39 @@ interface FxProps {
 }
 
 /** "1 USD = [rate] INR" row shown for a foreign-currency expense, with the converted total. */
-export function ExpenseFxRow({ currency, baseCurrency, fxRate, onFxRate, fxState, amountMinor }: FxProps) {
+export function ExpenseFxRow({
+  currency,
+  baseCurrency,
+  fxRate,
+  onFxRate,
+  fxState,
+  amountMinor,
+}: FxProps) {
   const rate = Number(fxRate);
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-muted-foreground">1 {currency} =</span>
-      <Input className="h-10 w-28" inputMode="decimal" value={fxRate} onChange={(e) => onFxRate(e.target.value)} aria-label="Exchange rate" />
+      <Input
+        className="h-10 w-28"
+        inputMode="decimal"
+        value={fxRate}
+        onChange={(e) => onFxRate(e.target.value)}
+        aria-label="Exchange rate"
+      />
       <span className="text-muted-foreground">{baseCurrency}</span>
       {fxState === "loading" && <Spinner />}
-      {fxState === "failed" && <span className="text-xs text-warning">Live rate unavailable, enter it</span>}
+      {fxState === "failed" && (
+        <span className="text-xs text-warning">Live rate unavailable, enter it</span>
+      )}
       {amountMinor > 0 && rate > 0 && (
         <span className="ml-auto text-xs text-muted-foreground">
-          ≈ {formatMoney(Math.round(amountMinor * rate * 10 ** (currencyDigits(baseCurrency) - currencyDigits(currency))), baseCurrency)}
+          ≈{" "}
+          {formatMoney(
+            Math.round(
+              amountMinor * rate * 10 ** (currencyDigits(baseCurrency) - currencyDigits(currency)),
+            ),
+            baseCurrency,
+          )}
         </span>
       )}
     </div>
@@ -80,7 +113,13 @@ export function ExpenseFxRow({ currency, baseCurrency, fxRate, onFxRate, fxState
 }
 
 /** Category radio buttons. */
-export function CategoryPicker({ value, onChange }: { value: Category; onChange: (c: Category) => void }) {
+export function CategoryPicker({
+  value,
+  onChange,
+}: {
+  value: Category;
+  onChange: (c: Category) => void;
+}) {
   return (
     <div className="space-y-1.5">
       <p className="eyebrow">Category</p>
@@ -97,7 +136,9 @@ export function CategoryPicker({ value, onChange }: { value: Category; onChange:
               onClick={() => onChange(c)}
               className={cn(
                 "inline-flex h-10 items-center gap-1.5 rounded-[8px] border-2 px-3 text-sm font-semibold transition-colors",
-                on ? "border-ink bg-secondary text-secondary-foreground" : "border-border bg-card hover:border-ink",
+                on
+                  ? "border-ink bg-secondary text-secondary-foreground"
+                  : "border-border bg-card hover:border-ink",
               )}
             >
               <M.icon className="size-4" style={{ color: M.color }} /> {M.label}

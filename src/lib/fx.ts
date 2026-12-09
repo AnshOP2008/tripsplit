@@ -37,7 +37,9 @@ export async function getRate(from: string, to: string, date?: string): Promise<
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 5000);
-    const r = await fetch(`https://api.frankfurter.dev/v1/${day}?base=${from}&symbols=${to}`, { signal: ctrl.signal });
+    const r = await fetch(`https://api.frankfurter.dev/v1/${day}?base=${from}&symbols=${to}`, {
+      signal: ctrl.signal,
+    });
     clearTimeout(t);
     if (!r.ok) return null;
     const d = (await r.json()) as { rates: Record<string, number> };

@@ -25,7 +25,10 @@ const call = (task: string, body: unknown, auth?: string) =>
     new NextRequest(`http://localhost/api/ai/${task}`, {
       method: "POST",
       body: typeof body === "string" ? body : JSON.stringify(body),
-      headers: { "content-type": "application/json", ...(auth ? { authorization: `Bearer ${auth}` } : {}) },
+      headers: {
+        "content-type": "application/json",
+        ...(auth ? { authorization: `Bearer ${auth}` } : {}),
+      },
     }),
     { params: Promise.resolve({ task }) },
   );
@@ -47,7 +50,11 @@ describe("POST /api/ai/[task]", () => {
   });
 
   it("rejects invalid input with 400 and names the bad fields, before any AI call", async () => {
-    const r = await call("parse", { text: "x".repeat(5000), members: [], currency: "INR", me: "A", today: "2026-12-08" }, token("u-400"));
+    const r = await call(
+      "parse",
+      { text: "x".repeat(5000), members: [], currency: "INR", me: "A", today: "2026-12-08" },
+      token("u-400"),
+    );
     expect(r.status).toBe(400);
     expect((await r.json()).fields).toContain("text");
     const bad = await call("chat", "{not json", token("u-400b"));
@@ -55,13 +62,18 @@ describe("POST /api/ai/[task]", () => {
   });
 
   it("chat must end with a user question (400)", async () => {
-    const r = await call("chat", { context: "trip", messages: [{ role: "assistant", content: "hi" }] }, token("u-chat"));
+    const r = await call(
+      "chat",
+      { context: "trip", messages: [{ role: "assistant", content: "hi" }] },
+      token("u-chat"),
+    );
     expect(r.status).toBe(400);
   });
 
   it("rate-limits each user to 8 requests a minute (429)", async () => {
     const statuses: number[] = [];
-    for (let i = 0; i < 10; i++) statuses.push((await call("parse", { text: "" }, token("u-rate"))).status);
+    for (let i = 0; i < 10; i++)
+      statuses.push((await call("parse", { text: "" }, token("u-rate"))).status);
     expect(statuses.slice(0, 8).every((s) => s === 400)).toBe(true);
     expect(statuses.slice(8)).toEqual([429, 429]);
   });

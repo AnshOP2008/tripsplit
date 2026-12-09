@@ -4,7 +4,16 @@ import { doc, writeBatch } from "firebase/firestore";
 import { generateKeyBetween } from "fractional-indexing";
 import { nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
-import { type Category, type ChecklistItem, type Expense, type Leg, type Member, type Message, type Settlement, type Stop } from "@/lib/domain";
+import {
+  type Category,
+  type ChecklistItem,
+  type Expense,
+  type Leg,
+  type Member,
+  type Message,
+  type Settlement,
+  type Stop,
+} from "@/lib/domain";
 import { createTrip, memberColor, startOfDay, type Actor } from "./ops";
 import { EXAMPLES } from "./example-trips";
 import { ME, type ExampleSpec, type When } from "./examples-data";
@@ -46,7 +55,9 @@ function exampleExpense(b: Build, e: ExpenseSpec): Omit<Expense, "id"> {
     spentAt: at(e.at),
     paidBy: id(e.paidBy),
     splitType: e.split ?? "equal",
-    participants: e.parts.map((p) => (typeof p === "string" ? { memberId: id(p) } : { memberId: id(p[0]), value: p[1] })),
+    participants: e.parts.map((p) =>
+      typeof p === "string" ? { memberId: id(p) } : { memberId: id(p[0]), value: p[1] },
+    ),
     isFixed: e.fixed ?? false,
     stopId: e.stop ?? null,
     notes: e.notes ?? "",
@@ -64,11 +75,22 @@ function replyTo(m: MessageSpec, x: ExampleSpec, names: Record<string, string>, 
   const target = m.reply === undefined ? undefined : x.messages[m.reply];
   const id = m.reply === undefined ? undefined : ids[m.reply];
   if (!target || id === undefined) return {};
-  return { replyTo: { id, authorName: names[target.by] ?? target.by, snippet: (target.text ?? "").slice(0, REPLY_SNIPPET_CHARS) } };
+  return {
+    replyTo: {
+      id,
+      authorName: names[target.by] ?? target.by,
+      snippet: (target.text ?? "").slice(0, REPLY_SNIPPET_CHARS),
+    },
+  };
 }
 
 /** The Firestore message for one example chat message (`ids` are the ids of earlier messages, for replies). */
-function exampleMessage(b: Build, m: MessageSpec, names: Record<string, string>, ids: string[]): Omit<Message, "id"> {
+function exampleMessage(
+  b: Build,
+  m: MessageSpec,
+  names: Record<string, string>,
+  ids: string[],
+): Omit<Message, "id"> {
   const { x, actorUid, at, id } = b;
   return {
     scope: "group",
@@ -85,8 +107,13 @@ function exampleMessage(b: Build, m: MessageSpec, names: Record<string, string>,
     ...replyTo(m, x, names, ids),
     ...(m.poll
       ? {
-          poll: { question: m.poll.question, options: m.poll.options.map((t, k) => ({ id: `o${k + 1}`, text: t })) },
-          votes: Object.fromEntries(Object.entries(m.poll.votes).map(([who, k]) => [id(who), `o${k + 1}`])),
+          poll: {
+            question: m.poll.question,
+            options: m.poll.options.map((t, k) => ({ id: `o${k + 1}`, text: t })),
+          },
+          votes: Object.fromEntries(
+            Object.entries(m.poll.votes).map(([who, k]) => [id(who), `o${k + 1}`]),
+          ),
         }
       : {}),
     ...(m.bill
@@ -100,7 +127,12 @@ function exampleMessage(b: Build, m: MessageSpec, names: Record<string, string>,
             expenseId: null,
             remainder: "payer" as const,
           },
-          claims: Object.fromEntries(Object.entries(m.bill.claims).map(([who, [amount, items]]) => [id(who), { amount, items, at: at(m.at) }])),
+          claims: Object.fromEntries(
+            Object.entries(m.bill.claims).map(([who, [amount, items]]) => [
+              id(who),
+              { amount, items, at: at(m.at) },
+            ]),
+          ),
         }
       : {}),
   };
@@ -118,7 +150,8 @@ export async function createExampleTrip(actor: Actor, key: string): Promise<stri
   const day0 = startOfDay(startDate, tz);
   const now = Date.now();
   // Nothing in the example happens in the future, so "today" never shows messages from later on.
-  const at = ([d, h, m = 0]: When) => Math.min(day0 + (d - 1) * DAY_MS + h * HOUR_MS + m * MINUTE_MS, now - MINUTE_MS * (10 + d));
+  const at = ([d, h, m = 0]: When) =>
+    Math.min(day0 + (d - 1) * DAY_MS + h * HOUR_MS + m * MINUTE_MS, now - MINUTE_MS * (10 + d));
   const id = (p: string) => (p === ME ? actor.uid : p);
   const b: Build = { x, actorUid: actor.uid, now, at, id };
   const first = x.stops[0];
@@ -182,14 +215,24 @@ export async function createExampleTrip(actor: Actor, key: string): Promise<stri
   for (const [i, mode] of x.modes.entries()) {
     const from = x.stops[i];
     const to = x.stops[i + 1];
-    if (!from || !to) throw new Error(`Example "${x.name}" has a travel mode with no stops to join`);
-    const l: Omit<Leg, "id"> = { fromId: from.id, toId: to.id, mode, updatedAt: now, updatedBy: actor.uid };
+    if (!from || !to)
+      throw new Error(`Example "${x.name}" has a travel mode with no stops to join`);
+    const l: Omit<Leg, "id"> = {
+      fromId: from.id,
+      toId: to.id,
+      mode,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    };
     batch.set(ref("legs", `${from.id}__${to.id}`), l);
   }
 
   for (const e of x.expenses) batch.set(ref("expenses", e.id), exampleExpense(b, e));
 
-  const names: Record<string, string> = { [ME]: VISITOR_NAME, ...Object.fromEntries(x.people.map((p) => [p.id, p.name])) };
+  const names: Record<string, string> = {
+    [ME]: VISITOR_NAME,
+    ...Object.fromEntries(x.people.map((p) => [p.id, p.name])),
+  };
   const ids: string[] = [];
   x.messages.forEach((m, i) => {
     const msgId = `msg_${String(i + 1).padStart(2, "0")}`;
@@ -228,7 +271,13 @@ export async function createExampleTrip(actor: Actor, key: string): Promise<stri
   });
 
   batch.update(doc(db, "trips", tripId), { status: "active" });
-  batch.set(doc(db, "trips", tripId, "activity", nanoid(12)), { actorUid: actor.uid, actorName: "TripSplit", type: "demo", summary: x.activity, at: now + 10 });
+  batch.set(doc(db, "trips", tripId, "activity", nanoid(12)), {
+    actorUid: actor.uid,
+    actorName: "TripSplit",
+    type: "demo",
+    summary: x.activity,
+    at: now + 10,
+  });
   await batch.commit();
   return tripId;
 }

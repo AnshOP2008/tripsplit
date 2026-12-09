@@ -6,7 +6,10 @@ import type { TravelMode } from "@/lib/domain";
 import { at } from "../support/at";
 
 const MODES: TravelMode[] = ["car", "bus", "train", "flight", "bike", "walk", "ferry", "metro"];
-const point = fc.record({ lat: fc.double({ min: -80, max: 80, noNaN: true }), lng: fc.double({ min: -179, max: 179, noNaN: true }) });
+const point = fc.record({
+  lat: fc.double({ min: -80, max: 80, noNaN: true }),
+  lng: fc.double({ min: -179, max: 179, noNaN: true }),
+});
 
 describe("haversine", () => {
   it("one degree of latitude is about 111 km anywhere", () => {
@@ -104,14 +107,22 @@ describe("formatDistance and formatDuration at their switch-over points", () => 
 describe("trip time zones", () => {
   it("round-trips local input in a zone behind UTC, across a daylight-saving change", () => {
     for (const local of ["2026-03-07T22:15", "2026-03-09T08:00", "2026-11-02T12:00"]) {
-      expect(toLocalInput(fromLocalInput(local, "America/New_York"), "America/New_York")).toBe(local);
+      expect(toLocalInput(fromLocalInput(local, "America/New_York"), "America/New_York")).toBe(
+        local,
+      );
     }
-    expect(new Date(fromLocalInput("2026-07-01T12:00", "America/New_York")).toISOString()).toBe("2026-07-01T16:00:00.000Z");
-    expect(new Date(fromLocalInput("2026-12-01T12:00", "America/New_York")).toISOString()).toBe("2026-12-01T17:00:00.000Z");
+    expect(new Date(fromLocalInput("2026-07-01T12:00", "America/New_York")).toISOString()).toBe(
+      "2026-07-01T16:00:00.000Z",
+    );
+    expect(new Date(fromLocalInput("2026-12-01T12:00", "America/New_York")).toISOString()).toBe(
+      "2026-12-01T17:00:00.000Z",
+    );
   });
 
   it("handles a quarter-hour zone (Nepal, UTC+5:45)", () => {
-    expect(new Date(fromLocalInput("2026-12-04T10:00", "Asia/Kathmandu")).toISOString()).toBe("2026-12-04T04:15:00.000Z");
+    expect(new Date(fromLocalInput("2026-12-04T10:00", "Asia/Kathmandu")).toISOString()).toBe(
+      "2026-12-04T04:15:00.000Z",
+    );
   });
 
   it("property: any minute round-trips through Asia/Kolkata", () => {
@@ -124,8 +135,12 @@ describe("trip time zones", () => {
   });
 
   it("counts the start date as day 1 and the day before as day 0", () => {
-    expect(tripDayNumber(Date.parse("2026-12-02T00:00:00+05:30"), "2026-12-02", "Asia/Kolkata")).toBe(1);
-    expect(tripDayNumber(Date.parse("2026-12-01T23:59:00+05:30"), "2026-12-02", "Asia/Kolkata")).toBe(0);
+    expect(
+      tripDayNumber(Date.parse("2026-12-02T00:00:00+05:30"), "2026-12-02", "Asia/Kolkata"),
+    ).toBe(1);
+    expect(
+      tripDayNumber(Date.parse("2026-12-01T23:59:00+05:30"), "2026-12-02", "Asia/Kolkata"),
+    ).toBe(0);
   });
 
   it("the same instant can be a different trip day in a different zone", () => {

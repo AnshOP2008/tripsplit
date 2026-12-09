@@ -25,7 +25,9 @@ const csp = [
     "https://api.frankfurter.dev https://api.frankfurter.app https://api.open-meteo.com",
     "https://cdn.jsdelivr.net https://tessdata.projectnaptha.com",
     "data: blob:",
-    useEmulators || isDev ? "http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*" : "",
+    useEmulators || isDev
+      ? "http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*"
+      : "",
   ]
     .filter(Boolean)
     .join(" "),
@@ -47,7 +49,10 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Camera only for this site (receipt photos); nothing else is ever requested.
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+  },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   // Other sites can't load our responses as scripts, images or frames.
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
@@ -60,7 +65,10 @@ const securityHeaders = [
  * cached by the browser or a proxy (AI answers carry trip data).
  */
 const apiHeaders = [
-  { key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" },
+  {
+    key: "Content-Security-Policy",
+    value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  },
   { key: "Cache-Control", value: "no-store, max-age=0" },
 ];
 

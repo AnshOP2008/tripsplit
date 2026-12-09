@@ -70,7 +70,11 @@ describe("ParsedExpenseSchema (AI-proposed expense)", () => {
   });
 
   it("accepts text fields exactly at their limits", () => {
-    const r = ParsedExpenseSchema.parse({ title: "x".repeat(80), notes: "z".repeat(300), splitWith: Array(30).fill("a") });
+    const r = ParsedExpenseSchema.parse({
+      title: "x".repeat(80),
+      notes: "z".repeat(300),
+      splitWith: Array(30).fill("a"),
+    });
     expect(r.title).toHaveLength(80);
     expect(r.notes).toHaveLength(300);
     expect(r.splitWith).toHaveLength(30);
@@ -88,7 +92,11 @@ describe("SuggestionSchema (place suggestions)", () => {
   });
 
   it("keeps valid lists and defaults a missing 'why' to an empty string", () => {
-    const r = SuggestionSchema.parse({ summary: "Pink City", mustSee: [{ name: "Hawa Mahal" }], tips: ["Go early"] });
+    const r = SuggestionSchema.parse({
+      summary: "Pink City",
+      mustSee: [{ name: "Hawa Mahal" }],
+      tips: ["Go early"],
+    });
     expect(r.mustSee).toEqual([{ name: "Hawa Mahal", why: "" }]);
     expect(r.tips).toEqual(["Go early"]);
   });
@@ -101,7 +109,11 @@ describe("SuggestionSchema (place suggestions)", () => {
   });
 
   it("a bad field does not affect the good ones", () => {
-    const r = SuggestionSchema.parse({ summary: "s".repeat(401), bestTime: "Oct to Mar", food: [{ name: "Lassiwala", why: "Famous lassi" }] });
+    const r = SuggestionSchema.parse({
+      summary: "s".repeat(401),
+      bestTime: "Oct to Mar",
+      food: [{ name: "Lassiwala", why: "Famous lassi" }],
+    });
     expect(r.summary).toBe("");
     expect(r.bestTime).toBe("Oct to Mar");
     expect(r.food).toEqual([{ name: "Lassiwala", why: "Famous lassi" }]);
@@ -110,12 +122,19 @@ describe("SuggestionSchema (place suggestions)", () => {
 
 describe("InsightsSchema (personal spending insights)", () => {
   it("keeps valid insights", () => {
-    const v = { summary: "You spend most on food", spending: ["Food is 40%"], lastTrip: "Goa was cheaper", nextTrips: [{ place: "Udaipur", why: "Lakes" }] };
+    const v = {
+      summary: "You spend most on food",
+      spending: ["Food is 40%"],
+      lastTrip: "Goa was cheaper",
+      nextTrips: [{ place: "Udaipur", why: "Lakes" }],
+    };
     expect(InsightsSchema.parse(v)).toEqual(v);
   });
 
   it("defaults every field when the model returns junk types", () => {
-    expect(InsightsSchema.parse({ summary: 42, spending: "lots", lastTrip: null, nextTrips: {} })).toEqual({
+    expect(
+      InsightsSchema.parse({ summary: 42, spending: "lots", lastTrip: null, nextTrips: {} }),
+    ).toEqual({
       summary: "",
       spending: [],
       lastTrip: "",

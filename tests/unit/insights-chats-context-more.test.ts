@@ -2,11 +2,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Expense, Leg, Member, Stop, Trip } from "@/lib/domain";
 import { at } from "../support/at";
 import { aiPayload, buildInsights, payloadHash, tripStat, type TripInput } from "@/lib/insights";
-import { emptyStore, loadStore, MAX_TURNS, saveStore, titleFrom, withNewChat, withoutChat, withTurn } from "@/lib/ai-chats";
+import {
+  emptyStore,
+  loadStore,
+  MAX_TURNS,
+  saveStore,
+  titleFrom,
+  withNewChat,
+  withoutChat,
+  withTurn,
+} from "@/lib/ai-chats";
 import { tripContextText } from "@/lib/trip-context";
 
 const P = [{ joinedAt: 0, leftAt: null }];
-const exp = (id: string, amount: number, o: Partial<TripInput["expenses"][number]> = {}): TripInput["expenses"][number] => ({
+const exp = (
+  id: string,
+  amount: number,
+  o: Partial<TripInput["expenses"][number]> = {},
+): TripInput["expenses"][number] => ({
   id,
   title: id,
   amount,
@@ -19,7 +32,13 @@ const exp = (id: string, amount: number, o: Partial<TripInput["expenses"][number
   category: "food",
   ...o,
 });
-const trip = (id: string, start: string, end: string, expenses: TripInput["expenses"], o: Partial<TripInput> = {}): TripInput => ({
+const trip = (
+  id: string,
+  start: string,
+  end: string,
+  expenses: TripInput["expenses"],
+  o: Partial<TripInput> = {},
+): TripInput => ({
   id,
   name: `Trip ${id}`,
   startDate: start,
@@ -45,13 +64,23 @@ describe("insights: per-trip numbers", () => {
 
   it("a trip with no expenses has zeros, no biggest expense, and is left out of the insights", () => {
     const s = tripStat(trip("1", "2026-01-01", "2026-01-02", []));
-    expect(s).toMatchObject({ total: 0, myShare: 0, myPaid: 0, biggest: null, byCategory: [], perDay: 0 });
+    expect(s).toMatchObject({
+      total: 0,
+      myShare: 0,
+      myPaid: 0,
+      biggest: null,
+      byCategory: [],
+      perDay: 0,
+    });
     expect(buildInsights([trip("1", "2026-01-01", "2026-01-02", [])]).trips).toEqual([]);
   });
 
   it("files an expense with no category under 'other' and ignores expenses I was not part of", () => {
     const s = tripStat(
-      trip("1", "2026-01-01", "2026-01-01", [exp("cab", 1000, { category: undefined }), exp("x-only", 5000, { participants: [{ memberId: "x" }] })]),
+      trip("1", "2026-01-01", "2026-01-01", [
+        exp("cab", 1000, { category: undefined }),
+        exp("x-only", 5000, { participants: [{ memberId: "x" }] }),
+      ]),
     );
     expect(s.byCategory).toEqual([{ category: "other", amount: 500 }]);
     expect(s.biggest).toEqual({ title: "cab", amount: 500 });
@@ -61,7 +90,9 @@ describe("insights: per-trip numbers", () => {
   });
 
   it("converts foreign expenses into the trip currency before adding them up", () => {
-    const s = tripStat(trip("1", "2026-01-01", "2026-01-01", [exp("usd", 1000, { currency: "USD", fxRate: 83 })]));
+    const s = tripStat(
+      trip("1", "2026-01-01", "2026-01-01", [exp("usd", 1000, { currency: "USD", fxRate: 83 })]),
+    );
     expect(s.total).toBe(83_000);
     expect(s.myShare).toBe(41_500);
   });
@@ -81,7 +112,11 @@ describe("insights: across trips", () => {
 
   it("category percentages add up to about 100 and vsGroup is 1 when I consume the group average", () => {
     const i = buildInsights([
-      trip("1", "2026-01-01", "2026-01-02", [exp("a", 3000), exp("b", 3000, { category: "stay" }), exp("c", 3000, { category: "fun" })]),
+      trip("1", "2026-01-01", "2026-01-02", [
+        exp("a", 3000),
+        exp("b", 3000, { category: "stay" }),
+        exp("c", 3000, { category: "fun" }),
+      ]),
     ]);
     expect(i.byCategory.reduce((s, c) => s + c.pct, 0)).toBeGreaterThanOrEqual(99);
     expect(i.byCategory.reduce((s, c) => s + c.pct, 0)).toBeLessThanOrEqual(101);
@@ -90,20 +125,41 @@ describe("insights: across trips", () => {
   });
 
   it("with no trips at all the summary is neutral", () => {
-    expect(buildInsights([])).toEqual({ currency: null, trips: [], totalShare: 0, avgPerDay: 0, byCategory: [], vsGroup: 1, notes: [] });
+    expect(buildInsights([])).toEqual({
+      currency: null,
+      trips: [],
+      totalShare: 0,
+      avgPerDay: 0,
+      byCategory: [],
+      vsGroup: 1,
+      notes: [],
+    });
   });
 
   it("notes: skips bill notes, other people's payments and expenses I was not in; trims, cuts to 60, dedupes and keeps 8", () => {
-    const many = Array.from({ length: 12 }, (_, i) => exp(`e${i}`, 100, { notes: `note ${i % 10}` }));
+    const many = Array.from({ length: 12 }, (_, i) =>
+      exp(`e${i}`, 100, { notes: `note ${i % 10}` }),
+    );
     const t = trip(
       "1",
       "2026-01-01",
       "2026-01-01",
-      [exp("bill", 100, { notes: "From a bill photo" }), exp("theirs", 100, { notes: "not mine", participants: [{ memberId: "x" }] }), ...many],
+      [
+        exp("bill", 100, { notes: "From a bill photo" }),
+        exp("theirs", 100, { notes: "not mine", participants: [{ memberId: "x" }] }),
+        ...many,
+      ],
       {
         settlements: [
           { id: "s1", from: "x", to: "y", amount: 1, paidAt: 1, payerNote: "secret" },
-          { id: "s2", from: "x", to: "me", amount: 1, paidAt: 1, receiverNote: `  ${"z".repeat(100)}  ` },
+          {
+            id: "s2",
+            from: "x",
+            to: "me",
+            amount: 1,
+            paidAt: 1,
+            receiverNote: `  ${"z".repeat(100)}  `,
+          },
         ],
       },
     );
@@ -166,7 +222,8 @@ describe("AI chat threads: more state rules", () => {
 
   it("keeps only the last MAX_TURNS messages of a long chat", () => {
     let s = withNewChat(emptyStore(), 1, "a");
-    for (let i = 0; i < MAX_TURNS + 5; i++) s = withTurn(s, "a", { role: "user", content: `q${i}` }, i);
+    for (let i = 0; i < MAX_TURNS + 5; i++)
+      s = withTurn(s, "a", { role: "user", content: `q${i}` }, i);
     expect(at(s.chats, 0).turns).toHaveLength(MAX_TURNS);
     expect(at(at(s.chats, 0).turns, 0).content).toBe("q5");
     expect(at(s.chats, 0).title).toBe("q0");
@@ -238,15 +295,39 @@ describe("AI chat threads: device storage", () => {
 });
 
 describe("tripContextText: more cases", () => {
-  const T = { id: "t", name: "Goa", startDate: "2026-12-01", endDate: "2026-12-04", baseCurrency: "INR", timeZone: "Asia/Kolkata", status: "active" } as Trip;
+  const T = {
+    id: "t",
+    name: "Goa",
+    startDate: "2026-12-01",
+    endDate: "2026-12-04",
+    baseCurrency: "INR",
+    timeZone: "Asia/Kolkata",
+    status: "active",
+  } as Trip;
   const mem = (id: string, name: string, o: Partial<Member> = {}) =>
-    ({ id, uid: id, name, role: "member", color: "#000", periods: [{ joinedAt: Date.UTC(2026, 11, 1), leftAt: null }], createdAt: 0, ...o }) as Member;
-  const members = [mem("a", "Asha", { role: "admin" }), mem("b", "Bo", { periods: [{ joinedAt: Date.UTC(2026, 11, 1), leftAt: Date.UTC(2026, 11, 2) }] })];
+    ({
+      id,
+      uid: id,
+      name,
+      role: "member",
+      color: "#000",
+      periods: [{ joinedAt: Date.UTC(2026, 11, 1), leftAt: null }],
+      createdAt: 0,
+      ...o,
+    }) as Member;
+  const members = [
+    mem("a", "Asha", { role: "admin" }),
+    mem("b", "Bo", {
+      periods: [{ joinedAt: Date.UTC(2026, 11, 1), leftAt: Date.UTC(2026, 11, 2) }],
+    }),
+  ];
   const stops = [
     { id: "s1", name: "Mumbai", notes: "n".repeat(120) },
     { id: "s2", name: "Goa" },
   ] as unknown as Stop[];
-  const legs = [{ id: "l", fromId: "s1", toId: "s2", mode: "train", durationS: 36_000, distanceM: 590_400 }] as unknown as Leg[];
+  const legs = [
+    { id: "l", fromId: "s1", toId: "s2", mode: "train", durationS: 36_000, distanceM: 590_400 },
+  ] as unknown as Leg[];
   const e = (id: string, o: Partial<Expense> = {}) =>
     ({
       id,
@@ -263,7 +344,15 @@ describe("tripContextText: more cases", () => {
     }) as unknown as Expense;
 
   it("marks the admin and anyone who left, describes each leg, and cuts long stop notes to 80 characters", () => {
-    const t = tripContextText({ trip: T, members, stops, legs, expenses: [], report: null, meId: null });
+    const t = tripContextText({
+      trip: T,
+      members,
+      stops,
+      legs,
+      expenses: [],
+      report: null,
+      meId: null,
+    });
     expect(t).toContain("Asha [admin]");
     expect(t).toContain("Bo joined 2026-12-01 (left at some point)");
     expect(t).toContain("→ Goa by train (~600 min, 590 km)");
@@ -300,7 +389,15 @@ describe("tripContextText: more cases", () => {
       topCategory: null,
       priciestDay: null,
     };
-    const t = tripContextText({ trip: T, members, stops: [], legs: [], expenses: [], report, meId: null });
+    const t = tripContextText({
+      trip: T,
+      members,
+      stops: [],
+      legs: [],
+      expenses: [],
+      report,
+      meId: null,
+    });
     expect(t).toContain("Everyone is settled up.");
     expect(t).toContain("Top category: none");
   });

@@ -18,8 +18,18 @@ interface Kind {
   icon: typeof Backpack;
   placeholder: string;
 }
-const PACKING: Kind = { v: "packing", label: "Packing", icon: Backpack, placeholder: "e.g. Power bank, sunscreen" };
-const TODO: Kind = { v: "todo", label: "To-dos", icon: ListTodo, placeholder: "e.g. Book Udaipur hotel" };
+const PACKING: Kind = {
+  v: "packing",
+  label: "Packing",
+  icon: Backpack,
+  placeholder: "e.g. Power bank, sunscreen",
+};
+const TODO: Kind = {
+  v: "todo",
+  label: "To-dos",
+  icon: ListTodo,
+  placeholder: "e.g. Book Udaipur hotel",
+};
 const KINDS: Kind[] = [PACKING, TODO];
 
 /** Shared packing list and to-dos, live for everyone. Each item can be assigned to someone. */
@@ -31,7 +41,8 @@ export function Checklist() {
   const [assignee, setAssignee] = useState("");
   const items = ctx.checklist.filter((i) => i.kind === kind);
   const done = items.filter((i) => i.done).length;
-  const run = (p: Promise<unknown>) => p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
+  const run = (p: Promise<unknown>) =>
+    p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
   const K = KINDS.find((k) => k.v === kind) ?? PACKING;
 
   const add = async () => {
@@ -44,7 +55,11 @@ export function Checklist() {
     <Card className="gap-3">
       <div className="flex items-center justify-between gap-2 px-(--card-spacing)">
         <h2 className="font-heading text-base font-bold">Checklist</h2>
-        <div className="flex rounded-[8px] border-2 border-ink p-0.5" role="tablist" aria-label="Checklist type">
+        <div
+          className="flex rounded-[8px] border-2 border-ink p-0.5"
+          role="tablist"
+          aria-label="Checklist type"
+        >
           {KINDS.map((k) => (
             <button
               key={k.v}
@@ -57,7 +72,9 @@ export function Checklist() {
               )}
             >
               <k.icon className="size-3.5" /> {k.label}
-              <span className="tabular">({ctx.checklist.filter((i) => i.kind === k.v && !i.done).length})</span>
+              <span className="tabular">
+                ({ctx.checklist.filter((i) => i.kind === k.v && !i.done).length})
+              </span>
             </button>
           ))}
         </div>
@@ -65,7 +82,10 @@ export function Checklist() {
       {items.length > 0 && (
         <div className="px-(--card-spacing)">
           <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full bg-positive" style={{ width: `${(done / items.length) * 100}%` }} />
+            <div
+              className="h-full bg-positive"
+              style={{ width: `${(done / items.length) * 100}%` }}
+            />
           </div>
           <p className="mt-1 text-[11px] text-muted-foreground">
             {done} of {items.length} done
@@ -75,7 +95,8 @@ export function Checklist() {
       <ul className="divide-y px-(--card-spacing)" aria-label={`${K.label} list`}>
         {items.length === 0 && (
           <li className="py-2 text-xs text-muted-foreground">
-            Nothing yet. Add what the group needs to {kind === "packing" ? "pack" : "do"}; everyone sees it live.
+            Nothing yet. Add what the group needs to {kind === "packing" ? "pack" : "do"}; everyone
+            sees it live.
           </li>
         )}
         {items.map((i) => {
@@ -92,7 +113,9 @@ export function Checklist() {
               />
               <span className="min-w-0 flex-1 text-sm">
                 <span className={cn(i.done && "text-muted-foreground line-through")}>{i.text}</span>
-                {i.done && by && <span className="ml-1 text-[11px] text-muted-foreground">✓ {by.name}</span>}
+                {i.done && by && (
+                  <span className="ml-1 text-[11px] text-muted-foreground">✓ {by.name}</span>
+                )}
               </span>
               <NativeSelect
                 value={i.assignee ?? ""}
@@ -108,7 +131,12 @@ export function Checklist() {
                 ))}
               </NativeSelect>
               {who && <Avatar name={who.name} color={who.color} size={22} />}
-              <Button size="icon-xs" variant="ghost" onClick={() => run(removeItem(trip.id, i))} aria-label={`Remove ${i.text}`}>
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                onClick={() => run(removeItem(trip.id, i))}
+                aria-label={`Remove ${i.text}`}
+              >
                 <Trash2 />
               </Button>
             </li>
@@ -124,7 +152,12 @@ export function Checklist() {
           placeholder={K.placeholder}
           aria-label={`Add to ${K.label.toLowerCase()}`}
         />
-        <NativeSelect value={assignee} onChange={(e) => setAssignee(e.target.value)} className="w-auto max-w-28" aria-label="Assign to">
+        <NativeSelect
+          value={assignee}
+          onChange={(e) => setAssignee(e.target.value)}
+          className="w-auto max-w-28"
+          aria-label="Assign to"
+        >
           <option value="">Anyone</option>
           {ctx.members.map((m) => (
             <option key={m.id} value={m.id}>

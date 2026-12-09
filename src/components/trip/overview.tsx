@@ -24,23 +24,36 @@ const NOW_TICK_MS = 60_000;
 /** Latest expenses shown on the overview. */
 const LATEST_EXPENSES_LIMIT = 4;
 
-const RouteMap = dynamic(() => import("./route-map"), { ssr: false, loading: () => <Skeleton className="h-full w-full rounded-none" /> });
+const RouteMap = dynamic(() => import("./route-map"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-full w-full rounded-none" />,
+});
 
 /** "Tomorrow 07:00", "Today 18:30", "Sat 14 Dec 09:00" in the trip's time zone. */
 function whenLabel(t: number, now: number, tz: string) {
   const day = (x: number) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(x));
-  const hm = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(t));
+  const hm = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(t));
   if (day(t) === day(now)) return `Today ${hm}`;
   if (day(t) === day(now + DAY_MS)) return `Tomorrow ${hm}`;
-  return formatDateTime(t, tz, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  return formatDateTime(t, tz, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
 }
 
 /** The next leg: from the first stop we haven't left yet. With no departure times at all, the first leg. */
-export function upcomingLeg<S extends { id: string; departAt?: number | null }, L extends { fromId: string; toId: string }>(
-  stops: S[],
-  legs: L[],
-  now: number,
-) {
+export function upcomingLeg<
+  S extends { id: string; departAt?: number | null },
+  L extends { fromId: string; toId: string },
+>(stops: S[], legs: L[], now: number) {
   let i = stops.findIndex((s, k) => k < stops.length - 1 && (s.departAt ?? 0) > now);
   if (i < 0 && stops.length > 1 && !stops.some((s) => s.departAt)) i = 0;
   if (i < 0) return null;
@@ -64,7 +77,10 @@ function balanceTone(net: number): string {
 /** Who else has the trip open right now. */
 function Presence({ others }: { others: Member[] }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-[10px] border-2 border-ink bg-card/85 px-3 py-2 text-[13px]" role="status">
+    <div
+      className="flex items-center gap-2.5 rounded-[10px] border-2 border-ink bg-card/85 px-3 py-2 text-[13px]"
+      role="status"
+    >
       <div className="flex -space-x-2">
         {others.slice(0, 3).map((m) => (
           <Avatar key={m.id} name={m.name} color={m.color} size={24} ring online />
@@ -110,7 +126,10 @@ export function Overview({
   const presence = others.length > 0 && <Presence others={others} />;
 
   const hero = (
-    <section className="rounded-[10px] border-2 border-ink bg-primary p-4 text-primary-foreground shadow-card md:p-5" aria-label="Your balance">
+    <section
+      className="rounded-[10px] border-2 border-ink bg-primary p-4 text-primary-foreground shadow-card md:p-5"
+      aria-label="Your balance"
+    >
       <div className="flex items-center justify-between gap-2">
         <p className="text-[12px] font-semibold tracking-[0.04em] uppercase">{heroLabel}</p>
         <span className="inline-flex h-6 items-center gap-1 rounded-full border-[1.5px] border-[#0B0B0B] bg-[#FFFFFF]/50 px-2 text-[11px] font-semibold">
@@ -133,7 +152,10 @@ export function Overview({
             </span>
           ) : null}
         </span>
-        <button onClick={() => go("balances")} className="inline-flex h-10 items-center gap-0.5 rounded-[8px] px-1 font-semibold hover:underline">
+        <button
+          onClick={() => go("balances")}
+          className="inline-flex h-10 items-center gap-0.5 rounded-[8px] px-1 font-semibold hover:underline"
+        >
           Settle up <ChevronRight className="size-4" />
         </button>
       </div>
@@ -157,9 +179,19 @@ export function Overview({
 
   const stats = (
     <div className="grid grid-cols-3 gap-3">
-      <StatCard icon={Receipt} value={ctx.expenses.length} label="Expenses" onClick={() => go("expenses")} />
+      <StatCard
+        icon={Receipt}
+        value={ctx.expenses.length}
+        label="Expenses"
+        onClick={() => go("expenses")}
+      />
       <StatCard icon={MapPin} value={stops.length} label="Stops" onClick={() => go("route")} />
-      <StatCard icon={Users} value={ctx.members.length} label="Members" onClick={() => go("people")} />
+      <StatCard
+        icon={Users}
+        value={ctx.members.length}
+        label="Members"
+        onClick={() => go("people")}
+      />
     </div>
   );
 
@@ -204,11 +236,16 @@ export function Overview({
         className="flex items-center gap-1.5 overflow-x-auto px-(--card-spacing) pb-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {stops.map((s, i) => {
-          const leg = i < stops.length - 1 ? legs.find((l) => l.fromId === s.id && l.toId === stops[i + 1]?.id) : null;
+          const leg =
+            i < stops.length - 1
+              ? legs.find((l) => l.fromId === s.id && l.toId === stops[i + 1]?.id)
+              : null;
           const M = leg ? MODE_META[leg.mode] : null;
           return (
             <li key={s.id} className="flex shrink-0 items-center gap-1.5">
-              <span className="rounded-full border-[1.5px] border-ink bg-card px-2.5 py-1 font-semibold">{s.name}</span>
+              <span className="rounded-full border-[1.5px] border-ink bg-card px-2.5 py-1 font-semibold">
+                {s.name}
+              </span>
               {M && (
                 <span className="flex items-center" title={M.label} style={{ color: M.color }}>
                   <span className="w-3 border-t-2 border-dashed" style={{ borderColor: M.color }} />
@@ -229,7 +266,12 @@ export function Overview({
     <Card className="gap-2">
       <div className="flex items-center justify-between px-(--card-spacing)">
         <h2 className="font-heading text-base font-bold">Latest expenses</h2>
-        <Button variant="ghost" size="sm" className="text-primary-text" onClick={() => go("expenses")}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-primary-text"
+          onClick={() => go("expenses")}
+        >
           All <ArrowRight />
         </Button>
       </div>
@@ -255,11 +297,16 @@ export function Overview({
             const M = CATEGORY_META[e.category] ?? CATEGORY_META.other;
             return (
               <li key={e.id} className="flex items-center gap-3 py-2">
-                <M.icon className="size-[18px] shrink-0" style={{ color: M.color }} aria-label={M.label} />
+                <M.icon
+                  className="size-[18px] shrink-0"
+                  style={{ color: M.color }}
+                  aria-label={M.label}
+                />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{e.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {ctx.memberById.get(e.paidBy)?.name} paid · {formatDateTime(e.spentAt, trip.timeZone)}
+                    {ctx.memberById.get(e.paidBy)?.name} paid ·{" "}
+                    {formatDateTime(e.spentAt, trip.timeZone)}
                   </p>
                 </div>
                 <Money minor={e.amount} currency={e.currency} className="text-sm font-bold" />

@@ -6,7 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  */
 vi.mock("server-only", () => ({}));
 
-const KEYS = ["GEMINI_API_KEY", "GROQ_API_KEY", "MISTRAL_API_KEY", "OPENROUTER_API_KEY", "CEREBRAS_API_KEY"] as const;
+const KEYS = [
+  "GEMINI_API_KEY",
+  "GROQ_API_KEY",
+  "MISTRAL_API_KEY",
+  "OPENROUTER_API_KEY",
+  "CEREBRAS_API_KEY",
+] as const;
 const saved: Record<string, string | undefined> = {};
 type Mod = typeof import("@/lib/ai/providers");
 
@@ -17,7 +23,10 @@ const load = async (keys: Partial<Record<(typeof KEYS)[number], string>>): Promi
   return import("@/lib/ai/providers");
 };
 const reply = (content: string, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status, headers: { "content-type": "application/json", ...headers } });
+  new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+    status,
+    headers: { "content-type": "application/json", ...headers },
+  });
 const hostOf = (call: unknown[]) => new URL(String(call[0])).hostname;
 const msg = [{ role: "user" as const, content: "hi" }];
 const asObj = (x: unknown) => {
@@ -42,7 +51,9 @@ describe("chatJSON provider chain", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     const { chatJSON } = await load({});
-    await expect(chatJSON({ messages: msg, validate: asObj })).rejects.toThrow("No AI provider is configured");
+    await expect(chatJSON({ messages: msg, validate: asObj })).rejects.toThrow(
+      "No AI provider is configured",
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -57,7 +68,12 @@ describe("chatJSON provider chain", () => {
     expect(new URL(url).hostname).toBe("generativelanguage.googleapis.com");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer g-test");
     const body = JSON.parse(String(init.body));
-    expect(body).toMatchObject({ max_tokens: 123, temperature: 0.2, response_format: { type: "json_object" }, messages: msg });
+    expect(body).toMatchObject({
+      max_tokens: 123,
+      temperature: 0.2,
+      response_format: { type: "json_object" },
+      messages: msg,
+    });
   });
 
   it("pulls the JSON object out of prose or a code fence around it", async () => {
@@ -70,7 +86,9 @@ describe("chatJSON provider chain", () => {
   });
 
   it("moves on after a rate limit and then skips the limited provider on the next request", async () => {
-    const fetch = vi.fn(async (url: string) => (url.includes("googleapis") ? reply("", 429, { "retry-after": "30" }) : reply('{"n":1}')));
+    const fetch = vi.fn(async (url: string) =>
+      url.includes("googleapis") ? reply("", 429, { "retry-after": "30" }) : reply('{"n":1}'),
+    );
     vi.stubGlobal("fetch", fetch);
     const { chatJSON } = await load({ GEMINI_API_KEY: "g", GROQ_API_KEY: "q" });
     expect((await chatJSON({ messages: msg, validate: asObj })).provider).toBe("groq");
@@ -87,7 +105,12 @@ describe("chatJSON provider chain", () => {
       return reply('{"right":1}');
     });
     vi.stubGlobal("fetch", fetch);
-    const { chatJSON } = await load({ GEMINI_API_KEY: "g", GROQ_API_KEY: "q", MISTRAL_API_KEY: "m", OPENROUTER_API_KEY: "o" });
+    const { chatJSON } = await load({
+      GEMINI_API_KEY: "g",
+      GROQ_API_KEY: "q",
+      MISTRAL_API_KEY: "m",
+      OPENROUTER_API_KEY: "o",
+    });
     const validate = (x: unknown) => {
       const o = asObj(x);
       if (!("right" in o)) throw new Error("schema");
@@ -95,8 +118,15 @@ describe("chatJSON provider chain", () => {
     };
     const r = await chatJSON({ messages: msg, validate });
     expect(r.provider).toBe("openrouter");
-    expect(fetch.mock.calls.map(hostOf)).toEqual(["generativelanguage.googleapis.com", "api.groq.com", "api.mistral.ai", "openrouter.ai"]);
-    expect((fetch.mock.calls[3] as unknown as [string, RequestInit])[1].headers).toMatchObject({ "X-Title": "TripSplit" });
+    expect(fetch.mock.calls.map(hostOf)).toEqual([
+      "generativelanguage.googleapis.com",
+      "api.groq.com",
+      "api.mistral.ai",
+      "openrouter.ai",
+    ]);
+    expect((fetch.mock.calls[3] as unknown as [string, RequestInit])[1].headers).toMatchObject({
+      "X-Title": "TripSplit",
+    });
   });
 
   it("reports every provider's failure when all of them fail", async () => {
@@ -108,18 +138,26 @@ describe("chatJSON provider chain", () => {
       }),
     );
     const { chatJSON } = await load({ GROQ_API_KEY: "q", CEREBRAS_API_KEY: "c" });
-    await expect(chatJSON({ messages: msg, validate: asObj })).rejects.toThrow(/All AI providers failed \(groq: HTTP 400; cerebras: network down\)/);
+    await expect(chatJSON({ messages: msg, validate: asObj })).rejects.toThrow(
+      /All AI providers failed \(groq: HTTP 400; cerebras: network down\)/,
+    );
   });
 
   it("sends photos only to providers with a vision model, using that model", async () => {
     const fetch = vi.fn(async () => reply('{"v":1}'));
     vi.stubGlobal("fetch", fetch);
-    const { chatJSON } = await load({ GROQ_API_KEY: "q", CEREBRAS_API_KEY: "c", MISTRAL_API_KEY: "m" });
+    const { chatJSON } = await load({
+      GROQ_API_KEY: "q",
+      CEREBRAS_API_KEY: "c",
+      MISTRAL_API_KEY: "m",
+    });
     const r = await chatJSON({ messages: msg, vision: true, validate: asObj });
     expect(r.provider).toBe("mistral");
     expect(fetch.mock.calls.map(hostOf)).toEqual(["api.mistral.ai"]);
     await load({ GROQ_API_KEY: "q" }).then((m) =>
-      expect(m.chatJSON({ messages: msg, vision: true, validate: asObj })).rejects.toThrow("No AI provider is configured"),
+      expect(m.chatJSON({ messages: msg, vision: true, validate: asObj })).rejects.toThrow(
+        "No AI provider is configured",
+      ),
     );
   });
 });

@@ -28,10 +28,14 @@ export interface PublicReport {
 
 const ref = (id: string) => doc(firestore(), "publicReports", id);
 
-export async function publishReport(trip: Trip, snapshot: Omit<PublicReport, "tripId" | "publishedAt">): Promise<string> {
+export async function publishReport(
+  trip: Trip,
+  snapshot: Omit<PublicReport, "tripId" | "publishedAt">,
+): Promise<string> {
   const id = trip.publicReportId || nanoid(16);
   await setDoc(ref(id), { ...snapshot, tripId: trip.id, publishedAt: Date.now() });
-  if (trip.publicReportId !== id) await updateDoc(doc(firestore(), "trips", trip.id), { publicReportId: id });
+  if (trip.publicReportId !== id)
+    await updateDoc(doc(firestore(), "trips", trip.id), { publicReportId: id });
   return id;
 }
 

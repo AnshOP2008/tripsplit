@@ -5,7 +5,10 @@ export const ParsedExpenseSchema = z.object({
   title: z.string().max(80).optional().catch(undefined),
   amount: z.coerce.number().positive().max(1e9).optional().catch(undefined),
   currency: z.string().length(3).toUpperCase().optional().catch(undefined),
-  category: z.enum(["stay", "food", "transport", "activities", "shopping", "other"]).optional().catch(undefined),
+  category: z
+    .enum(["stay", "food", "transport", "activities", "shopping", "other"])
+    .optional()
+    .catch(undefined),
   paidBy: z.string().max(40).optional().catch(undefined),
   splitWith: z.array(z.string().max(40)).max(30).optional().catch(undefined),
   date: z

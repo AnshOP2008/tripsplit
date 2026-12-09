@@ -3,7 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown, LayoutGrid, Plus, Sparkles } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Avatar } from "@/components/bits";
 import type { Member, Trip } from "@/lib/domain";
 import { distinctTrips, recentTrips } from "@/lib/session";
@@ -11,17 +17,34 @@ import { type useTripCtx } from "./context";
 import { type InboxItem } from "./inbox";
 import { conversations, messagesIn, snippet } from "./chat";
 
-export function AvatarStack({ members, isOnline, max = 5, size = 32 }: { members: Member[]; isOnline: (m: Member) => boolean; max?: number; size?: number }) {
+export function AvatarStack({
+  members,
+  isOnline,
+  max = 5,
+  size = 32,
+}: {
+  members: Member[];
+  isOnline: (m: Member) => boolean;
+  max?: number;
+  size?: number;
+}) {
   const shown = members.slice(0, max);
   return (
-    <div className="flex shrink-0 -space-x-2" aria-label={`${members.length} members, ${members.filter(isOnline).length} online`} role="img">
+    <div
+      className="flex shrink-0 -space-x-2"
+      aria-label={`${members.length} members, ${members.filter(isOnline).length} online`}
+      role="img"
+    >
       {shown.map((m) => (
         <span key={m.id} title={`${m.name}${isOnline(m) ? " · online now" : ""}`}>
           <Avatar name={m.name} color={m.color} size={size} ring online={isOnline(m)} />
         </span>
       ))}
       {members.length > max && (
-        <span className="grid place-items-center rounded-full bg-muted text-[11px] font-semibold ring-2 ring-card" style={{ width: size, height: size }}>
+        <span
+          className="grid place-items-center rounded-full bg-muted text-[11px] font-semibold ring-2 ring-card"
+          style={{ width: size, height: size }}
+        >
           +{members.length - max}
         </span>
       )}
@@ -31,8 +54,13 @@ export function AvatarStack({ members, isOnline, max = 5, size = 32 }: { members
 
 export function TripSwitcher({ trip }: { trip: Trip }) {
   const router = useRouter();
-  const [list] = useState(() => (typeof window === "undefined" ? [] : distinctTrips(recentTrips().filter((t) => t.id !== trip.id)).slice(0, 6)));
-  const fmt = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const [list] = useState(() =>
+    typeof window === "undefined"
+      ? []
+      : distinctTrips(recentTrips().filter((t) => t.id !== trip.id)).slice(0, 6),
+  );
+  const fmt = (d: string) =>
+    new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

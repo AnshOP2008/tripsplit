@@ -8,9 +8,24 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { normalisePhone, UPI_RE } from "@/lib/payments";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Field, ThemeToggle } from "@/components/bits";
-import { getPrivateProfile, savePrivateProfile, type PrivateProfile, closeTrip, regenerateJoinCode, updateMember, updateTrip } from "@/lib/db/ops";
+import {
+  getPrivateProfile,
+  savePrivateProfile,
+  type PrivateProfile,
+  closeTrip,
+  regenerateJoinCode,
+  updateMember,
+  updateTrip,
+} from "@/lib/db/ops";
 import type { JoinPolicy } from "@/lib/domain";
 import { fromMinor, isPositive, toMinor } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -46,7 +61,10 @@ export function ProfileCard() {
 
   if (!me) return null;
   const dirty =
-    name !== me.name || upi !== (me.upiId ?? "") || phone !== (loaded?.phone ?? me.phone ?? "") || phonePublic !== (loaded?.phonePublic ?? !!me.phone);
+    name !== me.name ||
+    upi !== (me.upiId ?? "") ||
+    phone !== (loaded?.phone ?? me.phone ?? "") ||
+    phonePublic !== (loaded?.phonePublic ?? !!me.phone);
   return (
     <Card className="gap-3 px-(--card-spacing)">
       <div className="flex items-center justify-between gap-2">
@@ -56,8 +74,17 @@ export function ProfileCard() {
       <Field label="Display name" htmlFor="pname">
         <Input id="pname" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
       </Field>
-      <Field label="UPI ID (optional)" htmlFor="upi" hint="Friends who owe you get a one-tap UPI pay button.">
-        <Input id="upi" value={upi} onChange={(e) => setUpi(e.target.value)} placeholder="name@okbank" />
+      <Field
+        label="UPI ID (optional)"
+        htmlFor="upi"
+        hint="Friends who owe you get a one-tap UPI pay button."
+      >
+        <Input
+          id="upi"
+          value={upi}
+          onChange={(e) => setUpi(e.target.value)}
+          placeholder="name@okbank"
+        />
       </Field>
       <Field
         label="Phone number (optional)"
@@ -68,14 +95,27 @@ export function ProfileCard() {
             : "Hidden: saved only for you. Nobody in the trip can see it."
         }
       >
-        <Input id="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" />
+        <Input
+          id="phone"
+          type="tel"
+          inputMode="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="98765 43210"
+        />
       </Field>
       <label className="flex items-center justify-between gap-3 text-sm">
         <span>
           <span className="font-semibold">Show my number to the group</span>
-          <span className="block text-xs text-muted-foreground">{phonePublic ? "Public to trip members" : "Hidden"}</span>
+          <span className="block text-xs text-muted-foreground">
+            {phonePublic ? "Public to trip members" : "Hidden"}
+          </span>
         </span>
-        <Switch checked={phonePublic} onCheckedChange={(v) => setPhonePublic(!!v)} aria-label="Show my phone number to the group" />
+        <Switch
+          checked={phonePublic}
+          onCheckedChange={(v) => setPhonePublic(!!v)}
+          aria-label="Show my phone number to the group"
+        />
       </label>
       <Button
         variant="outline"
@@ -116,11 +156,18 @@ export function ProfileCard() {
 export function SettingsCard() {
   const ctx = useTripCtx();
   const trip = ctx.trip;
-  const [budget, setBudget] = useState(trip.budget ? String(fromMinor(trip.budget, trip.baseCurrency)) : "");
+  const [budget, setBudget] = useState(
+    trip.budget ? String(fromMinor(trip.budget, trip.baseCurrency)) : "",
+  );
   const [closing, setClosing] = useState(false);
   const policies: { v: JoinPolicy; label: string; desc: string; icon: typeof Lock }[] = [
     { v: "open", label: "Open", desc: "Anyone with the link joins right away", icon: Users },
-    { v: "approval", label: "Require approval", desc: "You approve each join request", icon: ShieldCheck },
+    {
+      v: "approval",
+      label: "Require approval",
+      desc: "You approve each join request",
+      icon: ShieldCheck,
+    },
     { v: "locked", label: "Locked", desc: "No new members can join", icon: Lock },
   ];
   const run = async (p: Promise<unknown>, ok: string) => {
@@ -146,7 +193,12 @@ export function SettingsCard() {
                 onClick={() =>
                   !on &&
                   run(
-                    updateTrip(trip.id, ctx.actor, { joinPolicy: p.v }, `set joining to ${p.label.toLowerCase()}`),
+                    updateTrip(
+                      trip.id,
+                      ctx.actor,
+                      { joinPolicy: p.v },
+                      `set joining to ${p.label.toLowerCase()}`,
+                    ),
                     `Joining is now: ${p.label.toLowerCase()}`,
                   )
                 }
@@ -155,27 +207,66 @@ export function SettingsCard() {
                   on ? "border-ink bg-secondary" : "border-border hover:border-ink",
                 )}
               >
-                <p.icon className={cn("size-5 shrink-0", on ? "text-secondary-foreground" : "text-muted-foreground")} />
+                <p.icon
+                  className={cn(
+                    "size-5 shrink-0",
+                    on ? "text-secondary-foreground" : "text-muted-foreground",
+                  )}
+                />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">{p.label}</span>
-                  <span className={cn("block text-xs", on ? "text-secondary-foreground" : "text-muted-foreground")}>{p.desc}</span>
+                  <span
+                    className={cn(
+                      "block text-xs",
+                      on ? "text-secondary-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {p.desc}
+                  </span>
                 </span>
                 <span
-                  className={cn("relative h-6 w-10 shrink-0 rounded-full border-2 border-ink transition-colors", on ? "bg-primary" : "bg-muted")}
+                  className={cn(
+                    "relative h-6 w-10 shrink-0 rounded-full border-2 border-ink transition-colors",
+                    on ? "bg-primary" : "bg-muted",
+                  )}
                   aria-hidden
                 >
-                  <span className={cn("absolute top-0.5 size-4 rounded-full border-2 border-ink bg-card transition-all", on ? "left-[18px]" : "left-0.5")} />
+                  <span
+                    className={cn(
+                      "absolute top-0.5 size-4 rounded-full border-2 border-ink bg-card transition-all",
+                      on ? "left-[18px]" : "left-0.5",
+                    )}
+                  />
                 </span>
               </button>
             );
           })}
         </div>
-        <Button variant="outline" size="sm" onClick={() => run(regenerateJoinCode(trip, ctx.actor), "New invite link created. The old one no longer works.")}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            run(
+              regenerateJoinCode(trip, ctx.actor),
+              "New invite link created. The old one no longer works.",
+            )
+          }
+        >
           <RefreshCw /> Reset invite link
         </Button>
-        <Field label={`Group budget (${trip.baseCurrency})`} htmlFor="tbudget" hint="Shows progress on the overview.">
+        <Field
+          label={`Group budget (${trip.baseCurrency})`}
+          htmlFor="tbudget"
+          hint="Shows progress on the overview."
+        >
           <div className="flex gap-2">
-            <Input id="tbudget" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="none" />
+            <Input
+              id="tbudget"
+              inputMode="decimal"
+              value={budget}
+              onChange={(e) => setBudget(e.target.value)}
+              placeholder="none"
+            />
             <Button
               variant="outline"
               className="h-[42px]"
@@ -185,7 +276,10 @@ export function SettingsCard() {
                   toast.error("Enter a positive amount");
                   return;
                 }
-                run(updateTrip(trip.id, ctx.actor, { budget: v }, "updated the budget"), "Budget saved");
+                run(
+                  updateTrip(trip.id, ctx.actor, { budget: v }, "updated the budget"),
+                  "Budget saved",
+                );
               }}
             >
               Save
@@ -195,14 +289,19 @@ export function SettingsCard() {
       </Card>
 
       <Card className="gap-2 px-(--card-spacing)">
-        <h2 className="font-heading text-base font-bold">{ctx.closed ? "Trip is closed" : "Close trip"}</h2>
+        <h2 className="font-heading text-base font-bold">
+          {ctx.closed ? "Trip is closed" : "Close trip"}
+        </h2>
         <p className="text-xs text-muted-foreground">
           {ctx.closed
             ? "Expenses are locked and the final settlement is published. Reopen to make changes."
             : "Freezes expenses and publishes the final analysis and settlement."}
         </p>
         {ctx.closed ? (
-          <Button variant="outline" onClick={() => run(closeTrip(trip, ctx.actor, true), "Trip reopened")}>
+          <Button
+            variant="outline"
+            onClick={() => run(closeTrip(trip, ctx.actor, true), "Trip reopened")}
+          >
             Reopen trip
           </Button>
         ) : (
@@ -216,7 +315,10 @@ export function SettingsCard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Close “{trip.name}”?</DialogTitle>
-            <DialogDescription>Expenses get locked and everyone sees the final settlement. You can reopen it later here.</DialogDescription>
+            <DialogDescription>
+              Expenses get locked and everyone sees the final settlement. You can reopen it later
+              here.
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setClosing(false)}>

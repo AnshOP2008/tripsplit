@@ -1,10 +1,25 @@
 "use client";
 
-import { arrayUnion, deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch } from "firebase/firestore";
+import {
+  arrayUnion,
+  deleteDoc,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore";
 import { generateKeyBetween } from "fractional-indexing";
 import { customAlphabet, nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
-import { MEMBER_COLORS, type JoinPolicy, type Leg, type Member, type Stop, type Trip } from "@/lib/domain";
+import {
+  MEMBER_COLORS,
+  type JoinPolicy,
+  type Leg,
+  type Member,
+  type Stop,
+  type Trip,
+} from "@/lib/domain";
 import { type Actor, log, stripId, subDoc, tripRef } from "./ops-core";
 export { ConflictError, type Actor } from "./ops-core";
 export * from "./ops-route";
@@ -34,7 +49,11 @@ export interface NewTrip {
 }
 
 /** Creates the trip, the creator as Admin, the join code and the first two stops (origin → destination). */
-export async function createTrip(actor: Actor, input: NewTrip, opts: { isDemo?: boolean; joinedAt?: number; skipStops?: boolean } = {}): Promise<string> {
+export async function createTrip(
+  actor: Actor,
+  input: NewTrip,
+  opts: { isDemo?: boolean; joinedAt?: number; skipStops?: boolean } = {},
+): Promise<string> {
   const db = firestore();
   const tripId = nanoid(12);
   const joinCode = makeCode();
@@ -62,13 +81,23 @@ export async function createTrip(actor: Actor, input: NewTrip, opts: { isDemo?: 
   // The trip doc must exist before sub-collection rules can check membership.
   await setDoc(tripRef(tripId), trip);
   const batch = writeBatch(db);
-  batch.set(doc(db, "joinCodes", joinCode), { tripId, tripName: trip.name, createdBy: actor.uid, createdAt: now });
+  batch.set(doc(db, "joinCodes", joinCode), {
+    tripId,
+    tripName: trip.name,
+    createdBy: actor.uid,
+    createdAt: now,
+  });
   const member: Omit<Member, "id"> = {
     uid: actor.uid,
     name: actor.name,
     role: "admin",
     color: memberColor(0),
-    periods: [{ joinedAt: opts.joinedAt ?? Math.min(now, startOfDay(input.startDate, input.timeZone)), leftAt: null }],
+    periods: [
+      {
+        joinedAt: opts.joinedAt ?? Math.min(now, startOfDay(input.startDate, input.timeZone)),
+        leftAt: null,
+      },
+    ],
     createdAt: now,
   };
   batch.set(subDoc(tripId, "members", actor.uid), member);
@@ -80,7 +109,11 @@ export async function createTrip(actor: Actor, input: NewTrip, opts: { isDemo?: 
   const p2 = generateKeyBetween(p1, null);
   const s1 = nanoid(10);
   const s2 = nanoid(10);
-  const stop = (name: string, position: string, place?: NewTrip["originPlace"]): Omit<Stop, "id"> => ({
+  const stop = (
+    name: string,
+    position: string,
+    place?: NewTrip["originPlace"],
+  ): Omit<Stop, "id"> => ({
     name,
     place: place?.label ?? name,
     lat: place?.lat ?? null,
@@ -96,7 +129,13 @@ export async function createTrip(actor: Actor, input: NewTrip, opts: { isDemo?: 
   });
   batch.set(subDoc(tripId, "stops", s1), stop(trip.origin, p1, input.originPlace));
   batch.set(subDoc(tripId, "stops", s2), stop(trip.destination, p2, input.destinationPlace));
-  const leg: Omit<Leg, "id"> = { fromId: s1, toId: s2, mode: "car", updatedAt: now, updatedBy: actor.uid };
+  const leg: Omit<Leg, "id"> = {
+    fromId: s1,
+    toId: s2,
+    mode: "car",
+    updatedAt: now,
+    updatedBy: actor.uid,
+  };
   batch.set(subDoc(tripId, "legs", `${s1}__${s2}`), leg);
   await batch.commit();
   await log(tripId, actor, "trip.create", `created the trip “${trip.name}”`);
@@ -126,7 +165,12 @@ export function tzOffsetMs(t: number, timeZone: string): number {
   return asUTC - Math.floor(t / 1000) * 1000;
 }
 
-export async function updateTrip(tripId: string, actor: Actor, patch: Partial<Omit<Trip, "id">>, summary = "updated trip settings") {
+export async function updateTrip(
+  tripId: string,
+  actor: Actor,
+  patch: Partial<Omit<Trip, "id">>,
+  summary = "updated trip settings",
+) {
   await updateDoc(tripRef(tripId), patch);
   await log(tripId, actor, "trip.update", summary);
 }
@@ -134,7 +178,12 @@ export async function updateTrip(tripId: string, actor: Actor, patch: Partial<Om
 export async function regenerateJoinCode(trip: Trip, actor: Actor) {
   const code = makeCode();
   const batch = writeBatch(firestore());
-  batch.set(doc(firestore(), "joinCodes", code), { tripId: trip.id, tripName: trip.name, createdBy: actor.uid, createdAt: Date.now() });
+  batch.set(doc(firestore(), "joinCodes", code), {
+    tripId: trip.id,
+    tripName: trip.name,
+    createdBy: actor.uid,
+    createdAt: Date.now(),
+  });
   batch.delete(doc(firestore(), "joinCodes", trip.joinCode));
   batch.update(tripRef(trip.id), { joinCode: code });
   await batch.commit();
@@ -143,13 +192,23 @@ export async function regenerateJoinCode(trip: Trip, actor: Actor) {
 }
 
 export async function closeTrip(trip: Trip, actor: Actor, reopen = false) {
-  await updateDoc(tripRef(trip.id), { status: reopen ? "active" : "closed", closedAt: reopen ? null : Date.now() });
-  await log(trip.id, actor, reopen ? "trip.reopen" : "trip.close", reopen ? "reopened the trip" : "closed the trip and generated the settlement");
+  await updateDoc(tripRef(trip.id), {
+    status: reopen ? "active" : "closed",
+    closedAt: reopen ? null : Date.now(),
+  });
+  await log(
+    trip.id,
+    actor,
+    reopen ? "trip.reopen" : "trip.close",
+    reopen ? "reopened the trip" : "closed the trip and generated the settlement",
+  );
 }
 
 // ---------------------------------------------------------------- joining
 
-export async function lookupJoinCode(code: string): Promise<{ tripId: string; tripName: string } | null> {
+export async function lookupJoinCode(
+  code: string,
+): Promise<{ tripId: string; tripName: string } | null> {
   const snap = await getDoc(doc(firestore(), "joinCodes", code.trim().toUpperCase()));
   return snap.exists() ? (snap.data() as { tripId: string; tripName: string }) : null;
 }
@@ -170,7 +229,11 @@ export async function joinOpenTrip(tripId: string, actor: Actor, memberCount: nu
 }
 
 export async function requestToJoin(tripId: string, actor: Actor) {
-  await setDoc(subDoc(tripId, "joinRequests", actor.uid), { uid: actor.uid, name: actor.name, at: Date.now() });
+  await setDoc(subDoc(tripId, "joinRequests", actor.uid), {
+    uid: actor.uid,
+    name: actor.name,
+    at: Date.now(),
+  });
 }
 
 export async function cancelJoinRequest(tripId: string, uid: string) {
@@ -178,7 +241,13 @@ export async function cancelJoinRequest(tripId: string, uid: string) {
 }
 
 /** Admin approves a request. Join time = approval time (when they actually became part of the trip). */
-export async function approveJoin(trip: Trip, admin: Actor, req: { uid: string; name: string }, memberCount: number, joinedAt = Date.now()) {
+export async function approveJoin(
+  trip: Trip,
+  admin: Actor,
+  req: { uid: string; name: string },
+  memberCount: number,
+  joinedAt = Date.now(),
+) {
   const batch = writeBatch(firestore());
   batch.update(tripRef(trip.id), { memberUids: arrayUnion(req.uid) });
   const m: Omit<Member, "id"> = {
@@ -201,7 +270,13 @@ export async function rejectJoin(trip: Trip, admin: Actor, req: { uid: string; n
 }
 
 /** Admin adds someone who isn't using the app (e.g. a parent). They can still be split with. */
-export async function addOfflineMember(trip: Trip, admin: Actor, name: string, joinedAt: number, memberCount: number) {
+export async function addOfflineMember(
+  trip: Trip,
+  admin: Actor,
+  name: string,
+  joinedAt: number,
+  memberCount: number,
+) {
   const id = `m_${nanoid(8)}`;
   const m: Omit<Member, "id"> = {
     uid: null,
@@ -216,37 +291,78 @@ export async function addOfflineMember(trip: Trip, admin: Actor, name: string, j
   return id;
 }
 
-export async function updateMember(tripId: string, actor: Actor, member: Member, patch: Partial<Omit<Member, "id">>, summary: string) {
+export async function updateMember(
+  tripId: string,
+  actor: Actor,
+  member: Member,
+  patch: Partial<Omit<Member, "id">>,
+  summary: string,
+) {
   await updateDoc(subDoc(tripId, "members", member.id), patch);
-  await log(tripId, actor, "member.update", summary, { collection: "members", docId: member.id, before: stripId(member) });
+  await log(tripId, actor, "member.update", summary, {
+    collection: "members",
+    docId: member.id,
+    before: stripId(member),
+  });
 }
 
 export async function setRole(trip: Trip, actor: Actor, member: Member, role: "admin" | "member") {
   if (!member.uid) throw new Error("Only people using the app can be admins.");
-  if (role === "member" && trip.adminUids.length <= 1 && trip.adminUids.includes(member.uid)) throw new Error("A trip needs at least one admin.");
+  if (role === "member" && trip.adminUids.length <= 1 && trip.adminUids.includes(member.uid))
+    throw new Error("A trip needs at least one admin.");
   const batch = writeBatch(firestore());
   batch.update(subDoc(trip.id, "members", member.id), { role });
   batch.update(tripRef(trip.id), {
-    adminUids: role === "admin" ? [...new Set([...trip.adminUids, member.uid])] : trip.adminUids.filter((u) => u !== member.uid),
+    adminUids:
+      role === "admin"
+        ? [...new Set([...trip.adminUids, member.uid])]
+        : trip.adminUids.filter((u) => u !== member.uid),
   });
   await batch.commit();
-  await log(trip.id, actor, "member.role", `made ${member.name} ${role === "admin" ? "an admin" : "a member"}`);
+  await log(
+    trip.id,
+    actor,
+    "member.role",
+    `made ${member.name} ${role === "admin" ? "an admin" : "a member"}`,
+  );
 }
 
 /** Mark a member as left from a given time (PDF §4.1.4). Not charged for later expenses. */
-export async function markLeft(tripId: string, actor: Actor, member: Member, leftAt: number | null) {
-  const periods = member.periods.map((p, i) => (i === member.periods.length - 1 ? { ...p, leftAt } : p));
-  await updateMember(tripId, actor, member, { periods }, leftAt ? `marked ${member.name} as left` : `marked ${member.name} as back on the trip`);
+export async function markLeft(
+  tripId: string,
+  actor: Actor,
+  member: Member,
+  leftAt: number | null,
+) {
+  const periods = member.periods.map((p, i) =>
+    i === member.periods.length - 1 ? { ...p, leftAt } : p,
+  );
+  await updateMember(
+    tripId,
+    actor,
+    member,
+    { periods },
+    leftAt ? `marked ${member.name} as left` : `marked ${member.name} as back on the trip`,
+  );
 }
 
 export async function rejoin(tripId: string, actor: Actor, member: Member, at = Date.now()) {
-  await updateMember(tripId, actor, member, { periods: [...member.periods, { joinedAt: at, leftAt: null }] }, `${member.name} re-joined the trip`);
+  await updateMember(
+    tripId,
+    actor,
+    member,
+    { periods: [...member.periods, { joinedAt: at, leftAt: null }] },
+    `${member.name} re-joined the trip`,
+  );
 }
 
 /** Presence heartbeat (no activity log entry). */
 export async function touchPresence(tripId: string, memberId: string, viewing?: string) {
   try {
-    await updateDoc(subDoc(tripId, "members", memberId), { lastSeenAt: Date.now(), viewing: viewing ?? null });
+    await updateDoc(subDoc(tripId, "members", memberId), {
+      lastSeenAt: Date.now(),
+      viewing: viewing ?? null,
+    });
   } catch {
     /* offline or closed: ignore */
   }

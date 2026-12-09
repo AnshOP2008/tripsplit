@@ -26,7 +26,13 @@ export function countsTowardBalance(s: Pick<Settlement, "status">): boolean {
  * - an admin records a payment between two other people.
  * Otherwise the receiver has to confirm it.
  */
-export function confirmsImmediately(opts: { actorMemberId: string | null; isAdmin: boolean; from: string; to: string; receiverHasAccount: boolean }): boolean {
+export function confirmsImmediately(opts: {
+  actorMemberId: string | null;
+  isAdmin: boolean;
+  from: string;
+  to: string;
+  receiverHasAccount: boolean;
+}): boolean {
   if (opts.actorMemberId === opts.to) return true;
   if (!opts.receiverHasAccount) return true;
   if (opts.isAdmin && opts.actorMemberId !== opts.from) return true;
@@ -34,14 +40,26 @@ export function confirmsImmediately(opts: { actorMemberId: string | null; isAdmi
 }
 
 /** Pending payment between this pair, if any (newest first). */
-export function pendingBetween<T extends Pick<Settlement, "from" | "to" | "status" | "paidAt">>(list: T[], from: string, to: string): T | undefined {
-  return list.filter((s) => s.from === from && s.to === to && paymentStatus(s) === "pending").sort((a, b) => b.paidAt - a.paidAt)[0];
+export function pendingBetween<T extends Pick<Settlement, "from" | "to" | "status" | "paidAt">>(
+  list: T[],
+  from: string,
+  to: string,
+): T | undefined {
+  return list
+    .filter((s) => s.from === from && s.to === to && paymentStatus(s) === "pending")
+    .sort((a, b) => b.paidAt - a.paidAt)[0];
 }
 
 /** UPI deep link. With an amount it opens a filled-in payment; without one it just opens the payee in a UPI app. */
-export function upiLink(opts: { upiId: string; name: string; amountMinor?: number; note?: string }): string {
+export function upiLink(opts: {
+  upiId: string;
+  name: string;
+  amountMinor?: number;
+  note?: string;
+}): string {
   const p = new URLSearchParams({ pa: opts.upiId, pn: opts.name });
-  if (opts.amountMinor && opts.amountMinor > 0) p.set("am", fromMinor(opts.amountMinor, "INR").toFixed(2));
+  if (opts.amountMinor && opts.amountMinor > 0)
+    p.set("am", fromMinor(opts.amountMinor, "INR").toFixed(2));
   p.set("cu", "INR");
   if (opts.note) p.set("tn", opts.note.slice(0, 50));
   return `upi://pay?${p.toString().replace(/\+/g, "%20")}`;

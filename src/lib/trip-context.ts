@@ -7,7 +7,15 @@ import { formatMoney, type TripReport } from "./money";
  * Capped at `max` characters (most recent expenses are kept when it must be cut).
  */
 export function tripContextText(
-  d: { trip: Trip; members: Member[]; stops: Stop[]; legs: Leg[]; expenses: Expense[]; report: TripReport | null; meId: string | null },
+  d: {
+    trip: Trip;
+    members: Member[];
+    stops: Stop[];
+    legs: Leg[];
+    expenses: Expense[];
+    report: TripReport | null;
+    meId: string | null;
+  },
   max = 5500,
 ): string {
   const { trip, members, stops, legs, expenses, report, meId } = d;
@@ -19,7 +27,16 @@ export function tripContextText(
   };
   const tz = trip.timeZone;
   const when = (t: number | null | undefined) =>
-    t ? new Date(t).toLocaleString("en-IN", { timeZone: tz, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "?";
+    t
+      ? new Date(t).toLocaleString("en-IN", {
+          timeZone: tz,
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          hour: "numeric",
+          minute: "2-digit",
+        })
+      : "?";
   const day = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: tz });
 
   const lines: string[] = [];
@@ -36,11 +53,17 @@ export function tripContextText(
     const legText = leg
       ? ` → ${next.name} by ${leg.mode}${leg.durationS ? ` (~${Math.round(leg.durationS / 60)} min, ${Math.round((leg.distanceM ?? 0) / 1000)} km)` : ""}`
       : "";
-    lines.push(`${i + 1}. ${s.name}: arrive ${when(s.arriveAt)}, leave ${when(s.departAt)}${s.notes ? `. Notes: ${s.notes.slice(0, 80)}` : ""}${legText}`);
+    lines.push(
+      `${i + 1}. ${s.name}: arrive ${when(s.arriveAt)}, leave ${when(s.departAt)}${s.notes ? `. Notes: ${s.notes.slice(0, 80)}` : ""}${legText}`,
+    );
   });
   if (report) {
-    lines.push(`Total spent: ${m(report.total)} in ${report.expenseCount} expenses. Top category: ${report.topCategory ?? "none"}.`);
-    lines.push(`By category: ${report.byCategory.map((c) => `${c.category} ${m(c.amount)}`).join(", ")}.`);
+    lines.push(
+      `Total spent: ${m(report.total)} in ${report.expenseCount} expenses. Top category: ${report.topCategory ?? "none"}.`,
+    );
+    lines.push(
+      `By category: ${report.byCategory.map((c) => `${c.category} ${m(c.amount)}`).join(", ")}.`,
+    );
     lines.push(
       `Per person (paid / consumed / net): ${report.perPerson.map((p) => `${name(p.memberId)} ${m(p.paid)} / ${m(p.consumed)} / ${m(p.net)}`).join("; ")}.`,
     );

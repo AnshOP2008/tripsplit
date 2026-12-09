@@ -3,7 +3,13 @@
 import { toast } from "sonner";
 import { MoreVertical, Pin, PinOff, Reply, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Avatar } from "@/components/bits";
 import type { Message } from "@/lib/domain";
 import { deleteMessage, setPinned } from "@/lib/db/chat-ops";
@@ -15,7 +21,12 @@ import { replyRef, scrollToMessage, type Conversation } from "./chat-model";
 
 /** Messages from the same person this close together share one name and avatar. */
 const GROUP_WINDOW_MS = 5 * 60_000;
-const TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" };
+const TIME_FORMAT: Intl.DateTimeFormatOptions = {
+  hour: "numeric",
+  minute: "2-digit",
+  day: "numeric",
+  month: "short",
+};
 
 /** One chat message: avatar, name and time (unless grouped with the previous one), bubble and actions menu. */
 export function MessageRow({
@@ -34,7 +45,8 @@ export function MessageRow({
   const ctx = useTripCtx();
   const mine = m.authorId === ctx.me?.id;
   const author = ctx.memberById.get(m.authorId);
-  const grouped = prev && prev.authorId === m.authorId && m.at - prev.at < GROUP_WINDOW_MS && !m.replyTo;
+  const grouped =
+    prev && prev.authorId === m.authorId && m.at - prev.at < GROUP_WINDOW_MS && !m.replyTo;
   const canDm = !mine && conv.target.scope === "group" && !!author?.uid;
   const tz = ctx.trip.timeZone;
 
@@ -42,14 +54,28 @@ export function MessageRow({
     <li id={`msg-${m.id}`} className={cn("group flex gap-2", mine && "flex-row-reverse")}>
       <div className="w-8 shrink-0">
         {!grouped && !mine && (
-          <button onClick={() => canDm && onOpen(`dm:${m.authorId}`)} disabled={!canDm} aria-label={canDm ? `Message ${m.authorName} privately` : m.authorName}>
+          <button
+            onClick={() => canDm && onOpen(`dm:${m.authorId}`)}
+            disabled={!canDm}
+            aria-label={canDm ? `Message ${m.authorName} privately` : m.authorName}
+          >
             <Avatar name={m.authorName} color={author?.color ?? "var(--cat-other)"} size={32} />
           </button>
         )}
       </div>
-      <div className={cn("flex max-w-[85%] min-w-0 flex-col gap-1 sm:max-w-[75%]", mine && "items-end")}>
+      <div
+        className={cn(
+          "flex max-w-[85%] min-w-0 flex-col gap-1 sm:max-w-[75%]",
+          mine && "items-end",
+        )}
+      >
         {!grouped && (
-          <p className={cn("flex items-baseline gap-1.5 px-1 text-[11px] text-muted-foreground", mine && "flex-row-reverse")}>
+          <p
+            className={cn(
+              "flex items-baseline gap-1.5 px-1 text-[11px] text-muted-foreground",
+              mine && "flex-row-reverse",
+            )}
+          >
             {canDm ? (
               <button
                 className="font-semibold text-foreground hover:underline"
@@ -61,7 +87,9 @@ export function MessageRow({
             ) : (
               <span className="font-semibold text-foreground">{mine ? "You" : m.authorName}</span>
             )}
-            <time dateTime={new Date(m.at).toISOString()}>{formatDateTime(m.at, tz, TIME_FORMAT)}</time>
+            <time dateTime={new Date(m.at).toISOString()}>
+              {formatDateTime(m.at, tz, TIME_FORMAT)}
+            </time>
             {m.pinned && <Pin className="size-3 text-primary-text" aria-label="Pinned" />}
           </p>
         )}
@@ -73,7 +101,12 @@ export function MessageRow({
               m.deleted && "border-dashed bg-transparent text-muted-foreground italic",
             )}
           >
-            {m.replyTo && !m.deleted && <QuotedReply reply={m.replyTo} fromGroup={m.replyTo.scope === "group" && conv.target.scope === "dm"} />}
+            {m.replyTo && !m.deleted && (
+              <QuotedReply
+                reply={m.replyTo}
+                fromGroup={m.replyTo.scope === "group" && conv.target.scope === "dm"}
+              />
+            )}
             {m.deleted ? "This message was deleted" : <MessageCard m={m} />}
           </div>
           {!m.deleted && (
@@ -93,7 +126,13 @@ export function MessageRow({
 }
 
 /** The quoted message at the top of a reply; tapping it scrolls to the original. */
-function QuotedReply({ reply, fromGroup }: { reply: NonNullable<Message["replyTo"]>; fromGroup: boolean }) {
+function QuotedReply({
+  reply,
+  fromGroup,
+}: {
+  reply: NonNullable<Message["replyTo"]>;
+  fromGroup: boolean;
+}) {
   return (
     <button
       className="mb-1.5 block w-full rounded-[6px] border-l-4 border-primary bg-background/60 px-2 py-1 text-left text-xs"
@@ -124,7 +163,8 @@ function MessageMenu({
 }) {
   const ctx = useTripCtx();
   const tripId = ctx.trip.id;
-  const run = (p: Promise<unknown>) => p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
+  const run = (p: Promise<unknown>) =>
+    p.catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -156,7 +196,10 @@ function MessageMenu({
         {(mine || (ctx.isAdmin && group)) && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => run(deleteMessage(tripId, m.id))}>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => run(deleteMessage(tripId, m.id))}
+            >
               <Trash2 /> Delete
             </DropdownMenuItem>
           </>

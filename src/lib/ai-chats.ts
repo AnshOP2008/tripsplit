@@ -28,10 +28,17 @@ export function titleFrom(text: string) {
 }
 
 /** Adds an empty chat and makes it current, unless the current chat is already empty. */
-export function withNewChat(s: AiStore, now = Date.now(), id = `c${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`): AiStore {
+export function withNewChat(
+  s: AiStore,
+  now = Date.now(),
+  id = `c${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+): AiStore {
   const cur = s.chats.find((c) => c.id === s.current);
   if (cur && cur.turns.length === 0) return s;
-  const chats = [{ id, title: "New chat", at: now, turns: [] }, ...s.chats.filter((c) => c.turns.length > 0)].slice(0, MAX_CHATS);
+  const chats = [
+    { id, title: "New chat", at: now, turns: [] },
+    ...s.chats.filter((c) => c.turns.length > 0),
+  ].slice(0, MAX_CHATS);
   return { current: id, chats };
 }
 
@@ -64,7 +71,17 @@ export function loadStore(tripId: string): AiStore {
     const old = JSON.parse(localStorage.getItem(legacyKey(tripId)) ?? "[]") as ChatTurn[];
     if (Array.isArray(old) && old.length) {
       const first = old.find((t) => t.role === "user");
-      return { current: "c_legacy", chats: [{ id: "c_legacy", title: titleFrom(first?.content ?? "Earlier chat"), at: Date.now(), turns: old }] };
+      return {
+        current: "c_legacy",
+        chats: [
+          {
+            id: "c_legacy",
+            title: titleFrom(first?.content ?? "Earlier chat"),
+            at: Date.now(),
+            turns: old,
+          },
+        ],
+      };
     }
   } catch {
     /* corrupted or unavailable: start fresh */

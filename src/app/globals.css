@@ -228,8 +228,16 @@
   .dark body {
     /* 4.11 Bandhani dots: Rajasthani tie-dye motif */
     background-image:
-      radial-gradient(circle, color-mix(in oklab, var(--primary) 22%, transparent) 2px, transparent 2.5px),
-      radial-gradient(circle, color-mix(in oklab, var(--accent) 20%, transparent) 1.4px, transparent 2px);
+      radial-gradient(
+        circle,
+        color-mix(in oklab, var(--primary) 22%, transparent) 2px,
+        transparent 2.5px
+      ),
+      radial-gradient(
+        circle,
+        color-mix(in oklab, var(--accent) 20%, transparent) 1.4px,
+        transparent 2px
+      );
     background-size:
       34px 34px,
       34px 34px;
@@ -327,7 +335,12 @@
   }
 }
 .ts-shimmer {
-  background-image: linear-gradient(90deg, var(--muted) 0%, color-mix(in oklab, var(--card) 70%, var(--muted)) 50%, var(--muted) 100%);
+  background-image: linear-gradient(
+    90deg,
+    var(--muted) 0%,
+    color-mix(in oklab, var(--card) 70%, var(--muted)) 50%,
+    var(--muted) 100%
+  );
   background-size: 200% 100%;
   animation: ts-shimmer 1.4s linear infinite;
 }

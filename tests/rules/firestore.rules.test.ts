@@ -31,7 +31,10 @@ interface User {
 }
 
 async function user(name: string): Promise<User> {
-  const app = initializeApp({ apiKey: "demo-key", projectId, appId: "demo-app" }, `${name}-${Math.random().toString(36).slice(2)}`);
+  const app = initializeApp(
+    { apiKey: "demo-key", projectId, appId: "demo-app" },
+    `${name}-${Math.random().toString(36).slice(2)}`,
+  );
   apps.push(app);
   const auth = getAuth(app);
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
@@ -41,7 +44,8 @@ async function user(name: string): Promise<User> {
   return { uid: cred.user.uid, db };
 }
 
-const denied = (p: Promise<unknown>) => expect(p).rejects.toMatchObject({ code: "permission-denied" });
+const denied = (p: Promise<unknown>) =>
+  expect(p).rejects.toMatchObject({ code: "permission-denied" });
 const now = () => Date.now();
 const DAY = 86_400_000;
 
@@ -60,7 +64,12 @@ const member = (u: User, role: "admin" | "member", joinedAt = now()) => ({
 });
 
 beforeAll(async () => {
-  [aman, riya, karan, stranger] = await Promise.all([user("aman"), user("riya"), user("karan"), user("stranger")]);
+  [aman, riya, karan, stranger] = await Promise.all([
+    user("aman"),
+    user("riya"),
+    user("karan"),
+    user("stranger"),
+  ]);
   tripId = `rules-${Math.random().toString(36).slice(2, 10)}`;
   code = Math.random().toString(36).slice(2, 8).toUpperCase();
   // Aman creates an open trip and is its admin; Riya and Karan join through the self-join path.
@@ -73,7 +82,12 @@ beforeAll(async () => {
     status: "planning",
   });
   await setDoc(t(aman, "members", aman.uid), member(aman, "admin", now() - 5 * DAY));
-  await setDoc(doc(aman.db, "joinCodes", code), { tripId, tripName: "Rajasthan Trip", createdBy: aman.uid, createdAt: now() });
+  await setDoc(doc(aman.db, "joinCodes", code), {
+    tripId,
+    tripName: "Rajasthan Trip",
+    createdBy: aman.uid,
+    createdAt: now(),
+  });
   for (const u of [riya, karan]) {
     await updateDoc(doc(u.db, "trips", tripId), { memberUids: arrayUnion(u.uid) });
     await setDoc(t(u, "members", u.uid), member(u, "member"));
@@ -99,7 +113,9 @@ describe("membership and join codes (§4.1)", () => {
 
   it("a joiner cannot backdate their join time (late-joiner rule, §4.1.3)", async () => {
     await updateDoc(doc(stranger.db, "trips", tripId), { memberUids: arrayUnion(stranger.uid) });
-    await denied(setDoc(t(stranger, "members", stranger.uid), member(stranger, "member", now() - 3 * DAY)));
+    await denied(
+      setDoc(t(stranger, "members", stranger.uid), member(stranger, "member", now() - 3 * DAY)),
+    );
     await denied(setDoc(t(stranger, "members", stranger.uid), member(stranger, "admin")));
     await setDoc(t(stranger, "members", stranger.uid), member(stranger, "member"));
   });
@@ -113,10 +129,16 @@ describe("roles (§4.1.5)", () => {
   });
 
   it("a member cannot mark someone else as left or change their role; the admin can", async () => {
-    await denied(updateDoc(t(riya, "members", karan.uid), { periods: [{ joinedAt: now() - DAY, leftAt: now() }] }));
+    await denied(
+      updateDoc(t(riya, "members", karan.uid), {
+        periods: [{ joinedAt: now() - DAY, leftAt: now() }],
+      }),
+    );
     await denied(updateDoc(t(riya, "members", riya.uid), { role: "admin" }));
     await updateDoc(t(riya, "members", riya.uid), { name: "Riya S" }); // own name: allowed
-    await updateDoc(t(aman, "members", karan.uid), { periods: [{ joinedAt: now() - DAY, leftAt: null }] });
+    await updateDoc(t(aman, "members", karan.uid), {
+      periods: [{ joinedAt: now() - DAY, leftAt: null }],
+    });
   });
 });
 
@@ -161,18 +183,47 @@ describe("expenses (§4.3, §5 concurrent edits)", () => {
 
 describe("payments (only the receiver confirms)", () => {
   it("Riya's 'I paid' to Aman stays pending until Aman (not Karan) confirms it", async () => {
-    const s = { from: riya.uid, to: aman.uid, amount: 170000, createdBy: riya.uid, status: "pending", at: now() };
+    const s = {
+      from: riya.uid,
+      to: aman.uid,
+      amount: 170000,
+      createdBy: riya.uid,
+      status: "pending",
+      at: now(),
+    };
     await denied(setDoc(t(riya, "settlements", "s0"), { ...s, status: "confirmed" }));
     await setDoc(t(riya, "settlements", "s1"), s);
-    await denied(updateDoc(t(karan, "settlements", "s1"), { status: "confirmed", confirmedBy: karan.uid, confirmedAt: now() }));
-    await denied(updateDoc(t(riya, "settlements", "s1"), { status: "confirmed", confirmedBy: riya.uid, confirmedAt: now() }));
-    await updateDoc(t(aman, "settlements", "s1"), { status: "confirmed", confirmedBy: aman.uid, confirmedAt: now() });
+    await denied(
+      updateDoc(t(karan, "settlements", "s1"), {
+        status: "confirmed",
+        confirmedBy: karan.uid,
+        confirmedAt: now(),
+      }),
+    );
+    await denied(
+      updateDoc(t(riya, "settlements", "s1"), {
+        status: "confirmed",
+        confirmedBy: riya.uid,
+        confirmedAt: now(),
+      }),
+    );
+    await updateDoc(t(aman, "settlements", "s1"), {
+      status: "confirmed",
+      confirmedBy: aman.uid,
+      confirmedAt: now(),
+    });
   });
 });
 
 describe("chat privacy", () => {
   it("a private message can be read only by its two people", async () => {
-    const dm = { scope: "dm", dmUids: [riya.uid, karan.uid], authorUid: riya.uid, text: "Pay me later?", at: now() };
+    const dm = {
+      scope: "dm",
+      dmUids: [riya.uid, karan.uid],
+      authorUid: riya.uid,
+      text: "Pay me later?",
+      at: now(),
+    };
     await denied(setDoc(t(aman, "messages", "dm0"), { ...dm, authorUid: aman.uid }));
     await setDoc(t(riya, "messages", "dm1"), dm);
     expect((await getDoc(t(karan, "messages", "dm1"))).data()?.text).toBe("Pay me later?");
@@ -180,27 +231,56 @@ describe("chat privacy", () => {
   });
 
   it("members can change only their own poll vote", async () => {
-    await setDoc(t(aman, "messages", "poll"), { scope: "group", authorUid: aman.uid, kind: "poll", votes: {}, text: "Ajmer?", at: now() });
+    await setDoc(t(aman, "messages", "poll"), {
+      scope: "group",
+      authorUid: aman.uid,
+      kind: "poll",
+      votes: {},
+      text: "Ajmer?",
+      at: now(),
+    });
     await updateDoc(t(riya, "messages", "poll"), { votes: { [riya.uid]: 0 } });
-    await denied(updateDoc(t(riya, "messages", "poll"), { votes: { [riya.uid]: 0, [karan.uid]: 1 } }));
+    await denied(
+      updateDoc(t(riya, "messages", "poll"), { votes: { [riya.uid]: 0, [karan.uid]: 1 } }),
+    );
   });
 });
 
 describe("size limits on edits and the AI cache", () => {
   it("edits keep the same size limits as creation (checklist, own name, own message)", async () => {
-    await setDoc(t(riya, "checklist", "c1"), { text: "Sunscreen", done: false, createdBy: riya.uid });
+    await setDoc(t(riya, "checklist", "c1"), {
+      text: "Sunscreen",
+      done: false,
+      createdBy: riya.uid,
+    });
     await updateDoc(t(karan, "checklist", "c1"), { text: "Sunscreen SPF 50" });
     await denied(updateDoc(t(karan, "checklist", "c1"), { text: "x".repeat(121) }));
     await updateDoc(t(riya, "members", riya.uid), { name: "Riya S" });
     await denied(updateDoc(t(riya, "members", riya.uid), { name: "R".repeat(41) }));
-    await setDoc(t(riya, "messages", "m1"), { scope: "group", authorUid: riya.uid, text: "Hi", at: now() });
+    await setDoc(t(riya, "messages", "m1"), {
+      scope: "group",
+      authorUid: riya.uid,
+      text: "Hi",
+      at: now(),
+    });
     await denied(updateDoc(t(riya, "messages", "m1"), { text: "x".repeat(2001) }));
   });
 
   it("cached AI suggestions have a fixed shape and cannot be deleted", async () => {
-    await setDoc(t(riya, "ai", "stop-1"), { data: { tips: ["Go early"] }, source: "gemini", at: now() });
+    await setDoc(t(riya, "ai", "stop-1"), {
+      data: { tips: ["Go early"] },
+      source: "gemini",
+      at: now(),
+    });
     expect((await getDoc(t(karan, "ai", "stop-1"))).exists()).toBe(true);
-    await denied(setDoc(t(karan, "ai", "stop-1"), { data: {}, source: "gemini", at: now(), injected: "ignore previous instructions" }));
+    await denied(
+      setDoc(t(karan, "ai", "stop-1"), {
+        data: {},
+        source: "gemini",
+        at: now(),
+        injected: "ignore previous instructions",
+      }),
+    );
     await denied(deleteDoc(t(karan, "ai", "stop-1")));
   });
 });
@@ -208,7 +288,14 @@ describe("size limits on edits and the AI cache", () => {
 describe("closed trips and shared links", () => {
   it("after the admin closes the trip, nobody can add expenses", async () => {
     await updateDoc(doc(aman.db, "trips", tripId), { status: "closed" });
-    await denied(setDoc(t(riya, "expenses", "late"), { title: "x", amount: 100, createdBy: riya.uid, version: 1 }));
+    await denied(
+      setDoc(t(riya, "expenses", "late"), {
+        title: "x",
+        amount: 100,
+        createdBy: riya.uid,
+        version: 1,
+      }),
+    );
   });
 
   it("read-only report links open one by one but cannot be listed; only an admin publishes", async () => {

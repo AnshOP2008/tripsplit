@@ -2,7 +2,16 @@ import { expect, type Browser, type Page } from "@playwright/test";
 import { at } from "../support/at";
 
 export async function newUser(browser: Browser, mobile = false) {
-  const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {});
+  const ctx = await browser.newContext(
+    mobile
+      ? {
+          viewport: { width: 390, height: 844 },
+          deviceScaleFactor: 2,
+          isMobile: true,
+          hasTouch: true,
+        }
+      : {},
+  );
   return ctx.newPage();
 }
 
@@ -29,12 +38,19 @@ export async function joinTrip(page: Page, code: string, name: string) {
   await expect(page).toHaveURL(/\/trip\//);
 }
 
-export async function addExpense(page: Page, o: { amount: string; title: string; payer?: string; uncheck?: string[] }) {
+export async function addExpense(
+  page: Page,
+  o: { amount: string; title: string; payer?: string; uncheck?: string[] },
+) {
   await page.getByRole("button", { name: /Add expense \(shortcut: N\)/ }).click();
   const sheet = page.getByRole("dialog");
   await sheet.locator("#amt").fill(o.amount);
   await sheet.locator("#title").fill(o.title);
-  if (o.payer) await sheet.getByRole("radiogroup", { name: "Paid by" }).getByRole("radio", { name: o.payer }).click();
+  if (o.payer)
+    await sheet
+      .getByRole("radiogroup", { name: "Paid by" })
+      .getByRole("radio", { name: o.payer })
+      .click();
   for (const n of o.uncheck ?? []) await sheet.getByLabel(`Include ${n}`).uncheck();
   await sheet.getByRole("button", { name: /^Add ₹/ }).click();
   await expect(sheet).toBeHidden();

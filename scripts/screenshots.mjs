@@ -10,7 +10,13 @@ fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.CI ? undefined : "msedge" });
 
 async function session(theme, viewport, isMobile = false) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: isMobile ? 2 : 1, isMobile, hasTouch: isMobile, colorScheme: theme });
+  const ctx = await browser.newContext({
+    viewport,
+    deviceScaleFactor: isMobile ? 2 : 1,
+    isMobile,
+    hasTouch: isMobile,
+    colorScheme: theme,
+  });
   await ctx.addInitScript((t) => localStorage.setItem("theme", t), theme);
   return ctx.newPage();
 }
@@ -45,7 +51,9 @@ for (const theme of ["light", "dark"]) {
   // Chat: a note and a poll in #travel of this screenshot session's own demo copy.
   await d.goto(`${trip}?tab=chat&c=travel`);
   await settle(d);
-  await d.getByLabel("Message", { exact: true }).fill("Train to Jaipur leaves 6:10 from platform 4. Be there by 5:45!");
+  await d
+    .getByLabel("Message", { exact: true })
+    .fill("Train to Jaipur leaves 6:10 from platform 4. Be there by 5:45!");
   await d.getByRole("button", { name: "Send", exact: true }).click();
   await d.getByRole("button", { name: "Post a poll or a bill" }).click();
   await d.getByRole("menuitem", { name: "Poll" }).click();

@@ -13,9 +13,11 @@ import { MoneyError } from "./types";
  * Works with BigInt internally so huge totals × weights never overflow.
  */
 export function allocate(total: number, weights: number[]): number[] {
-  if (!Number.isSafeInteger(total)) throw new MoneyError("Total must be an integer number of minor units");
+  if (!Number.isSafeInteger(total))
+    throw new MoneyError("Total must be an integer number of minor units");
   if (weights.length === 0) throw new MoneyError("Cannot split an amount among nobody");
-  if (weights.some((w) => !Number.isFinite(w) || w < 0)) throw new MoneyError("Weights must be non-negative numbers");
+  if (weights.some((w) => !Number.isFinite(w) || w < 0))
+    throw new MoneyError("Weights must be non-negative numbers");
 
   // Normalise fractional weights (e.g. 33.33%) to integers by scaling.
   const scale = 10 ** Math.min(6, Math.max(0, ...weights.map(decimals)));

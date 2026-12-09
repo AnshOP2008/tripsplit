@@ -11,9 +11,25 @@ import { cn } from "@/lib/utils";
 import { useTripCtx } from "./context";
 import { Composer, NewSectionDialog } from "./chat-composer";
 import { MessageRow } from "./chat-message";
-import { conversations, markRead, messagesIn, replyRef, scrollToMessage, snippet, useUnread, type Conversation } from "./chat-model";
+import {
+  conversations,
+  markRead,
+  messagesIn,
+  replyRef,
+  scrollToMessage,
+  snippet,
+  useUnread,
+  type Conversation,
+} from "./chat-model";
 
-export { conversations, messagesIn, readMap, snippet, useUnread, type Conversation } from "./chat-model";
+export {
+  conversations,
+  messagesIn,
+  readMap,
+  snippet,
+  useUnread,
+  type Conversation,
+} from "./chat-model";
 
 type OpenConversation = (key: string, reply?: Message["replyTo"]) => void;
 
@@ -40,7 +56,9 @@ export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
 
   const open = (key: string | null, reply: Message["replyTo"] = null) => {
     setPendingReply(reply);
-    router.replace(`/trip/${trip.id}?tab=chat${key ? `&c=${encodeURIComponent(key)}` : ""}`, { scroll: false });
+    router.replace(`/trip/${trip.id}?tab=chat${key ? `&c=${encodeURIComponent(key)}` : ""}`, {
+      scroll: false,
+    });
   };
   // Desktop shows #general when nothing is picked; phones show the list first.
   const desktopActive = active ?? sections[0];
@@ -59,7 +77,10 @@ export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
       className="fixed inset-0 z-40 grid h-dvh grid-cols-1 overflow-hidden bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:static md:z-auto md:h-[calc(100dvh-112px)] md:min-h-[420px] md:grid-cols-[250px_minmax(0,1fr)] md:rounded-[12px] md:border-2 md:border-ink md:p-0 md:shadow-card"
       data-testid="group-chat"
     >
-      <aside className={cn("flex min-h-0 flex-col border-ink md:border-r-2", active && "hidden md:flex")} aria-label="Chats">
+      <aside
+        className={cn("flex min-h-0 flex-col border-ink md:border-r-2", active && "hidden md:flex")}
+        aria-label="Chats"
+      >
         {onMenu && (
           <div className="flex items-center gap-2.5 border-b-2 border-ink px-3 py-2.5 md:hidden">
             <Button variant="outline" size="icon" onClick={onMenu} aria-label="Trip menu">
@@ -77,12 +98,26 @@ export function ChatTab({ onMenu }: { onMenu?: () => void } = {}) {
           onNewSection={() => setNewSection(true)}
         />
       </aside>
-      <section className={cn("min-h-0 flex-col", active ? "flex" : "hidden md:flex")} aria-label="Conversation">
+      <section
+        className={cn("min-h-0 flex-col", active ? "flex" : "hidden md:flex")}
+        aria-label="Conversation"
+      >
         {ctx.me && desktopActive && (
-          <ConversationView key={desktopActive.key} me={ctx.me} conv={desktopActive} onBack={() => open(null)} onOpen={open} initialReply={pendingReply} />
+          <ConversationView
+            key={desktopActive.key}
+            me={ctx.me}
+            conv={desktopActive}
+            onBack={() => open(null)}
+            onOpen={open}
+            initialReply={pendingReply}
+          />
         )}
       </section>
-      <NewSectionDialog open={newSection} onOpenChange={setNewSection} onCreated={(id) => open(id)} />
+      <NewSectionDialog
+        open={newSection}
+        onOpenChange={setNewSection}
+        onCreated={(id) => open(id)}
+      />
     </div>
   );
 }
@@ -104,7 +139,15 @@ function ConversationList({
   onOpen: (k: string) => void;
   onNewSection: () => void;
 }) {
-  const row = (c: Conversation) => <ConversationRow key={c.key} c={c} unread={counts.get(c.key) ?? 0} active={activeKey === c.key} onOpen={onOpen} />;
+  const row = (c: Conversation) => (
+    <ConversationRow
+      key={c.key}
+      c={c}
+      unread={counts.get(c.key) ?? 0}
+      active={activeKey === c.key}
+      onOpen={onOpen}
+    />
+  );
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
       <div className="flex items-center justify-between px-1 pb-1">
@@ -118,7 +161,9 @@ function ConversationList({
         <Lock className="size-3" /> Private chats
       </p>
       {dms.length === 0 ? (
-        <p className="px-1 text-xs text-muted-foreground">Private chats appear when others join with the app.</p>
+        <p className="px-1 text-xs text-muted-foreground">
+          Private chats appear when others join with the app.
+        </p>
       ) : (
         <ul className="space-y-0.5">{dms.map(row)}</ul>
       )}
@@ -127,7 +172,17 @@ function ConversationList({
 }
 
 /** One conversation in the list, with its unread badge. */
-function ConversationRow({ c, unread: n, active, onOpen }: { c: Conversation; unread: number; active: boolean; onOpen: (k: string) => void }) {
+function ConversationRow({
+  c,
+  unread: n,
+  active,
+  onOpen,
+}: {
+  c: Conversation;
+  unread: number;
+  active: boolean;
+  onOpen: (k: string) => void;
+}) {
   return (
     <li>
       <button
@@ -135,7 +190,9 @@ function ConversationRow({ c, unread: n, active, onOpen }: { c: Conversation; un
         aria-current={active ? "true" : undefined}
         className={cn(
           "flex h-11 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-sm",
-          active ? "md:bg-sidebar-accent md:font-semibold md:text-sidebar-accent-foreground" : "hover:bg-muted",
+          active
+            ? "md:bg-sidebar-accent md:font-semibold md:text-sidebar-accent-foreground"
+            : "hover:bg-muted",
         )}
       >
         {c.dmWith ? (
@@ -145,7 +202,9 @@ function ConversationRow({ c, unread: n, active, onOpen }: { c: Conversation; un
             {c.emoji}
           </span>
         )}
-        <span className={cn("min-w-0 flex-1 truncate", n > 0 && "font-bold")}>{c.dmWith ? c.label : `#${c.label}`}</span>
+        <span className={cn("min-w-0 flex-1 truncate", n > 0 && "font-bold")}>
+          {c.dmWith ? c.label : `#${c.label}`}
+        </span>
         {n > 0 && (
           <span
             className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground tabular"
@@ -199,21 +258,37 @@ function ConversationView({
     <>
       <ConversationHeader conv={conv} onBack={onBack} />
       {pinned && (
-        <button className="flex items-center gap-2 border-b-2 border-ink bg-primary/15 px-3 py-2 text-left text-xs" onClick={() => scrollToMessage(pinned.id)}>
+        <button
+          className="flex items-center gap-2 border-b-2 border-ink bg-primary/15 px-3 py-2 text-left text-xs"
+          onClick={() => scrollToMessage(pinned.id)}
+        >
           <Pin className="size-3.5 shrink-0 text-primary-text" />
           <span className="min-w-0 flex-1 truncate">
             <b>{pinned.authorName}:</b> {snippet(pinned)}
           </span>
         </button>
       )}
-      <ol className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-4" aria-label="Messages" aria-live="polite">
+      <ol
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-4"
+        aria-label="Messages"
+        aria-live="polite"
+      >
         {list.length === 0 && (
           <li className="py-10 text-center text-sm text-muted-foreground">
-            {conv.dmWith ? `Say hi to ${conv.dmWith.name}. Only the two of you can read this.` : "No messages yet. Post a note, a photo, a poll or a bill."}
+            {conv.dmWith
+              ? `Say hi to ${conv.dmWith.name}. Only the two of you can read this.`
+              : "No messages yet. Post a note, a photo, a poll or a bill."}
           </li>
         )}
         {list.map((m, i) => (
-          <MessageRow key={m.id} m={m} prev={list[i - 1]} conv={conv} onReply={() => setReply(replyRef(m, conv))} onOpen={onOpen} />
+          <MessageRow
+            key={m.id}
+            m={m}
+            prev={list[i - 1]}
+            conv={conv}
+            onReply={() => setReply(replyRef(m, conv))}
+            onOpen={onOpen}
+          />
         ))}
         <li ref={endRef} aria-hidden="true" />
       </ol>
@@ -226,7 +301,13 @@ function ConversationView({
 function ConversationHeader({ conv, onBack }: { conv: Conversation; onBack: () => void }) {
   return (
     <header className="flex items-center gap-2 border-b-2 border-ink px-3 py-2.5">
-      <Button size="icon-sm" variant="ghost" className="md:hidden" onClick={onBack} aria-label="Back to chats">
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        className="md:hidden"
+        onClick={onBack}
+        aria-label="Back to chats"
+      >
         <ArrowLeft />
       </Button>
       {conv.dmWith ? (
@@ -237,9 +318,13 @@ function ConversationHeader({ conv, onBack }: { conv: Conversation; onBack: () =
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <h2 className="truncate font-heading text-base font-bold">{conv.dmWith ? conv.label : `#${conv.label}`}</h2>
+        <h2 className="truncate font-heading text-base font-bold">
+          {conv.dmWith ? conv.label : `#${conv.label}`}
+        </h2>
         <p className="truncate text-[11px] text-muted-foreground">
-          {conv.dmWith ? `Private · only you and ${conv.dmWith.name} can see this` : (conv.hint ?? "Group section · everyone in the trip")}
+          {conv.dmWith
+            ? `Private · only you and ${conv.dmWith.name} can see this`
+            : (conv.hint ?? "Group section · everyone in the trip")}
         </p>
       </div>
     </header>

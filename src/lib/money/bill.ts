@@ -12,13 +12,24 @@ export interface BillClaim {
   amount: number; // minor units
 }
 
-export function billShares(total: number, claims: BillClaim[], payer: MemberId, remainder: "payer" | "equal"): Map<MemberId, number> {
-  if (!Number.isSafeInteger(total) || total <= 0) throw new MoneyError("The bill total must be a positive amount");
+export function billShares(
+  total: number,
+  claims: BillClaim[],
+  payer: MemberId,
+  remainder: "payer" | "equal",
+): Map<MemberId, number> {
+  if (!Number.isSafeInteger(total) || total <= 0)
+    throw new MoneyError("The bill total must be a positive amount");
   const live = claims.filter((c) => c.amount > 0);
-  if (live.some((c) => !Number.isSafeInteger(c.amount))) throw new MoneyError("Claims must be whole minor units");
+  if (live.some((c) => !Number.isSafeInteger(c.amount)))
+    throw new MoneyError("Claims must be whole minor units");
   const claimed = live.reduce((s, c) => s + c.amount, 0);
-  if (claimed > total) throw new MoneyError("People claimed more than the bill total. Ask someone to lower their amount.");
-  if (live.length === 0 && remainder === "equal") throw new MoneyError("Nobody has claimed anything yet");
+  if (claimed > total)
+    throw new MoneyError(
+      "People claimed more than the bill total. Ask someone to lower their amount.",
+    );
+  if (live.length === 0 && remainder === "equal")
+    throw new MoneyError("Nobody has claimed anything yet");
 
   const shares = new Map<MemberId, number>();
   for (const c of live) shares.set(c.memberId, (shares.get(c.memberId) ?? 0) + c.amount);
@@ -39,6 +50,11 @@ export function billShares(total: number, claims: BillClaim[], payer: MemberId, 
 }
 
 /** Exact-split participants for the expense, flagging people an admin includes outside their trip time. */
-export function billParticipants(shares: Map<MemberId, number>, offTrip: Set<MemberId>): Participant[] {
-  return [...shares.entries()].map(([memberId, value]) => (offTrip.has(memberId) ? { memberId, value, explicit: true } : { memberId, value }));
+export function billParticipants(
+  shares: Map<MemberId, number>,
+  offTrip: Set<MemberId>,
+): Participant[] {
+  return [...shares.entries()].map(([memberId, value]) =>
+    offTrip.has(memberId) ? { memberId, value, explicit: true } : { memberId, value },
+  );
 }

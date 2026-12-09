@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { buildIcs, googleCalendarUrl, type IcsStop, type IcsTrip } from "@/lib/ics";
-import { confirmsImmediately, countsTowardBalance, normalisePhone, paymentStatus, pendingBetween, UPI_RE, upiLink, whatsappLink } from "@/lib/payments";
+import {
+  confirmsImmediately,
+  countsTowardBalance,
+  normalisePhone,
+  paymentStatus,
+  pendingBetween,
+  UPI_RE,
+  upiLink,
+  whatsappLink,
+} from "@/lib/payments";
 
 describe("payments: status rules", () => {
   it("a payment with no status (recorded before confirmations existed) counts; declined never does", () => {
@@ -11,12 +20,36 @@ describe("payments: status rules", () => {
   });
 
   it("an admin recording their own payment to someone with an account still needs the receiver to confirm", () => {
-    expect(confirmsImmediately({ actorMemberId: "a", isAdmin: true, from: "a", to: "b", receiverHasAccount: true })).toBe(false);
+    expect(
+      confirmsImmediately({
+        actorMemberId: "a",
+        isAdmin: true,
+        from: "a",
+        to: "b",
+        receiverHasAccount: true,
+      }),
+    ).toBe(false);
   });
 
   it("a signed-out actor confirms only as an admin; a plain member with no id never does", () => {
-    expect(confirmsImmediately({ actorMemberId: null, isAdmin: false, from: "a", to: "b", receiverHasAccount: true })).toBe(false);
-    expect(confirmsImmediately({ actorMemberId: null, isAdmin: true, from: "a", to: "b", receiverHasAccount: true })).toBe(true);
+    expect(
+      confirmsImmediately({
+        actorMemberId: null,
+        isAdmin: false,
+        from: "a",
+        to: "b",
+        receiverHasAccount: true,
+      }),
+    ).toBe(false);
+    expect(
+      confirmsImmediately({
+        actorMemberId: null,
+        isAdmin: true,
+        from: "a",
+        to: "b",
+        receiverHasAccount: true,
+      }),
+    ).toBe(true);
   });
 
   it("pendingBetween ignores the reverse direction and confirmed or declined payments", () => {
@@ -34,14 +67,21 @@ describe("payments: status rules", () => {
 describe("payments: UPI, phone and WhatsApp links", () => {
   it("leaves out the amount when it is zero or negative and always uses INR", () => {
     for (const amountMinor of [0, -500, undefined]) {
-      const q = new URLSearchParams(upiLink({ upiId: "riya@okhdfc", name: "Riya", amountMinor }).split("?")[1]);
+      const q = new URLSearchParams(
+        upiLink({ upiId: "riya@okhdfc", name: "Riya", amountMinor }).split("?")[1],
+      );
       expect(q.has("am")).toBe(false);
       expect(q.get("cu")).toBe("INR");
     }
   });
 
   it("formats paise as rupees with two decimals, encodes spaces as %20 and cuts the note at 50 characters", () => {
-    const link = upiLink({ upiId: "riya@okhdfc", name: "Riya & Co", amountMinor: 12345, note: "x".repeat(80) });
+    const link = upiLink({
+      upiId: "riya@okhdfc",
+      name: "Riya & Co",
+      amountMinor: 12345,
+      note: "x".repeat(80),
+    });
     expect(link.startsWith("upi://pay?")).toBe(true);
     expect(link).not.toContain("+");
     expect(link).toContain("pn=Riya%20%26%20Co");
@@ -51,8 +91,18 @@ describe("payments: UPI, phone and WhatsApp links", () => {
   });
 
   it("accepts real-looking UPI IDs and rejects malformed ones", () => {
-    for (const ok of ["riya@okhdfc", "riya.k-99@ybl", "9876543210@paytm", "AB@SBI"]) expect(UPI_RE.test(ok)).toBe(true);
-    for (const bad of ["r@ok", "riya@", "@okhdfc", "riya@ok1", "riya ok@hdfc", "riya@@hdfc", "riya@h"]) expect(UPI_RE.test(bad)).toBe(false);
+    for (const ok of ["riya@okhdfc", "riya.k-99@ybl", "9876543210@paytm", "AB@SBI"])
+      expect(UPI_RE.test(ok)).toBe(true);
+    for (const bad of [
+      "r@ok",
+      "riya@",
+      "@okhdfc",
+      "riya@ok1",
+      "riya ok@hdfc",
+      "riya@@hdfc",
+      "riya@h",
+    ])
+      expect(UPI_RE.test(bad)).toBe(false);
   });
 
   it("normalises formatted numbers and rejects junk", () => {
@@ -60,7 +110,8 @@ describe("payments: UPI, phone and WhatsApp links", () => {
     expect(normalisePhone("(987) 654 3210")).toBe("+919876543210");
     expect(normalisePhone("919876543210")).toBe("+919876543210");
     expect(normalisePhone("+1 (555) 123-4567")).toBe("+15551234567");
-    for (const bad of ["", "   ", "12345", "98765abc10", "1234567890123456", "++919876543210", "+"]) expect(normalisePhone(bad)).toBeNull();
+    for (const bad of ["", "   ", "12345", "98765abc10", "1234567890123456", "++919876543210", "+"])
+      expect(normalisePhone(bad)).toBeNull();
   });
 
   it("builds a WhatsApp link with digits only and an encoded message, or a picker link with no phone", () => {
@@ -71,7 +122,14 @@ describe("payments: UPI, phone and WhatsApp links", () => {
   });
 });
 
-const trip: IcsTrip = { id: "t1", name: "Goa, Gokarna; and \\ more", startDate: "2028-02-26", endDate: "2028-02-28", origin: "Pune", destination: "Goa" };
+const trip: IcsTrip = {
+  id: "t1",
+  name: "Goa, Gokarna; and \\ more",
+  startDate: "2028-02-26",
+  endDate: "2028-02-28",
+  origin: "Pune",
+  destination: "Goa",
+};
 const H = 3_600_000;
 const T0 = Date.UTC(2028, 1, 26, 4, 30);
 const unfold = (ics: string) => ics.replace(/\r\n /g, "");
@@ -79,15 +137,24 @@ const events = (ics: string) => unfold(ics).split("BEGIN:VEVENT").slice(1);
 
 describe("ics: calendar export details", () => {
   it("escapes commas, semicolons, backslashes and new lines in text values", () => {
-    const ics = buildIcs(trip, [{ id: "a", name: "A", arriveAt: T0, notes: "line1\nline2, ok" }], [], T0);
+    const ics = buildIcs(
+      trip,
+      [{ id: "a", name: "A", arriveAt: T0, notes: "line1\nline2, ok" }],
+      [],
+      T0,
+    );
     expect(ics).toContain("X-WR-CALNAME:Goa\\, Gokarna\\; and \\\\ more");
     expect(unfold(ics)).toContain("DESCRIPTION:line1\\nline2\\, ok");
   });
 
   it("ends the all-day event the day after the trip, across a leap day and a year end", () => {
     expect(buildIcs(trip, [], [], T0)).toContain("DTEND;VALUE=DATE:20280229");
-    expect(buildIcs({ ...trip, endDate: "2028-02-29" }, [], [], T0)).toContain("DTEND;VALUE=DATE:20280301");
-    expect(buildIcs({ ...trip, endDate: "2026-12-31" }, [], [], T0)).toContain("DTEND;VALUE=DATE:20270101");
+    expect(buildIcs({ ...trip, endDate: "2028-02-29" }, [], [], T0)).toContain(
+      "DTEND;VALUE=DATE:20280301",
+    );
+    expect(buildIcs({ ...trip, endDate: "2026-12-31" }, [], [], T0)).toContain(
+      "DTEND;VALUE=DATE:20270101",
+    );
   });
 
   it("skips stays with no arrival time and gives a stay with no leave time one hour", () => {
@@ -106,7 +173,9 @@ describe("ics: calendar export details", () => {
       { id: "a", name: "A", departAt: T0 },
       { id: "b", name: "B", arriveAt: T0 - H },
     ];
-    const leg = events(buildIcs(trip, stops, [], T0)).find((e) => e.includes("UID:leg-a-b@tripsplit"))!;
+    const leg = events(buildIcs(trip, stops, [], T0)).find((e) =>
+      e.includes("UID:leg-a-b@tripsplit"),
+    )!;
     expect(leg).toContain("SUMMARY:A → B (car)");
     expect(leg).toContain("DTEND:20280226T053000Z");
   });
@@ -172,7 +241,9 @@ describe("regressions found by these tests", () => {
     const enc = new TextEncoder();
     for (const line of ics.split("\r\n")) {
       expect(enc.encode(line).length).toBeLessThanOrEqual(75);
-      expect(line).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/);
+      expect(line).not.toMatch(
+        /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/,
+      );
     }
     const unfolded = ics.replace(/\r\n /g, "");
     expect(unfolded).toContain("जयपुर");

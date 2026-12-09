@@ -21,7 +21,13 @@ interface Options {
  * and frozen when the expense is saved. The form that uses it mounts afresh for each record,
  * so the starting rate is plain initial state.
  */
-export function useExchangeRate({ initialRate, currency, baseCurrency, when, frozenCurrency }: Options) {
+export function useExchangeRate({
+  initialRate,
+  currency,
+  baseCurrency,
+  when,
+  frozenCurrency,
+}: Options) {
   const [fetched, setFxRate] = useState(() => String(initialRate ?? 1));
   const [fetchState, setFxState] = useState<FxState>("idle");
   const sameCurrency = currency === baseCurrency;
@@ -52,5 +58,9 @@ export function useExchangeRate({ initialRate, currency, baseCurrency, when, fro
   }, [sameCurrency, currency, baseCurrency, when, frozenCurrency]);
 
   // The same currency always converts at 1.
-  return { fxRate: sameCurrency ? "1" : fetched, setFxRate, fxState: sameCurrency ? "idle" : fetchState };
+  return {
+    fxRate: sameCurrency ? "1" : fetched,
+    setFxRate,
+    fxState: sameCurrency ? "idle" : fetchState,
+  };
 }

@@ -15,7 +15,11 @@ for (const line of lines) {
   if (!value) continue;
   for (const target of ["production", "preview"]) {
     spawnSync("vercel", ["env", "rm", name, target, "--yes"], { stdio: "ignore", shell: true });
-    const r = spawnSync("vercel", ["env", "add", name, target], { input: value, stdio: ["pipe", "ignore", "pipe"], shell: true });
+    const r = spawnSync("vercel", ["env", "add", name, target], {
+      input: value,
+      stdio: ["pipe", "ignore", "pipe"],
+      shell: true,
+    });
     console.log(
       `${name} → ${target}: ${
         r.status === 0

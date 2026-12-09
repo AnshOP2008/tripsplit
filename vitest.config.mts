@@ -37,12 +37,13 @@ export default defineConfig({
         functions: 90,
         "src/lib/money/**": { statements: 97, branches: 92, lines: 98, functions: 100 },
         "src/lib/ai/**": { statements: 90, branches: 85, lines: 95, functions: 90 },
-        "src/lib/{payments,ics,insights,route-suggest,route-order,trip-context,ai-chats,expense-form}.ts": {
-          statements: 95,
-          branches: 85,
-          lines: 95,
-          functions: 95,
-        },
+        "src/lib/{payments,ics,insights,route-suggest,route-order,trip-context,ai-chats,expense-form}.ts":
+          {
+            statements: 95,
+            branches: 85,
+            lines: 95,
+            functions: 95,
+          },
       },
     },
   },

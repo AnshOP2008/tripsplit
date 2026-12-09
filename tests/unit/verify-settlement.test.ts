@@ -1,14 +1,25 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
-import { buildReport, resetSettlementCheck, settlementPlan, simplifyDebts, verifySettlement, type Transfer } from "@/lib/money";
+import {
+  buildReport,
+  resetSettlementCheck,
+  settlementPlan,
+  simplifyDebts,
+  verifySettlement,
+  type Transfer,
+} from "@/lib/money";
 import { at } from "../support/at";
 
 /** Random balances that sum to zero: n−1 free values and one that closes the sum. */
 const balances = (maxPeople: number) =>
-  fc.array(fc.integer({ min: -50_000, max: 50_000 }), { minLength: 1, maxLength: maxPeople - 1 }).map((xs) => {
-    const vals = [...xs, -xs.reduce((a, b) => a + b, 0)];
-    return Object.fromEntries(vals.map((v, i) => [`m${String(i).padStart(2, "0")}`, v])) as Record<string, number>;
-  });
+  fc
+    .array(fc.integer({ min: -50_000, max: 50_000 }), { minLength: 1, maxLength: maxPeople - 1 })
+    .map((xs) => {
+      const vals = [...xs, -xs.reduce((a, b) => a + b, 0)];
+      return Object.fromEntries(
+        vals.map((v, i) => [`m${String(i).padStart(2, "0")}`, v]),
+      ) as Record<string, number>;
+    });
 
 const problemsOf = (nets: Record<string, number>, plan: Transfer[]) => {
   const r = verifySettlement(nets, plan);
@@ -28,7 +39,10 @@ describe("verifySettlement: every plan from simplifyDebts passes the independent
   it("property: also when several people are exactly even (zero balance)", () => {
     fc.assert(
       fc.property(balances(8), fc.integer({ min: 1, max: 4 }), (nets, zeros) => {
-        const withZeros = { ...nets, ...Object.fromEntries(Array.from({ length: zeros }, (_, i) => [`z${i}`, 0])) };
+        const withZeros = {
+          ...nets,
+          ...Object.fromEntries(Array.from({ length: zeros }, (_, i) => [`z${i}`, 0])),
+        };
         expect(verifySettlement(withZeros, simplifyDebts(withZeros)).ok).toBe(true);
       }),
       { numRuns: 200 },
@@ -59,7 +73,9 @@ describe("verifySettlement: hand-made bad plans are caught with the right messag
   });
 
   it("a zero or negative amount", () => {
-    expect(problemsOf(nets, [{ from: "b", to: "a", amount: 0 }]).join("\n")).toMatch(/positive whole number/);
+    expect(problemsOf(nets, [{ from: "b", to: "a", amount: 0 }]).join("\n")).toMatch(
+      /positive whole number/,
+    );
     expect(
       problemsOf(nets, [
         { from: "a", to: "b", amount: -300 },
@@ -116,7 +132,9 @@ describe("verifySettlement: hand-made bad plans are caught with the right messag
   });
 
   it("any payment at all when nobody owes anything", () => {
-    expect(problemsOf({ a: 0, b: 0 }, [{ from: "a", to: "b", amount: 1 }])).toContain("1 transfers is more than the 0 needed at most");
+    expect(problemsOf({ a: 0, b: 0 }, [{ from: "a", to: "b", amount: 1 }])).toContain(
+      "1 transfers is more than the 0 needed at most",
+    );
   });
 
   it("names the transfer in each message so it can be found", () => {

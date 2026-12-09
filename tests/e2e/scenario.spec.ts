@@ -19,7 +19,16 @@ const shot = async (page: Page, name: string) => {
 };
 
 async function newUser(browser: Browser, mobile = false) {
-  const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {});
+  const ctx = await browser.newContext(
+    mobile
+      ? {
+          viewport: { width: 390, height: 844 },
+          deviceScaleFactor: 2,
+          isMobile: true,
+          hasTouch: true,
+        }
+      : {},
+  );
   return ctx.newPage();
 }
 
@@ -30,19 +39,28 @@ async function joinTrip(page: Page, code: string, name: string) {
   await expect(page).toHaveURL(/\/trip\//);
 }
 
-async function addExpense(page: Page, o: { amount: string; title: string; payer?: string; category?: string; uncheck?: string[] }) {
+async function addExpense(
+  page: Page,
+  o: { amount: string; title: string; payer?: string; category?: string; uncheck?: string[] },
+) {
   await page.getByRole("button", { name: /Add expense \(shortcut: N\)/ }).click();
   const sheet = page.getByRole("dialog");
   await sheet.locator("#amt").fill(o.amount);
   if (o.category) await sheet.getByRole("radio", { name: o.category }).click();
   await sheet.locator("#title").fill(o.title);
-  if (o.payer) await sheet.getByRole("radiogroup", { name: "Paid by" }).getByRole("radio", { name: o.payer }).click();
+  if (o.payer)
+    await sheet
+      .getByRole("radiogroup", { name: "Paid by" })
+      .getByRole("radio", { name: o.payer })
+      .click();
   for (const n of o.uncheck ?? []) await sheet.getByLabel(`Include ${n}`).uncheck();
   await sheet.getByRole("button", { name: /^Add ₹/ }).click();
   await expect(sheet).toBeHidden();
 }
 
-test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settlement", async ({ browser }) => {
+test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settlement", async ({
+  browser,
+}) => {
   const aman = await newUser(browser);
   await aman.goto("/");
   await shot(aman, "01-landing");
@@ -99,7 +117,12 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
   // 4. Expenses: hotel (fixed cost, Aman) and dinner (Riya) -------------------------------
   await aman.goto(`${tripUrl}?tab=expenses`);
   await addExpense(aman, { amount: "9000", title: "Jaipur hotel booking", category: "Stay" });
-  await addExpense(aman, { amount: "2400", title: "Dinner in Jaipur", category: "Food", payer: "Riya" });
+  await addExpense(aman, {
+    amount: "2400",
+    title: "Dinner in Jaipur",
+    category: "Food",
+    payer: "Riya",
+  });
   // Real-time: Karan (mobile) sees both without refreshing.
   await karan.goto(`${karan.url().split("?")[0]}?tab=expenses`);
   await expect(karan.getByText("Dinner in Jaipur")).toBeVisible();
@@ -121,18 +144,29 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
 
   // 7. Scooter rental paid by Karan, split among all four ---------------------------------
   await aman.goto(`${tripUrl}?tab=expenses`);
-  await addExpense(aman, { amount: "1200", title: "Scooter rental", category: "Transport", payer: "Karan" });
+  await addExpense(aman, {
+    amount: "1200",
+    title: "Scooter rental",
+    category: "Transport",
+    payer: "Karan",
+  });
 
   // Neha is NOT charged for the hotel or dinner (she joined after them).
   await neha.goto(`${neha.url().split("?")[0]}?tab=balances`);
-  await expect(neha.getByRole("button", { name: /^Explain balance: Neha\b/ })).toContainText("−₹300");
+  await expect(neha.getByRole("button", { name: /^Explain balance: Neha\b/ })).toContainText(
+    "−₹300",
+  );
   await neha.getByRole("button", { name: /^Explain balance: Neha\b/ }).click();
   // Desktop shows the "Why…" card inline; it also opens the full breakdown.
-  await expect(neha.getByRole("heading", { name: /Why does Neha owe ₹300\?|Why do you owe ₹300\?/ })).toBeVisible();
+  await expect(
+    neha.getByRole("heading", { name: /Why does Neha owe ₹300\?|Why do you owe ₹300\?/ }),
+  ).toBeVisible();
   await neha.getByRole("button", { name: "Open full breakdown" }).click();
   await expect(neha.getByRole("dialog")).toContainText("Scooter rental");
   await expect(neha.getByRole("dialog").locator("table")).not.toContainText("Dinner in Jaipur");
-  await expect(neha.getByRole("dialog")).toContainText("because Neha wasn’t on the trip at that time");
+  await expect(neha.getByRole("dialog")).toContainText(
+    "because Neha wasn’t on the trip at that time",
+  );
   await shot(neha, "05-explain-balance");
   await neha.keyboard.press("Escape");
 
@@ -140,7 +174,9 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
   await aman.goto(`${tripUrl}?tab=report`);
   await aman.getByRole("button", { name: "Close trip & settle" }).click();
   await aman.getByRole("dialog").getByRole("button", { name: "Close trip" }).click();
-  await expect(aman.getByText("Trip closed. This is the final analysis and settlement.")).toBeVisible();
+  await expect(
+    aman.getByText("Trip closed. This is the final analysis and settlement."),
+  ).toBeVisible();
   const plan = aman.locator("li", { hasText: "Mark as received" });
   await expect(plan).toHaveCount(3);
   await expect(plan.filter({ hasText: "Karan" })).toContainText("₹2,900");
@@ -155,7 +191,9 @@ test("PDF §9 scenario: multi-stop route, late joiner, live sync, minimal settle
   await expect(aman.getByRole("button", { name: /Add expense \(shortcut: N\)/ })).toHaveCount(0);
 });
 
-test("two people editing the same stop at once: one save wins, the other is told, nothing is lost", async ({ browser }) => {
+test("two people editing the same stop at once: one save wins, the other is told, nothing is lost", async ({
+  browser,
+}) => {
   const a = await newUser(browser);
   await a.goto("/new");
   await a.locator("#you").fill("Asha");
@@ -186,7 +224,9 @@ test("two people editing the same stop at once: one save wins, the other is told
   await expect(b.getByText("Meet at Panjim bus stand")).toBeVisible();
 });
 
-test("approval-required trip: request, admin approves, joiner is let in automatically; locked trip refuses", async ({ browser }) => {
+test("approval-required trip: request, admin approves, joiner is let in automatically; locked trip refuses", async ({
+  browser,
+}) => {
   const admin = await newUser(browser);
   await admin.goto("/new");
   await admin.locator("#you").fill("Meera");

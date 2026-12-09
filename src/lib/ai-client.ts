@@ -23,8 +23,14 @@ const today = () => new Date().toLocaleDateString("en-CA");
 
 const CATEGORY_WORDS: [Category, RegExp][] = [
   ["stay", /\b(hotel|hostel|stay|room|airbnb|homestay|resort|lodge|booking)\b/i],
-  ["food", /\b(dinner|lunch|breakfast|food|snacks?|cafe|coffee|tea|chai|drinks?|restaurant|meal|thali|dhaba|pizza|biryani)\b/i],
-  ["transport", /\b(cab|taxi|uber|ola|auto|bus|train|flight|fuel|petrol|diesel|toll|parking|scooter|bike|rental|metro|ferry|ticket to)\b/i],
+  [
+    "food",
+    /\b(dinner|lunch|breakfast|food|snacks?|cafe|coffee|tea|chai|drinks?|restaurant|meal|thali|dhaba|pizza|biryani)\b/i,
+  ],
+  [
+    "transport",
+    /\b(cab|taxi|uber|ola|auto|bus|train|flight|fuel|petrol|diesel|toll|parking|scooter|bike|rental|metro|ferry|ticket to)\b/i,
+  ],
   ["activities", /\b(entry|tickets?|museum|fort|tour|safari|boat|activity|show|guide|park)\b/i],
   ["shopping", /\b(shopping|souvenirs?|market|clothes|gift)\b/i],
 ];
@@ -46,7 +52,9 @@ export function ruleParse(text: string, members: string[], me: string): ParsedEx
   if (currency) out.currency = currency;
   const payer = t.match(/^(\w+)\s+(?:paid|spent|bought|gave)/i);
   if (payer) out.paidBy = payerName((payer[1] ?? "").toLowerCase(), members);
-  const forMatch = t.match(/\bfor\s+(?:the\s+)?([a-z][\w\s'-]{1,40}?)(?:[,.]|\s+split|\s+between|\s+among|\s+with|$)/i);
+  const forMatch = t.match(
+    /\bfor\s+(?:the\s+)?([a-z][\w\s'-]{1,40}?)(?:[,.]|\s+split|\s+between|\s+among|\s+with|$)/i,
+  );
   if (forMatch) out.title = capitalise((forMatch[1] ?? "").trim());
   const splitWith = splitNames(t.toLowerCase(), members, me);
   if (splitWith) out.splitWith = splitWith;
@@ -56,14 +64,17 @@ export function ruleParse(text: string, members: string[], me: string): ParsedEx
     // "450 dinner" has no "for …", so the category word becomes the title.
     out.title ??= capitalise(t.match(category[1])?.[0] ?? category[0]);
   }
-  if (/\byesterday\b/i.test(t)) out.date = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
+  if (/\byesterday\b/i.test(t))
+    out.date = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
   // Confident enough to skip AI only if we got an amount and a title.
   return out.title ? out : null;
 }
 
 /** The mark before the number ("$40") or the word after it ("40 usd", "40 euros"); rupees otherwise. */
 function currencyMark(t: string, amt: RegExpMatchArray): "USD" | "EUR" | undefined {
-  const after = t.slice((amt.index ?? 0) + amt[0].length).match(/^\s*(?:usd|dollars?|eur|euros?)\b/i)?.[0] ?? "";
+  const after =
+    t.slice((amt.index ?? 0) + amt[0].length).match(/^\s*(?:usd|dollars?|eur|euros?)\b/i)?.[0] ??
+    "";
   const mark = amt[0] + after;
   if (/€|eur/i.test(mark)) return "EUR";
   if (/\$|usd|dollar/i.test(mark)) return "USD";
@@ -92,10 +103,16 @@ function splitNames(lower: string, members: string[], me: string): string[] | un
  * number that isn't a day, night, head or time count ("Day 2 dinner 2400" → 2400, not 2).
  */
 function pickAmount(t: string): RegExpMatchArray | null {
-  const all = [...t.matchAll(/(?:(?<![a-z])(?:₹|rs\.?|inr|\$|usd|€|eur))?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:k\b)?/gi)];
+  const all = [
+    ...t.matchAll(
+      /(?:(?<![a-z])(?:₹|rs\.?|inr|\$|usd|€|eur))?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:k\b)?/gi,
+    ),
+  ];
   const isCount = (m: RegExpMatchArray) =>
     /(?:\b(?:day|night|room|seat|table|no\.?)|#)\s*$/i.test(t.slice(0, m.index)) ||
-    /^\s*(?:people|persons?|pax|adults?|kids|nights?|days?|hrs?|hours?|am|pm)\b/i.test(t.slice((m.index ?? 0) + m[0].length));
+    /^\s*(?:people|persons?|pax|adults?|kids|nights?|days?|hrs?|hours?|am|pm)\b/i.test(
+      t.slice((m.index ?? 0) + m[0].length),
+    );
   const marked = all.find((m) => /₹|rs|inr|\$|usd|€|eur|\d\s*k\b/i.test(m[0]));
   return marked ?? all.find((m) => !isCount(m)) ?? null;
 }
@@ -111,7 +128,10 @@ export async function aiFetch(task: string, body: unknown): Promise<Response> {
     .catch(() => undefined);
   return fetch(`/api/ai/${task}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify(body),
   });
 }
@@ -123,7 +143,12 @@ async function post<T>(task: string, body: unknown): Promise<T> {
   return j as T;
 }
 
-export async function parseExpenseText(text: string, members: string[], currency: string, me: string): Promise<{ data: ParsedExpense; source: string }> {
+export async function parseExpenseText(
+  text: string,
+  members: string[],
+  currency: string,
+  me: string,
+): Promise<{ data: ParsedExpense; source: string }> {
   const local = ruleParse(text, members, me);
   if (local) return { data: local, source: "rules" };
   try {
@@ -131,7 +156,14 @@ export async function parseExpenseText(text: string, members: string[], currency
   } catch (e) {
     // Last resort: at least take the amount.
     const n = text.match(/\d[\d,]*(?:\.\d+)?/);
-    if (n) return { data: { amount: Number(n[0].replace(/,/g, "")), title: text.replace(n[0], "").trim().slice(0, 40) || undefined }, source: "rules" };
+    if (n)
+      return {
+        data: {
+          amount: Number(n[0].replace(/,/g, "")),
+          title: text.replace(n[0], "").trim().slice(0, 40) || undefined,
+        },
+        source: "rules",
+      };
     throw e;
   }
 }
@@ -147,7 +179,10 @@ async function toDataUrl(file: File, max = 1280): Promise<string> {
   return c.toDataURL("image/jpeg", 0.8);
 }
 
-export async function scanReceipt(file: File, currency: string): Promise<{ data: ParsedExpense; source: string }> {
+export async function scanReceipt(
+  file: File,
+  currency: string,
+): Promise<{ data: ParsedExpense; source: string }> {
   const image = await toDataUrl(file);
   try {
     return await post("receipt", { image, currency, today: today() });
@@ -174,7 +209,9 @@ export function totalFromText(text: string): ParsedExpense {
       .filter((s) => s.includes(".") || s.length >= 3)
       .map((s) => Number(s.replace(/,/g, "")))
       .filter((n) => n > 0 && n < 1e7);
-  const totalLine = [...lines].reverse().find((l) => /grand\s*total|total|amount\s*due|net\s*payable/i.test(l) && num(l).length);
+  const totalLine = [...lines]
+    .reverse()
+    .find((l) => /grand\s*total|total|amount\s*due|net\s*payable/i.test(l) && num(l).length);
   const amount = totalLine ? Math.max(...num(totalLine)) : Math.max(0, ...lines.flatMap(num));
   const title = lines.find((l) => /[a-z]{3,}/i.test(l))?.slice(0, 40);
   return { amount: amount || undefined, title };
@@ -188,7 +225,10 @@ export interface InsightsResult {
 }
 
 /** One AI call per click, and only when the numbers changed since the last answer (cached by hash). */
-export async function fetchInsights(hash: string, data: unknown): Promise<{ data: InsightsResult; source: string; cached?: boolean }> {
+export async function fetchInsights(
+  hash: string,
+  data: unknown,
+): Promise<{ data: InsightsResult; source: string; cached?: boolean }> {
   return post("insights", { hash, data });
 }
 
@@ -198,6 +238,12 @@ export interface ChatTurn {
 }
 
 /** One AI call per question: the compact trip context plus the last few messages. */
-export async function askTripAI(context: string, messages: ChatTurn[]): Promise<{ data: { reply: string }; source: string }> {
-  return post("chat", { context: context.slice(0, 9000), messages: messages.slice(-10).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })) });
+export async function askTripAI(
+  context: string,
+  messages: ChatTurn[],
+): Promise<{ data: { reply: string }; source: string }> {
+  return post("chat", {
+    context: context.slice(0, 9000),
+    messages: messages.slice(-10).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })),
+  });
 }

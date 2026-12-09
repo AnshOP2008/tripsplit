@@ -21,7 +21,8 @@ export type Target = { scope: "group"; section: string } | { scope: "dm"; withUi
 
 export const dmUidsFor = (a: string, b: string) => [a, b].sort();
 
-export type NewMessage = Pick<Message, "kind"> & Partial<Pick<Message, "text" | "image" | "replyTo" | "poll" | "bill">>;
+export type NewMessage = Pick<Message, "kind"> &
+  Partial<Pick<Message, "text" | "image" | "replyTo" | "poll" | "bill">>;
 
 export async function sendMessage(tripId: string, author: Author, target: Target, m: NewMessage) {
   const base = {
@@ -46,7 +47,12 @@ export async function sendMessage(tripId: string, author: Author, target: Target
   return ref.id;
 }
 
-export async function createChannel(tripId: string, uid: string, name: string, emoji: string): Promise<string> {
+export async function createChannel(
+  tripId: string,
+  uid: string,
+  name: string,
+  emoji: string,
+): Promise<string> {
   const clean = name
     .trim()
     .toLowerCase()
@@ -55,7 +61,12 @@ export async function createChannel(tripId: string, uid: string, name: string, e
     .replace(/\s+/g, "-")
     .slice(0, 30);
   if (!clean) throw new Error("Give the section a name");
-  const c: Omit<Channel, "id"> = { name: clean, emoji: emoji || "📌", createdBy: uid, createdAt: Date.now() };
+  const c: Omit<Channel, "id"> = {
+    name: clean,
+    emoji: emoji || "📌",
+    createdBy: uid,
+    createdAt: Date.now(),
+  };
   const ref = await addDoc(collection(firestore(), "trips", tripId, "channels"), c);
   return ref.id;
 }
@@ -63,10 +74,17 @@ export async function createChannel(tripId: string, uid: string, name: string, e
 /** One vote per person; voting again moves it, voting the same option again removes it. */
 export async function vote(tripId: string, m: Message, uid: string, optionId: string) {
   const current = m.votes?.[uid];
-  await updateDoc(msgDoc(tripId, m.id), { [`votes.${uid}`]: current === optionId ? deleteField() : optionId });
+  await updateDoc(msgDoc(tripId, m.id), {
+    [`votes.${uid}`]: current === optionId ? deleteField() : optionId,
+  });
 }
 
-export async function setClaim(tripId: string, messageId: string, uid: string, claim: Claim | null) {
+export async function setClaim(
+  tripId: string,
+  messageId: string,
+  uid: string,
+  claim: Claim | null,
+) {
   await updateDoc(msgDoc(tripId, messageId), { [`claims.${uid}`]: claim ?? deleteField() });
 }
 
@@ -75,12 +93,22 @@ export async function setPinned(tripId: string, messageId: string, pinned: boole
 }
 
 export async function deleteMessage(tripId: string, messageId: string) {
-  await updateDoc(msgDoc(tripId, messageId), { deleted: true, text: "", image: null, pinned: false });
+  await updateDoc(msgDoc(tripId, messageId), {
+    deleted: true,
+    text: "",
+    image: null,
+    pinned: false,
+  });
 }
 
 export const newOptionId = () => nanoid(6);
 
 /** Record on the bill message that it became an expense (only the payer, the poster or an admin). */
-export async function markBillAdded(tripId: string, m: Message, expenseId: string, remainder: "payer" | "equal") {
+export async function markBillAdded(
+  tripId: string,
+  m: Message,
+  expenseId: string,
+  remainder: "payer" | "equal",
+) {
   await updateDoc(msgDoc(tripId, m.id), { bill: { ...m.bill, expenseId, remainder } });
 }

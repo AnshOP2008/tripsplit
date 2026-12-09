@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { at } from "../support/at";
 import { estimateRoute, haversine } from "@/lib/geo";
-import { googleFlights, googleMapsDirections, suggestMode, suggestTimes } from "@/lib/route-suggest";
+import {
+  googleFlights,
+  googleMapsDirections,
+  suggestMode,
+  suggestTimes,
+} from "@/lib/route-suggest";
 
 /** A point `km` kilometres due north of (20, 75) — one degree of latitude is ~111.19 km. */
 const base = { lat: 20, lng: 75 };
@@ -57,7 +62,8 @@ describe("suggestMode: thresholds and invariants", () => {
 });
 
 describe("suggestTimes: rounding, defaults and invalid input", () => {
-  const stops = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `s${i}`, arriveAt: null, departAt: null }));
+  const stops = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ id: `s${i}`, arriveAt: null, departAt: null }));
 
   it("rounds the first arrival up to the next quarter hour even with a zero-length leg", () => {
     const start = Date.UTC(2026, 0, 1, 9, 7);
@@ -80,7 +86,11 @@ describe("suggestTimes: rounding, defaults and invalid input", () => {
   });
 
   it("keeps the first stop's own arrival and leaves the last stop without a leave time", () => {
-    const out = suggestTimes([{ id: "a", arriveAt: 42 }, { id: "b" }, { id: "c" }], [600, 600], Q * 100);
+    const out = suggestTimes(
+      [{ id: "a", arriveAt: 42 }, { id: "b" }, { id: "c" }],
+      [600, 600],
+      Q * 100,
+    );
     expect(at(out, 0)).toEqual({ id: "a", arriveAt: 42, departAt: Q * 100 });
     expect(out.at(-1)!.departAt).toBeNull();
     expect(out.map((x) => x.id)).toEqual(["a", "b", "c"]);
@@ -88,16 +98,20 @@ describe("suggestTimes: rounding, defaults and invalid input", () => {
 
   it("property: every later arrival is on a quarter hour and no earlier than leaving the previous stop plus travel", () => {
     fc.assert(
-      fc.property(fc.array(fc.integer({ min: 0, max: 20_000 }), { minLength: 1, maxLength: 8 }), fc.integer({ min: 0, max: 10 ** 12 }), (legs, start) => {
-        const out = suggestTimes(stops(legs.length + 1), legs, start);
-        expect(out).toHaveLength(legs.length + 1);
-        for (let i = 1; i < out.length; i++) {
-          const prevLeave = at(out, i - 1).departAt!;
-          expect(at(out, i).arriveAt! % Q).toBe(0);
-          expect(at(out, i).arriveAt!).toBeGreaterThanOrEqual(prevLeave + at(legs, i - 1) * 1000);
-          expect(at(out, i).arriveAt! - (prevLeave + at(legs, i - 1) * 1000)).toBeLessThan(Q);
-        }
-      }),
+      fc.property(
+        fc.array(fc.integer({ min: 0, max: 20_000 }), { minLength: 1, maxLength: 8 }),
+        fc.integer({ min: 0, max: 10 ** 12 }),
+        (legs, start) => {
+          const out = suggestTimes(stops(legs.length + 1), legs, start);
+          expect(out).toHaveLength(legs.length + 1);
+          for (let i = 1; i < out.length; i++) {
+            const prevLeave = at(out, i - 1).departAt!;
+            expect(at(out, i).arriveAt! % Q).toBe(0);
+            expect(at(out, i).arriveAt!).toBeGreaterThanOrEqual(prevLeave + at(legs, i - 1) * 1000);
+            expect(at(out, i).arriveAt! - (prevLeave + at(legs, i - 1) * 1000)).toBeLessThan(Q);
+          }
+        },
+      ),
     );
   });
 });
@@ -123,7 +137,8 @@ describe("Google Maps and Flights links", () => {
   });
 
   it("maps every travel mode onto a Google Maps travel mode", () => {
-    const mode = (m: Parameters<typeof googleMapsDirections>[1]) => new URL(googleMapsDirections(pts, m)).searchParams.get("travelmode");
+    const mode = (m: Parameters<typeof googleMapsDirections>[1]) =>
+      new URL(googleMapsDirections(pts, m)).searchParams.get("travelmode");
     expect(mode("walk")).toBe("walking");
     for (const m of ["bus", "train", "metro", "ferry"] as const) expect(mode(m)).toBe("transit");
     for (const m of ["car", "bike", "flight"] as const) expect(mode(m)).toBe("driving");

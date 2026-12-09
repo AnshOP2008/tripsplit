@@ -71,7 +71,12 @@ export interface ExplainLine {
 }
 
 /** "Why do I owe ₹X?" — every line that moved one member's balance, in time order. */
-export function explainBalance(memberId: MemberId, members: MemberInfo[], expenses: ExpenseInput[], settlements: SettlementInput[] = []): ExplainLine[] {
+export function explainBalance(
+  memberId: MemberId,
+  members: MemberInfo[],
+  expenses: ExpenseInput[],
+  settlements: SettlementInput[] = [],
+): ExplainLine[] {
   const lines: Omit<ExplainLine, "running">[] = [];
   for (const e of expenses) {
     const shares = computeBaseShares(e, members);
@@ -79,12 +84,38 @@ export function explainBalance(memberId: MemberId, members: MemberInfo[], expens
     const share = shares.get(memberId) ?? 0;
     if (paid === 0 && share === 0) continue;
     const explicit = e.participants.find((p) => p.memberId === memberId)?.explicit;
-    lines.push({ kind: "expense", id: e.id, title: e.title, at: e.spentAt, paid, share, delta: paid - share, explicit });
+    lines.push({
+      kind: "expense",
+      id: e.id,
+      title: e.title,
+      at: e.spentAt,
+      paid,
+      share,
+      delta: paid - share,
+      explicit,
+    });
   }
   for (const s of settlements) {
-    if (s.from === memberId) lines.push({ kind: "settlement", id: s.id, title: "Settlement paid", at: s.paidAt, paid: s.amount, share: 0, delta: s.amount });
+    if (s.from === memberId)
+      lines.push({
+        kind: "settlement",
+        id: s.id,
+        title: "Settlement paid",
+        at: s.paidAt,
+        paid: s.amount,
+        share: 0,
+        delta: s.amount,
+      });
     else if (s.to === memberId)
-      lines.push({ kind: "settlement", id: s.id, title: "Settlement received", at: s.paidAt, paid: 0, share: s.amount, delta: -s.amount });
+      lines.push({
+        kind: "settlement",
+        id: s.id,
+        title: "Settlement received",
+        at: s.paidAt,
+        paid: 0,
+        share: s.amount,
+        delta: -s.amount,
+      });
   }
   lines.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
   let running = 0;
@@ -95,7 +126,10 @@ export function explainBalance(memberId: MemberId, members: MemberInfo[], expens
 }
 
 /** "Who pays next?" — the person who currently owes the most should pick up the next bill. */
-export function whoPaysNext(balances: Map<MemberId, MemberBalance>, activeIds?: Set<MemberId>): MemberId | null {
+export function whoPaysNext(
+  balances: Map<MemberId, MemberBalance>,
+  activeIds?: Set<MemberId>,
+): MemberId | null {
   let best: MemberBalance | null = null;
   for (const b of balances.values()) {
     if (activeIds && !activeIds.has(b.memberId)) continue;

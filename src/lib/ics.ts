@@ -32,7 +32,8 @@ const nextDay = (ymd: string) => {
   return d.toISOString().slice(0, 10).replace(/-/g, "");
 };
 /** Escape text values and fold long lines (75 octets) as the spec requires. */
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const esc = (s: string) =>
+  s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const utf8 = new TextEncoder();
 /** Fold at 75 UTF-8 bytes per line (RFC 5545), never splitting a character or emoji. */
 const fold = (line: string) => {
@@ -53,7 +54,12 @@ const fold = (line: string) => {
   return out.join("\r\n");
 };
 
-export function buildIcs(trip: IcsTrip, stops: IcsStop[], legs: { fromId: string; toId: string; mode: string }[], now = Date.now()): string {
+export function buildIcs(
+  trip: IcsTrip,
+  stops: IcsStop[],
+  legs: { fromId: string; toId: string; mode: string }[],
+  now = Date.now(),
+): string {
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -62,12 +68,33 @@ export function buildIcs(trip: IcsTrip, stops: IcsStop[], legs: { fromId: string
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${esc(trip.name)}`,
   ];
-  const event = (uid: string, start: string[], end: string[], summary: string, extra: string[] = []) =>
-    lines.push("BEGIN:VEVENT", `UID:${uid}@tripsplit`, `DTSTAMP:${utc(now)}`, ...start, ...end, `SUMMARY:${esc(summary)}`, ...extra, "END:VEVENT");
+  const event = (
+    uid: string,
+    start: string[],
+    end: string[],
+    summary: string,
+    extra: string[] = [],
+  ) =>
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${uid}@tripsplit`,
+      `DTSTAMP:${utc(now)}`,
+      ...start,
+      ...end,
+      `SUMMARY:${esc(summary)}`,
+      ...extra,
+      "END:VEVENT",
+    );
 
-  event(`trip-${trip.id}`, [`DTSTART;VALUE=DATE:${date(trip.startDate)}`], [`DTEND;VALUE=DATE:${nextDay(trip.endDate)}`], `🧳 ${trip.name}`, [
-    `DESCRIPTION:${esc(`${trip.origin} → ${trip.destination}: ${stops.map((s) => s.name).join(" → ")}`)}`,
-  ]);
+  event(
+    `trip-${trip.id}`,
+    [`DTSTART;VALUE=DATE:${date(trip.startDate)}`],
+    [`DTEND;VALUE=DATE:${nextDay(trip.endDate)}`],
+    `🧳 ${trip.name}`,
+    [
+      `DESCRIPTION:${esc(`${trip.origin} → ${trip.destination}: ${stops.map((s) => s.name).join(" → ")}`)}`,
+    ],
+  );
   stops.forEach((s, i) => {
     if (s.arriveAt) {
       const end = s.departAt && s.departAt > s.arriveAt ? s.departAt : s.arriveAt + 3_600_000;
@@ -79,8 +106,14 @@ export function buildIcs(trip: IcsTrip, stops: IcsStop[], legs: { fromId: string
     const next = stops[i + 1];
     if (next && s.departAt) {
       const mode = legs.find((l) => l.fromId === s.id && l.toId === next.id)?.mode ?? "car";
-      const end = next.arriveAt && next.arriveAt > s.departAt ? next.arriveAt : s.departAt + 3_600_000;
-      event(`leg-${s.id}-${next.id}`, [`DTSTART:${utc(s.departAt)}`], [`DTEND:${utc(end)}`], `${s.name} → ${next.name} (${mode})`);
+      const end =
+        next.arriveAt && next.arriveAt > s.departAt ? next.arriveAt : s.departAt + 3_600_000;
+      event(
+        `leg-${s.id}-${next.id}`,
+        [`DTSTART:${utc(s.departAt)}`],
+        [`DTEND:${utc(end)}`],
+        `${s.name} → ${next.name} (${mode})`,
+      );
     }
   });
   lines.push("END:VCALENDAR");

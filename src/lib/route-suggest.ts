@@ -7,9 +7,17 @@ type LatLng = { lat: number; lng: number };
  * The quickest sensible way to travel between two points, from typical door-to-door speeds
  * (including getting to the station or airport). Deterministic: no network, no AI.
  */
-export function suggestMode(a: LatLng, b: LatLng): { mode: TravelMode; durationS: number; reason: string } {
+export function suggestMode(
+  a: LatLng,
+  b: LatLng,
+): { mode: TravelMode; durationS: number; reason: string } {
   const km = haversine(a, b) / 1000;
-  if (km < 2) return { mode: "walk", durationS: estimateRoute(a, b, "walk").durationS, reason: "Close enough to walk" };
+  if (km < 2)
+    return {
+      mode: "walk",
+      durationS: estimateRoute(a, b, "walk").durationS,
+      reason: "Close enough to walk",
+    };
   const candidates: TravelMode[] = ["car"];
   let best: TravelMode = "car";
   if (km >= 80) candidates.push("train");
@@ -55,7 +63,9 @@ export function suggestTimes(
 ): TimeSuggestion[] {
   const [first] = stops;
   if (!first) return [];
-  const out: TimeSuggestion[] = [{ id: first.id, arriveAt: first.arriveAt ?? null, departAt: startAt }];
+  const out: TimeSuggestion[] = [
+    { id: first.id, arriveAt: first.arriveAt ?? null, departAt: startAt },
+  ];
   let t = startAt;
   for (const [i, s] of stops.entries()) {
     if (i === 0) continue;
@@ -64,7 +74,8 @@ export function suggestTimes(
       out.push({ id: s.id, arriveAt: arrive, departAt: null });
       break;
     }
-    const planned = s.arriveAt && s.departAt && s.departAt > s.arriveAt ? s.departAt - s.arriveAt : null;
+    const planned =
+      s.arriveAt && s.departAt && s.departAt > s.arriveAt ? s.departAt - s.arriveAt : null;
     const depart = arrive + (planned ?? defaultStayH * 3_600_000);
     out.push({ id: s.id, arriveAt: arrive, departAt: depart });
     t = depart;
@@ -72,7 +83,12 @@ export function suggestTimes(
   return out;
 }
 
-const gmMode = (m: TravelMode) => (m === "walk" ? "walking" : m === "bus" || m === "train" || m === "metro" || m === "ferry" ? "transit" : "driving");
+const gmMode = (m: TravelMode) =>
+  m === "walk"
+    ? "walking"
+    : m === "bus" || m === "train" || m === "metro" || m === "ferry"
+      ? "transit"
+      : "driving";
 
 /** Free Google Maps directions link (no API key): opens the Maps app on phones. */
 export function googleMapsDirections(points: LatLng[], mode: TravelMode = "car"): string {

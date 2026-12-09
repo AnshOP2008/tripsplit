@@ -17,15 +17,34 @@ interface Props {
 }
 
 /** AI helpers for a new expense: scan a receipt photo, or fill the form from a plain-English sentence. */
-export function ExpenseAiFill({ open, onToggleOpen, text, onText, busy, onSubmitText, onScan }: Props) {
+export function ExpenseAiFill({
+  open,
+  onToggleOpen,
+  text,
+  onText,
+  busy,
+  onSubmitText,
+  onScan,
+}: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} disabled={!!busy} aria-label="Scan a receipt">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => fileRef.current?.click()}
+          disabled={!!busy}
+          aria-label="Scan a receipt"
+        >
           {busy === "scan" ? <Spinner /> : <Camera />} Scan receipt
         </Button>
-        <Button type="button" variant={open ? "secondary" : "outline"} onClick={onToggleOpen} aria-expanded={open}>
+        <Button
+          type="button"
+          variant={open ? "secondary" : "outline"}
+          onClick={onToggleOpen}
+          aria-expanded={open}
+        >
           <Wand2 /> Plain English
         </Button>
       </div>
@@ -44,7 +63,14 @@ export function ExpenseAiFill({ open, onToggleOpen, text, onText, busy, onSubmit
             placeholder="“Riya paid 2400 for dinner, split all”"
             aria-label="Describe the expense in words"
           />
-          <Button type="submit" variant="secondary" size="icon" className="size-[42px]" disabled={!text.trim() || !!busy} aria-label="Fill the form from text">
+          <Button
+            type="submit"
+            variant="secondary"
+            size="icon"
+            className="size-[42px]"
+            disabled={!text.trim() || !!busy}
+            aria-label="Fill the form from text"
+          >
             {busy === "text" ? <Spinner /> : <Sparkles />}
           </Button>
         </form>
@@ -62,7 +88,8 @@ export function ExpenseAiFill({ open, onToggleOpen, text, onText, busy, onSubmit
         }}
       />
       <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-        <Sparkles className="size-3" /> AI only fills the form. You confirm; the split maths is TripSplit’s own code.
+        <Sparkles className="size-3" /> AI only fills the form. You confirm; the split maths is
+        TripSplit’s own code.
       </p>
     </div>
   );

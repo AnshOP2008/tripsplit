@@ -30,13 +30,20 @@ export async function searchPlaces(q: string): Promise<Place[]> {
   if (query.length < 2) return [];
   try {
     type Photon = {
-      features: { geometry: { coordinates: [number, number] }; properties: { name?: string; city?: string; state?: string; country?: string } }[];
+      features: {
+        geometry: { coordinates: [number, number] };
+        properties: { name?: string; city?: string; state?: string; country?: string };
+      }[];
     };
-    const d = await fetchJson<Photon>(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6&lang=en`);
+    const d = await fetchJson<Photon>(
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6&lang=en`,
+    );
     const out = d.features.map((f) => {
       const p = f.properties;
       const name = p.name ?? p.city ?? query;
-      const label = [name, p.city && p.city !== name ? p.city : null, p.state, p.country].filter(Boolean).join(", ");
+      const label = [name, p.city && p.city !== name ? p.city : null, p.state, p.country]
+        .filter(Boolean)
+        .join(", ");
       return { name, label, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
     });
     if (out.length) return dedupe(out);
@@ -45,7 +52,9 @@ export async function searchPlaces(q: string): Promise<Place[]> {
   }
   try {
     type Nom = { display_name: string; name?: string; lat: string; lon: string }[];
-    const d = await fetchJson<Nom>(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(query)}`);
+    const d = await fetchJson<Nom>(
+      `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(query)}`,
+    );
     return d.map((x) => ({
       name: x.name || x.display_name.split(",")[0] || "",
       label: x.display_name.split(",").slice(0, 3).join(","),
@@ -63,12 +72,17 @@ function dedupe(list: Place[]) {
 }
 
 /** Great-circle distance in metres. */
-export function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+export function haversine(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
   const R = 6371e3;
   const toRad = (x: number) => (x * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
@@ -96,7 +110,11 @@ export interface RouteResult {
  * Real road routing for car / bike (two-wheeler) / walk via the public OSRM servers,
  * straight-line estimate with typical speeds for train / bus / flight / ferry, and as fallback.
  */
-export async function routeBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }, mode: TravelMode): Promise<RouteResult> {
+export async function routeBetween(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+  mode: TravelMode,
+): Promise<RouteResult> {
   const profile = OSRM_PROFILE[mode];
   if (profile) {
     try {
@@ -110,10 +128,22 @@ export async function routeBetween(a: { lat: number; lng: number }, b: { lat: nu
 }
 
 /** Modes that follow roads or footpaths, and the OSRM profile that routes them. */
-const OSRM_PROFILE: Partial<Record<TravelMode, string>> = { car: "routed-car", bus: "routed-car", bike: "routed-car", walk: "routed-foot" };
+const OSRM_PROFILE: Partial<Record<TravelMode, string>> = {
+  car: "routed-car",
+  bus: "routed-car",
+  bike: "routed-car",
+  walk: "routed-foot",
+};
 
-async function roadRoute(a: { lat: number; lng: number }, b: { lat: number; lng: number }, mode: TravelMode, profile: string): Promise<RouteResult | null> {
-  type Osrm = { routes: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] };
+async function roadRoute(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+  mode: TravelMode,
+  profile: string,
+): Promise<RouteResult | null> {
+  type Osrm = {
+    routes: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[];
+  };
   const url = `https://routing.openstreetmap.de/${profile}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=simplified&geometries=geojson`;
   const r = (await fetchJson<Osrm>(url, 8000)).routes[0];
   if (!r) return null;
@@ -134,7 +164,11 @@ function roadDuration(mode: TravelMode, distanceM: number, osrmSeconds: number):
   return osrmSeconds;
 }
 
-export function estimateRoute(a: { lat: number; lng: number }, b: { lat: number; lng: number }, mode: TravelMode): RouteResult {
+export function estimateRoute(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+  mode: TravelMode,
+): RouteResult {
   const p = MODE_PROFILE[mode];
   const distanceM = haversine(a, b) * p.detour;
   return {
@@ -180,7 +214,11 @@ function thin(path: [number, number][], max = 150): [number, number][] {
 const round5 = (x: number) => Math.round(x * 1e5) / 1e5;
 
 export function formatDistance(m: number) {
-  return m >= 10_000 ? `${Math.round(m / 1000)} km` : m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
+  return m >= 10_000
+    ? `${Math.round(m / 1000)} km`
+    : m >= 1000
+      ? `${(m / 1000).toFixed(1)} km`
+      : `${Math.round(m)} m`;
 }
 export function formatDuration(s: number) {
   const mins = Math.round(s / 60);

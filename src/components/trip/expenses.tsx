@@ -72,7 +72,10 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
 
   const total = sumBase(ctx.expenses);
   const shown = sumBase(filtered);
-  const byCat = CATEGORIES.map((c) => ({ c, v: sumBase(ctx.expenses.filter((e) => e.category === c)) })).filter((x) => x.v > 0);
+  const byCat = CATEGORIES.map((c) => ({
+    c,
+    v: sumBase(ctx.expenses.filter((e) => e.category === c)),
+  })).filter((x) => x.v > 0);
   const fixed = ctx.expenses.filter((e) => e.isFixed);
 
   if (ctx.expenses.length === 0)
@@ -89,7 +92,8 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
             )
           }
         >
-          Add the first one, or scan a receipt and we&apos;ll fill it in. Pre-booked hotels and tickets can go in now as fixed costs. Tip: press{" "}
+          Add the first one, or scan a receipt and we&apos;ll fill it in. Pre-booked hotels and
+          tickets can go in now as fixed costs. Tip: press{" "}
           <kbd className="rounded border px-1">N</kbd>.
         </EmptyState>
       </div>
@@ -119,7 +123,10 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
 
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Search
+              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -128,7 +135,12 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
               aria-label="Search expenses"
             />
           </div>
-          <NativeSelect className="w-auto" value={who} onChange={(e) => setWho(e.target.value)} aria-label="Filter by person">
+          <NativeSelect
+            className="w-auto"
+            value={who}
+            onChange={(e) => setWho(e.target.value)}
+            aria-label="Filter by person"
+          >
             <option value="all">Everyone</option>
             {ctx.members.map((m) => (
               <option key={m.id} value={m.id}>
@@ -136,7 +148,13 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
               </option>
             ))}
           </NativeSelect>
-          <Button variant="outline" size="icon" className="size-[42px]" aria-label="Download expenses as CSV" onClick={() => downloadCsv(ctx)}>
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-[42px]"
+            aria-label="Download expenses as CSV"
+            onClick={() => downloadCsv(ctx)}
+          >
             <Download />
           </Button>
         </div>
@@ -157,7 +175,9 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
                 onClick={() => setCat(c)}
                 className={cn(
                   "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[8px] border-2 px-3 text-sm font-semibold transition-colors",
-                  on ? "border-ink bg-primary text-primary-foreground" : "border-ink bg-card hover:bg-muted",
+                  on
+                    ? "border-ink bg-primary text-primary-foreground"
+                    : "border-ink bg-card hover:bg-muted",
                 )}
               >
                 {M && <M.icon className="size-4" style={{ color: on ? undefined : M.color }} />}
@@ -168,16 +188,26 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
         </div>
 
         {dup && dupDismissed !== dup.a.id && (
-          <div className="flex items-center gap-2.5 rounded-[10px] border-2 border-warning bg-warning/10 px-3 py-2 text-sm" role="status">
+          <div
+            className="flex items-center gap-2.5 rounded-[10px] border-2 border-warning bg-warning/10 px-3 py-2 text-sm"
+            role="status"
+          >
             <AlertTriangle className="size-4 shrink-0 text-warning" />
             <p className="min-w-0 flex-1">
-              Looks like <b>{ctx.memberById.get(dup.a.paidBy)?.name}</b> may have added <b>{dup.a.title}</b>{" "}
-              <Money minor={dup.a.amount} currency={dup.a.currency} className="font-semibold" /> twice.
+              Looks like <b>{ctx.memberById.get(dup.a.paidBy)?.name}</b> may have added{" "}
+              <b>{dup.a.title}</b>{" "}
+              <Money minor={dup.a.amount} currency={dup.a.currency} className="font-semibold" />{" "}
+              twice.
             </p>
             <Button size="sm" variant="outline" onClick={() => setQ(dup.a.title)}>
               Review
             </Button>
-            <Button size="icon-sm" variant="ghost" aria-label="Dismiss duplicate warning" onClick={() => setDupDismissed(dup.a.id)}>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Dismiss duplicate warning"
+              onClick={() => setDupDismissed(dup.a.id)}
+            >
               <X />
             </Button>
           </div>
@@ -196,7 +226,8 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
             <section key={day} className="space-y-2">
               <h3 className="flex items-baseline gap-2">
                 <span className="eyebrow">
-                  Day {tripDayNumber(first.spentAt, trip.startDate, trip.timeZone)} · {formatDay(first.spentAt, trip.timeZone)}
+                  Day {tripDayNumber(first.spentAt, trip.startDate, trip.timeZone)} ·{" "}
+                  {formatDay(first.spentAt, trip.timeZone)}
                 </span>
                 <span className="ml-auto text-xs font-semibold text-muted-foreground tabular">
                   <Money minor={sumBase(list)} currency={ctx.currency} />
@@ -219,7 +250,16 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
             <div className="relative size-28 shrink-0">
               <ResponsiveContainer>
                 <PieChart>
-                  <Pie data={byCat} dataKey="v" nameKey="c" innerRadius="62%" outerRadius="100%" stroke="var(--card)" strokeWidth={2} isAnimationActive={false}>
+                  <Pie
+                    data={byCat}
+                    dataKey="v"
+                    nameKey="c"
+                    innerRadius="62%"
+                    outerRadius="100%"
+                    stroke="var(--card)"
+                    strokeWidth={2}
+                    isAnimationActive={false}
+                  >
                     {byCat.map((x) => (
                       <Cell key={x.c} fill={CATEGORY_META[x.c].color} />
                     ))}
@@ -251,7 +291,9 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
         </Card>
         <Card className="gap-2">
           <h2 className="px-(--card-spacing) font-heading text-base font-bold">Fixed costs</h2>
-          <p className="px-(--card-spacing) text-xs text-muted-foreground">Booked up front, split among the people chosen.</p>
+          <p className="px-(--card-spacing) text-xs text-muted-foreground">
+            Booked up front, split among the people chosen.
+          </p>
           {fixed.length > 0 && (
             <ul className="divide-y px-(--card-spacing) text-sm">
               {fixed.map((e) => (
@@ -273,7 +315,11 @@ export function ExpensesTab({ onAdd, initialQuery }: { onAdd: () => void; initia
         </Card>
       </aside>
 
-      <ExpenseSheet open={!!editing} onOpenChange={(o) => !o && setEditing(null)} expense={editing} />
+      <ExpenseSheet
+        open={!!editing}
+        onOpenChange={(o) => !o && setEditing(null)}
+        expense={editing}
+      />
     </div>
   );
 }

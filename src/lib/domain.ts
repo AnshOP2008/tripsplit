@@ -55,7 +55,16 @@ export interface JoinRequest {
   claimMemberId?: string | null;
 }
 
-export const TRAVEL_MODES = ["car", "bus", "train", "flight", "bike", "walk", "ferry", "metro"] as const;
+export const TRAVEL_MODES = [
+  "car",
+  "bus",
+  "train",
+  "flight",
+  "bike",
+  "walk",
+  "ferry",
+  "metro",
+] as const;
 export type TravelMode = (typeof TRAVEL_MODES)[number];
 
 /** True when `value` is one of the known travel modes. */
@@ -175,7 +184,18 @@ export interface Activity {
   undo?: { collection: string; docId: string; before: Record<string, unknown> | null } | null;
 }
 
-export const MEMBER_COLORS = ["#6366F1", "#EC4899", "#F59E0B", "#10B981", "#0EA5E9", "#8B5CF6", "#EF4444", "#14B8A6", "#F97316", "#84CC16"];
+export const MEMBER_COLORS = [
+  "#6366F1",
+  "#EC4899",
+  "#F59E0B",
+  "#10B981",
+  "#0EA5E9",
+  "#8B5CF6",
+  "#EF4444",
+  "#14B8A6",
+  "#F97316",
+  "#84CC16",
+];
 
 // ---------------------------------------------------------------- chat
 

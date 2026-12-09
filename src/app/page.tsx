@@ -10,7 +10,13 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Avatar, Logo, ThemeToggle, Spinner } from "@/components/bits";
 import { NameDialog } from "@/components/name-dialog";
-import { distinctTrips, rememberTrip, useRecentTrips, useSession, type RecentTrip } from "@/lib/session";
+import {
+  distinctTrips,
+  rememberTrip,
+  useRecentTrips,
+  useSession,
+  type RecentTrip,
+} from "@/lib/session";
 import { createDemoTrip } from "@/lib/db/demo";
 import { createExampleTrip } from "@/lib/db/examples";
 import { useResetOnLeave, withTimeout } from "@/lib/use-reset-on-leave";
@@ -54,12 +60,24 @@ export default function Home() {
       const user = await ensureSignedIn();
       const actor = { uid: user.uid, name: VISITOR_NAME };
       const make = key === DEMO_KEY ? createDemoTrip(actor) : createExampleTrip(actor, key);
-      const id = await withTimeout(make, CREATE_TIMEOUT_MS, "The server is taking too long to answer. Check your connection and try again.");
-      rememberTrip({ id, name: `${ex.name} (demo)`, emoji: ex.emoji, at: Date.now(), example: key });
+      const id = await withTimeout(
+        make,
+        CREATE_TIMEOUT_MS,
+        "The server is taking too long to answer. Check your connection and try again.",
+      );
+      rememberTrip({
+        id,
+        name: `${ex.name} (demo)`,
+        emoji: ex.emoji,
+        at: Date.now(),
+        example: key,
+      });
       if (!name) setName(VISITOR_NAME);
       router.push(`/trip/${id}`);
     } catch (e) {
-      toast.error("Couldn't create the example trip", { description: e instanceof Error ? e.message : String(e) });
+      toast.error("Couldn't create the example trip", {
+        description: e instanceof Error ? e.message : String(e),
+      });
       setDemoLoading(false);
     }
   }
@@ -107,7 +125,8 @@ export default function Home() {
               <span className="text-friend">Stay friends.</span>
             </h1>
             <p className="max-w-prose text-base text-muted-foreground md:text-lg">
-              Build a multi-stop route together, log costs in a few taps, and settle up with the fewest payments, even when people join late or leave early.
+              Build a multi-stop route together, log costs in a few taps, and settle up with the
+              fewest payments, even when people join late or leave early.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button size="lg" onClick={() => startDemo()} disabled={!!demoLoading}>
@@ -123,7 +142,10 @@ export default function Home() {
                   <Avatar key={n} name={n} color={c} size={30} ring />
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground">No sign-up · join with a link or code. The demo is your own copy of the sample Rajasthan trip.</p>
+              <p className="text-xs text-muted-foreground">
+                No sign-up · join with a link or code. The demo is your own copy of the sample
+                Rajasthan trip.
+              </p>
             </div>
           </div>
 
@@ -135,7 +157,8 @@ export default function Home() {
             Example trips
           </h2>
           <p className="mb-4 text-sm text-muted-foreground">
-            Each opens your own private copy with a route, expenses, a busy group chat and a payment waiting for you. Change anything; nobody else sees it.
+            Each opens your own private copy with a route, expenses, a busy group chat and a payment
+            waiting for you. Change anything; nobody else sees it.
           </p>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {SHOWCASE.map((x) => (
@@ -151,7 +174,10 @@ export default function Home() {
           </ul>
         </section>
 
-        <section id="open" className="mx-auto grid max-w-6xl scroll-mt-20 gap-4 px-4 pb-10 md:grid-cols-2">
+        <section
+          id="open"
+          className="mx-auto grid max-w-6xl scroll-mt-20 gap-4 px-4 pb-10 md:grid-cols-2"
+        >
           <Card className="gap-3">
             <div className="flex items-center gap-2 px-(--card-spacing) font-heading font-bold">
               <UserPlus className="size-4 text-primary-text" /> Got an invite code?
@@ -177,7 +203,8 @@ export default function Home() {
           <h2 className="page-title mb-4 text-2xl">What it handles</h2>
           <FeatureGrid />
           <p className="mt-8 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
-            <ShieldCheck className="size-4" /> No ads, no daily limits, no account needed. Your trip is only visible to its members.
+            <ShieldCheck className="size-4" /> No ads, no daily limits, no account needed. Your trip
+            is only visible to its members.
           </p>
         </section>
       </main>
@@ -205,14 +232,19 @@ function RecentTripsCard({ recent }: { recent: RecentTrip[] }) {
         <span className="text-xs text-muted-foreground">on this device</span>
       </div>
       {recent.length === 0 ? (
-        <p className="px-(--card-spacing) text-sm text-muted-foreground">Trips you create or join will show up here.</p>
+        <p className="px-(--card-spacing) text-sm text-muted-foreground">
+          Trips you create or join will show up here.
+        </p>
       ) : (
         <ul className="divide-y px-(--card-spacing)">
           {distinctTrips(recent)
             .slice(0, RECENT_TRIPS_SHOWN)
             .map((t) => (
               <li key={t.id}>
-                <Link href={`/trip/${t.id}`} className="flex min-h-11 items-center gap-3 rounded-[8px] px-1 py-2 hover:bg-muted">
+                <Link
+                  href={`/trip/${t.id}`}
+                  className="flex min-h-11 items-center gap-3 rounded-[8px] px-1 py-2 hover:bg-muted"
+                >
                   <span className="text-xl" aria-hidden>
                     {t.emoji ?? "🧳"}
                   </span>

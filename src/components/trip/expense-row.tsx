@@ -35,7 +35,9 @@ export function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
   const stop = e.stopId ? ctx.stops.find((s) => s.id === e.stopId) : null;
   const hasExplicit = e.participants.some((p) => p.explicit);
   const ids = new Set(e.participants.map((p) => p.memberId));
-  const sharers = e.participants.map((p) => ctx.memberById.get(p.memberId)).filter((m): m is NonNullable<typeof m> => !!m);
+  const sharers = e.participants
+    .map((p) => ctx.memberById.get(p.memberId))
+    .filter((m): m is NonNullable<typeof m> => !!m);
   // §4.3 late-joiner rule, made visible: who was left out because they weren't on the trip yet (or had left).
   const excluded = ctx.infos.filter((m) => !ids.has(m.id) && !isActiveAt(m, e.spentAt));
   const comments = ctx.messages.filter((m) => m.section === `exp:${e.id}` && !m.deleted).length;
@@ -46,13 +48,21 @@ export function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
         disabled={ctx.closed}
         className="flex w-full items-center gap-3 rounded-[8px] p-3 text-left hover:bg-muted/40 disabled:cursor-default"
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-[8px]" style={{ background: tint(M.color, 14), color: M.color }}>
+        <span
+          className="grid size-10 shrink-0 place-items-center rounded-[8px]"
+          style={{ background: tint(M.color, 14), color: M.color }}
+        >
           <M.icon className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
             {e.title}
-            {hasExplicit && <Lock className="size-3 text-warning" aria-label="Includes someone added by an admin" />}
+            {hasExplicit && (
+              <Lock
+                className="size-3 text-warning"
+                aria-label="Includes someone added by an admin"
+              />
+            )}
             {comments > 0 && (
               <span
                 className="flex items-center gap-0.5 text-[11px] font-normal text-muted-foreground"
@@ -80,7 +90,10 @@ export function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
               <Pin /> Fixed cost
             </Badge>
           ) : (
-            <span className="flex -space-x-1.5" aria-label={`Split between ${sharers.map((m) => m.name).join(", ")}`}>
+            <span
+              className="flex -space-x-1.5"
+              aria-label={`Split between ${sharers.map((m) => m.name).join(", ")}`}
+            >
               {sharers.slice(0, MAX_SHARER_AVATARS).map((m) => (
                 <Avatar key={m.id} name={m.name} color={m.color} size={18} ring />
               ))}
@@ -98,7 +111,10 @@ export function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
           <span className="size-1.5 rounded-full bg-warning" aria-hidden />
           {excluded.map((m) => {
             const first = m.periods[0]?.joinedAt ?? 0;
-            const why = first > e.spentAt ? `joined Day ${tripDayNumber(first, trip.startDate, trip.timeZone)}` : "wasn't on the trip then";
+            const why =
+              first > e.spentAt
+                ? `joined Day ${tripDayNumber(first, trip.startDate, trip.timeZone)}`
+                : "wasn't on the trip then";
             return (
               <span key={m.id}>
                 {ctx.memberById.get(m.id)?.name} excluded automatically — {why}.

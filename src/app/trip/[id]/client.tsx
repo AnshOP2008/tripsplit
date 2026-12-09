@@ -30,7 +30,13 @@ export default function TripClient() {
   if (isAdmin !== adminHint) setAdminHint(isAdmin);
 
   useEffect(() => {
-    if (data.trip) rememberTrip({ id: data.trip.id, name: data.trip.name + (data.trip.isDemo ? " (demo)" : ""), emoji: data.trip.coverEmoji, at: Date.now() });
+    if (data.trip)
+      rememberTrip({
+        id: data.trip.id,
+        name: data.trip.name + (data.trip.isDemo ? " (demo)" : ""),
+        emoji: data.trip.coverEmoji,
+        at: Date.now(),
+      });
   }, [data.trip, user]);
 
   useEffect(() => {
@@ -48,7 +54,11 @@ export default function TripClient() {
   if (data.status === "denied")
     return (
       <Centered>
-        <EmptyState icon={ShieldAlert} title="You're not part of this trip yet" action={<Button onClick={() => router.push("/")}>Go home</Button>}>
+        <EmptyState
+          icon={ShieldAlert}
+          title="You're not part of this trip yet"
+          action={<Button onClick={() => router.push("/")}>Go home</Button>}
+        >
           Ask a member for the invite link or join code. Trips are only visible to their members.
         </EmptyState>
       </Centered>
@@ -61,7 +71,9 @@ export default function TripClient() {
           title={data.status === "error" ? "Couldn't load this trip" : "Trip not found"}
           action={<Button onClick={() => router.push("/")}>Go home</Button>}
         >
-          {data.status === "error" ? "Check your connection and try again." : "It may have been deleted."}
+          {data.status === "error"
+            ? "Check your connection and try again."
+            : "It may have been deleted."}
         </EmptyState>
       </Centered>
     );

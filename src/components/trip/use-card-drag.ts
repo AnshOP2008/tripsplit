@@ -4,7 +4,12 @@ import { useRef, useState, type RefObject } from "react";
 
 /** Arrow-key step when moving the card from the keyboard. */
 const NUDGE_PX = 20;
-const NUDGE: Record<string, [number, number]> = { ArrowLeft: [-NUDGE_PX, 0], ArrowRight: [NUDGE_PX, 0], ArrowUp: [0, -NUDGE_PX], ArrowDown: [0, NUDGE_PX] };
+const NUDGE: Record<string, [number, number]> = {
+  ArrowLeft: [-NUDGE_PX, 0],
+  ArrowRight: [NUDGE_PX, 0],
+  ArrowUp: [0, -NUDGE_PX],
+  ArrowDown: [0, NUDGE_PX],
+};
 /** How much of the card must stay on screen horizontally, and of its top strip vertically. */
 const KEEP_VISIBLE_X = 80;
 const KEEP_VISIBLE_Y = 48;
@@ -60,5 +65,9 @@ export function useCardDrag(cardRef: RefObject<HTMLDivElement | null>) {
     setDrag(clamp(r.left + d[0], r.top + d[1]));
   };
 
-  return { drag, reset: () => setDrag(null), grip: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onKeyDown } };
+  return {
+    drag,
+    reset: () => setDrag(null),
+    grip: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onKeyDown },
+  };
 }

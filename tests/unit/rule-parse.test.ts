@@ -7,7 +7,11 @@ const parse = (s: string) => ruleParse(s, members, "Aman");
 
 describe("ruleParse: picking the amount", () => {
   it("does not take the day number as the price (regression: 'Day 2 dinner 2400' gave 2)", () => {
-    expect(parse("Day 2 dinner 2400")).toMatchObject({ amount: 2400, title: "Dinner", category: "food" });
+    expect(parse("Day 2 dinner 2400")).toMatchObject({
+      amount: 2400,
+      title: "Dinner",
+      category: "food",
+    });
   });
 
   it("skips night, people and time counts", () => {
@@ -85,7 +89,11 @@ describe("ruleParse: payer, title, split, category and date", () => {
   });
 
   it("names after 'between' and 'me' become the split list, without repeats", () => {
-    expect(parse("I paid ₹1200 scooter split between me, Karan and Neha")?.splitWith).toEqual(["Karan", "Neha", "Aman"]);
+    expect(parse("I paid ₹1200 scooter split between me, Karan and Neha")?.splitWith).toEqual([
+      "Karan",
+      "Neha",
+      "Aman",
+    ]);
     expect(parse("I paid 500 for coffee with Riya and riya")?.splitWith).toEqual(["Riya"]);
   });
 
@@ -113,7 +121,9 @@ describe("ruleParse: payer, title, split, category and date", () => {
 
 describe("totalFromText: the grand total in receipt text read on the phone", () => {
   it("prefers the last line that says total", () => {
-    const r = totalFromText("Cafe Sunrise\nMasala dosa 120.00\nCoffee 80.00\nSub total 200.00\nGST 10.00\nGrand Total 210.00");
+    const r = totalFromText(
+      "Cafe Sunrise\nMasala dosa 120.00\nCoffee 80.00\nSub total 200.00\nGST 10.00\nGrand Total 210.00",
+    );
     expect(r).toEqual({ amount: 210, title: "Cafe Sunrise" });
   });
 

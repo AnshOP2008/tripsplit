@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { EXACT_MAX_MIDDLE, MIN_SAVING_M, pathLength, shortestOrder, suggestShorterOrder, type DistanceFn, type OrderPoint } from "@/lib/route-order";
+import {
+  EXACT_MAX_MIDDLE,
+  MIN_SAVING_M,
+  pathLength,
+  shortestOrder,
+  suggestShorterOrder,
+  type DistanceFn,
+  type OrderPoint,
+} from "@/lib/route-order";
 import { at } from "../support/at";
 
 /** Flat-plane distance so expected answers are easy to reason about (1 unit = 1 m). */
@@ -10,21 +18,36 @@ const ids = (ps: OrderPoint[]) => ps.map((p) => p.id);
 
 function permutations<T>(xs: T[]): T[][] {
   if (xs.length <= 1) return [xs];
-  return xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p]));
+  return xs.flatMap((x, i) =>
+    permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p]),
+  );
 }
 function bruteForce(points: OrderPoint[], dist: DistanceFn): number {
   const mid = points.slice(1, -1);
-  return Math.min(...permutations(mid).map((m) => pathLength([at(points, 0), ...m, at(points, points.length - 1)], dist)));
+  return Math.min(
+    ...permutations(mid).map((m) =>
+      pathLength([at(points, 0), ...m, at(points, points.length - 1)], dist),
+    ),
+  );
 }
 
 const pointsArb = (min: number, max: number) =>
   fc
-    .array(fc.tuple(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 })), { minLength: min, maxLength: max })
+    .array(fc.tuple(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 })), {
+      minLength: min,
+      maxLength: max,
+    })
     .map((xs) => xs.map(([x, y], i) => pt(`s${i}`, x, y)));
 
 describe("shortestOrder", () => {
   it("untangles a zig-zag on a line, keeping start and end fixed", () => {
-    const route = [pt("start", 0), pt("c", 30_000), pt("a", 10_000), pt("b", 20_000), pt("end", 40_000)];
+    const route = [
+      pt("start", 0),
+      pt("c", 30_000),
+      pt("a", 10_000),
+      pt("b", 20_000),
+      pt("end", 40_000),
+    ];
     expect(ids(shortestOrder(route, flat))).toEqual(["start", "a", "b", "c", "end"]);
   });
 
@@ -68,7 +91,10 @@ describe("shortestOrder", () => {
 
 describe("suggestShorterOrder", () => {
   it("suggests the shorter order with the distance saved", () => {
-    const s = suggestShorterOrder([pt("start", 0), pt("c", 30_000), pt("a", 10_000), pt("b", 20_000), pt("end", 40_000)], flat);
+    const s = suggestShorterOrder(
+      [pt("start", 0), pt("c", 30_000), pt("a", 10_000), pt("b", 20_000), pt("end", 40_000)],
+      flat,
+    );
     expect(s?.order).toEqual(["start", "a", "b", "c", "end"]);
     expect(s?.bestM).toBeCloseTo(40_000);
     expect(s?.currentM).toBeCloseTo(80_000);
@@ -76,7 +102,9 @@ describe("suggestShorterOrder", () => {
   });
 
   it("stays quiet when the route is already the shortest", () => {
-    expect(suggestShorterOrder([pt("a", 0), pt("b", 10_000), pt("c", 20_000), pt("d", 30_000)], flat)).toBeNull();
+    expect(
+      suggestShorterOrder([pt("a", 0), pt("b", 10_000), pt("c", 20_000), pt("d", 30_000)], flat),
+    ).toBeNull();
   });
 
   it("stays quiet for savings below the thresholds", () => {
@@ -112,6 +140,12 @@ describe("suggestShorterOrder", () => {
     expect(suggestShorterOrder(rajasthan)).toBeNull();
     // Swapping Jaipur and Pushkar is a detour the real-world (haversine) check catches.
     const detour = [0, 3, 2, 1, 4].map((i) => at(rajasthan, i));
-    expect(suggestShorterOrder(detour)?.order).toEqual(["delhi", "jaipur", "ajmer", "pushkar", "udaipur"]);
+    expect(suggestShorterOrder(detour)?.order).toEqual([
+      "delhi",
+      "jaipur",
+      "ajmer",
+      "pushkar",
+      "udaipur",
+    ]);
   });
 });

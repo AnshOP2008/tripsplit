@@ -1,6 +1,15 @@
 "use client";
 
-import { ArrowRight, Calculator, Clock, MapPinned, Route, ScanLine, Users, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  Calculator,
+  Clock,
+  MapPinned,
+  Route,
+  ScanLine,
+  Users,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Avatar, Spinner } from "@/components/bits";
@@ -66,9 +75,20 @@ export const SHOWCASE: Showcase[] = [
     name: "Rajasthan Trip",
     emoji: "🐪",
     tagline: "4 friends · Delhi → Jaipur → Ajmer → Pushkar → Udaipur",
-    highlights: ["Neha joins on Day 4", "Ajmer added mid-trip", "Settled in 3 payments", "Guided tour"],
+    highlights: [
+      "Neha joins on Day 4",
+      "Ajmer added mid-trip",
+      "Settled in 3 payments",
+      "Guided tour",
+    ],
   },
-  ...EXAMPLES.map((e) => ({ key: e.key, name: e.name, emoji: e.emoji, tagline: e.tagline, highlights: e.highlights })),
+  ...EXAMPLES.map((e) => ({
+    key: e.key,
+    name: e.name,
+    emoji: e.emoji,
+    tagline: e.tagline,
+    highlights: e.highlights,
+  })),
 ];
 
 /** The sample group shown as overlapping avatars under the hero buttons. */
@@ -78,7 +98,8 @@ export const HERO_FRIENDS: [name: string, color: string][] = [
   ["Karan", "#F59E0B"],
   ["Neha", "#10B981"],
 ];
-const friendColor = (name: string) => HERO_FRIENDS.find(([n]) => n === name)?.[1] ?? "var(--primary)";
+const friendColor = (name: string) =>
+  HERO_FRIENDS.find(([n]) => n === name)?.[1] ?? "var(--primary)";
 
 const HERO_STOPS: [string, TravelMode | null][] = [
   ["Delhi", "train"],
@@ -91,7 +112,11 @@ const HERO_STOPS: [string, TravelMode | null][] = [
 /** Decorative hero: a route card, an overlapping settle-up card and a late-joiner note (design 10.1.1). */
 export function HeroArt() {
   return (
-    <div className="relative mx-auto w-full max-w-md pb-16 md:pb-20" role="img" aria-label="Example: a 5-stop Rajasthan route, settled in 3 payments">
+    <div
+      className="relative mx-auto w-full max-w-md pb-16 md:pb-20"
+      role="img"
+      aria-label="Example: a 5-stop Rajasthan route, settled in 3 payments"
+    >
       <div className="rounded-[10px] border-2 border-ink bg-card p-4 shadow-card">
         <div className="mb-3 flex items-center justify-between">
           <p className="font-heading font-bold">Rajasthan Trip</p>
@@ -101,17 +126,26 @@ export function HeroArt() {
         </div>
         <ol className="space-y-0">
           {HERO_STOPS.map(([n, mode], i) => (
-            <HeroStop key={n} name={n} mode={mode} index={i} end={i === 0 || i === HERO_STOPS.length - 1} />
+            <HeroStop
+              key={n}
+              name={n}
+              mode={mode}
+              index={i}
+              end={i === 0 || i === HERO_STOPS.length - 1}
+            />
           ))}
         </ol>
       </div>
       <div className="absolute right-0 bottom-0 w-[62%] -rotate-1 rounded-[10px] border-2 border-ink bg-card p-3 shadow-card md:-right-6">
         <div className="flex items-center justify-between">
           <p className="text-sm font-bold">Settle up</p>
-          <span className="rounded-full border-[1.5px] border-positive bg-positive/13 px-1.5 text-[10px] font-semibold text-positive">3 payments</span>
+          <span className="rounded-full border-[1.5px] border-positive bg-positive/13 px-1.5 text-[10px] font-semibold text-positive">
+            3 payments
+          </span>
         </div>
         <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold">
-          <Avatar name="Karan" color={friendColor("Karan")} size={20} /> Karan <ArrowRight className="size-3" />{" "}
+          <Avatar name="Karan" color={friendColor("Karan")} size={20} /> Karan{" "}
+          <ArrowRight className="size-3" />{" "}
           <Avatar name="Aman" color={friendColor("Aman")} size={20} /> Aman
         </div>
         <p className="mt-1 text-xl font-bold tabular">₹2,900</p>
@@ -130,7 +164,17 @@ export function HeroArt() {
 }
 
 /** One numbered stop on the hero route, with the travel mode to the next stop. */
-function HeroStop({ name, mode, index, end }: { name: string; mode: TravelMode | null; index: number; end: boolean }) {
+function HeroStop({
+  name,
+  mode,
+  index,
+  end,
+}: {
+  name: string;
+  mode: TravelMode | null;
+  index: number;
+  end: boolean;
+}) {
   const M = mode ? MODE_META[mode] : null;
   return (
     <li>
@@ -185,13 +229,21 @@ export function ExampleCard({
         <p className="text-xs text-muted-foreground">{x.tagline}</p>
         <ul className="flex flex-1 flex-wrap content-start gap-1">
           {x.highlights.map((h) => (
-            <li key={h} className="rounded-full border-2 border-border px-2 py-0.5 text-[11px] font-semibold">
+            <li
+              key={h}
+              className="rounded-full border-2 border-border px-2 py-0.5 text-[11px] font-semibold"
+            >
               {h}
             </li>
           ))}
         </ul>
         <div className="flex items-center gap-2 pt-1">
-          <Button size="sm" onClick={() => onStart(false)} disabled={busy} aria-label={`${hasCopy ? "Open your copy" : "Open example"}: ${x.name}`}>
+          <Button
+            size="sm"
+            onClick={() => onStart(false)}
+            disabled={busy}
+            aria-label={`${hasCopy ? "Open your copy" : "Open example"}: ${x.name}`}
+          >
             {loading ? <Spinner /> : <MapPinned />} {hasCopy ? "Open your copy" : "Open example"}
           </Button>
           {hasCopy && (
