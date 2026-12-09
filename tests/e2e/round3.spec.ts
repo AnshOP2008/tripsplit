@@ -335,3 +335,22 @@ test("route: a detour triggers the shortest-order hint; one tap puts the stops b
   await expect(hint).toHaveCount(0);
   await page.close();
 });
+
+test("demo → home → demo again, three times: the trip and its map reopen without an error", async ({
+  browser,
+}) => {
+  const page = await newUser(browser);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  for (let visit = 0; visit < 3; visit++) {
+    await page.getByRole("button", { name: "Try the demo trip" }).click();
+    await page.waitForURL(/\/trip\//);
+    await expect(page.locator(".leaflet-container")).toHaveCount(1);
+    await expect(page.getByText("Something went wrong on this screen")).toHaveCount(0);
+    await page.getByRole("link", { name: "TripSplit home" }).first().click();
+    await page.waitForURL((url) => url.pathname === "/");
+  }
+  expect(errors).toEqual([]);
+  await page.close();
+});

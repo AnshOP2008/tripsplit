@@ -61,7 +61,7 @@ npm test                    # 395 unit, property and component tests
 npm run coverage            # with the coverage table and thresholds
 npm run test:rules:emu      # 16 rules tests (starts the Firebase emulators; needs Java)
 npm run emulators & npm run dev:emu
-E2E_BASE_URL=http://localhost:3100 npx playwright test          # 19 e2e incl. axe, on the emulators
+E2E_BASE_URL=http://localhost:3100 npx playwright test          # 20 e2e incl. axe, on the emulators
 E2E_BASE_URL=https://tripsplit-gdg.vercel.app npx playwright test   # the same against the live site
 node scripts/verify-live.mjs                                    # 14 live smoke checks
 ```

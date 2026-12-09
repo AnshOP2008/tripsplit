@@ -131,6 +131,23 @@ function legSummary(a: LatLng, b: LatLng, leg: Leg | undefined, mode: TravelMode
   return `≈ ${formatDuration(e.durationS)} · ${formatDistance(e.distanceM)} (estimate)`;
 }
 
+/**
+ * True while the page is on screen. Next.js keeps a page mounted but hidden after you navigate
+ * away, and replays its effects when you come back; Leaflet cannot re-attach layers to a map it
+ * already tore down, so the map is removed while hidden and built fresh each time it is shown.
+ */
+function useShown() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(true));
+    return () => {
+      cancelAnimationFrame(frame);
+      setShown(false);
+    };
+  }, []);
+  return shown;
+}
+
 /** OpenStreetMap route map. Each leg is drawn in its travel mode's colour and dash style. */
 export default function RouteMap({
   stops,
@@ -151,6 +168,9 @@ export default function RouteMap({
   const [failures, setFailures] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const lines = useMemo(() => mapLines(stops, legs, timeZone), [stops, legs, timeZone]);
+  const shown = useShown();
+
+  if (!shown) return <div className="h-full min-h-56 w-full bg-muted/60" aria-hidden="true" />;
 
   if (failures > 6) {
     return (
