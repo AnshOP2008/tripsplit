@@ -12,6 +12,7 @@ import {
 import { generateKeyBetween } from "fractional-indexing";
 import { customAlphabet, nanoid } from "nanoid";
 import { firestore } from "@/lib/firebase";
+import { isRecord } from "@/lib/guards";
 import {
   MEMBER_COLORS,
   type JoinPolicy,
@@ -379,10 +380,19 @@ export interface PrivateProfile {
   insights?: { hash: string; at: number; data: unknown } | null;
 }
 export const userRef = (uid: string) => doc(firestore(), "users", uid);
+/** The phone fields of a users/{uid} document, each kept only if it has the right type. */
+export function readPrivateProfile(data: unknown): PrivateProfile {
+  if (!isRecord(data)) return {};
+  const { phone, phonePublic } = data;
+  return {
+    ...(typeof phone === "string" || phone === null ? { phone } : {}),
+    ...(typeof phonePublic === "boolean" ? { phonePublic } : {}),
+  };
+}
 export async function getPrivateProfile(uid: string): Promise<PrivateProfile> {
   try {
     const s = await getDoc(userRef(uid));
-    return (s.data() as PrivateProfile) ?? {};
+    return readPrivateProfile(s.data());
   } catch {
     return {};
   }

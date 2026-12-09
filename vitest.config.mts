@@ -18,6 +18,7 @@ export default defineConfig({
         "src/lib/route-suggest.ts",
         "src/lib/trip-context.ts",
         "src/lib/ai-chats.ts",
+        "src/lib/guards.ts",
         "src/lib/route-order.ts",
         "src/lib/expense-form.ts",
         "src/lib/labels.ts",

@@ -176,7 +176,8 @@ export function BalancesTab() {
     try {
       return settlementPlan(new Map([...ctx.balances.values()].map((b) => [b.memberId, b.net])));
     } catch {
-      return [] as Transfer[];
+      const none: Transfer[] = [];
+      return none;
     }
   }, [ctx.balances]);
   const max = Math.max(1, ...[...balances.values()].map((b) => Math.abs(b.net)));

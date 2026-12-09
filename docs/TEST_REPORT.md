@@ -6,7 +6,7 @@ Last full run: **8 Dec 2026**. Every number below comes from an actual run; the 
 
 | Suite | Tests | Where it ran | Result |
 |---|---:|---|---|
-| Unit, property-based and component (Vitest + fast-check + Testing Library) | 395 | Local and GitHub Actions CI | All pass |
+| Unit, property-based and component (Vitest + fast-check + Testing Library) | 413 | Local and GitHub Actions CI | All pass |
 | Coverage of the pure logic (`npm run coverage`) | — | Local and CI (fails below 90%) | 98.6% statements (15 pure-logic modules), 99.3% lines; money engine 100% lines, 100% functions |
 | Firestore security rules (`tests/rules`) | 16 | Firebase emulators, locally and in CI | All pass |
 | End-to-end, multi-user (Playwright) | 14 | GitHub Actions CI (production build on the emulators), locally, **and the live site** after every deploy | 14/14 in CI and on the live site |
@@ -57,7 +57,7 @@ Last full run: **8 Dec 2026**. Every number below comes from an actual run; the 
 ## Reproduce
 
 ```bash
-npm test                    # 395 unit, property and component tests
+npm test                    # 413 unit, property and component tests
 npm run coverage            # with the coverage table and thresholds
 npm run test:rules:emu      # 16 rules tests (starts the Firebase emulators; needs Java)
 npm run emulators & npm run dev:emu

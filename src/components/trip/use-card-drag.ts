@@ -43,7 +43,7 @@ export function useCardDrag(cardRef: RefObject<HTMLDivElement | null>) {
     if (!card) return;
     const r = card.getBoundingClientRect();
     dragFrom.current = { x: e.clientX, y: e.clientY, left: r.left, top: r.top };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture(e.pointerId);
     e.preventDefault();
   };
   const onPointerMove = (e: React.PointerEvent) => {

@@ -10,7 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, Money } from "@/components/bits";
 import { fromMinor } from "@/lib/money";
 import { aiPayload, payloadHash } from "@/lib/insights";
-import { fetchInsights, type InsightsResult } from "@/lib/ai-client";
+import { fetchInsights, isInsightsResult, type InsightsResult } from "@/lib/ai-client";
+import { isFiniteNumber, isRecord, isString, parseJson } from "@/lib/guards";
 import { useTravelInsights } from "@/lib/use-travel-insights";
 import { AiIcon } from "@/components/ai-icon";
 import {
@@ -38,11 +39,17 @@ interface Saved {
 
 /** The saved AI answer, or null if there is none (or it can't be read). */
 function parseSaved(raw: string | null): Saved | null {
-  try {
-    return JSON.parse(raw ?? "null") as Saved | null;
-  } catch {
-    return null;
+  const saved = parseJson(raw);
+  if (
+    isRecord(saved) &&
+    isString(saved["hash"]) &&
+    isFiniteNumber(saved["at"]) &&
+    isString(saved["source"]) &&
+    isInsightsResult(saved["data"])
+  ) {
+    return { hash: saved["hash"], at: saved["at"], source: saved["source"], data: saved["data"] };
   }
+  return null;
 }
 
 /** "12% above", "5% below" or "Average": my share compared with the average member. */

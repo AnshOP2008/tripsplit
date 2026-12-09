@@ -3,6 +3,15 @@
 import type { Category } from "@/lib/domain";
 import { auth } from "@/lib/firebase";
 import { isPositive } from "@/lib/money";
+import type { Suggestion } from "@/lib/ai/schemas";
+import {
+  isArrayOf,
+  isNamedReason,
+  isOptionalString,
+  isPlaceReason,
+  isRecord,
+  isString,
+} from "@/lib/guards";
 
 /** Longest chat line the local parser reads, and longest OCR text scanned for a total. */
 const MAX_PARSE_CHARS = 500;
@@ -226,6 +235,30 @@ export interface InsightsResult {
   spending: string[];
   lastTrip: string;
   nextTrips: { place: string; why: string }[];
+}
+
+/** An insights answer as the server sends it and this device saves it. */
+export function isInsightsResult(value: unknown): value is InsightsResult {
+  return (
+    isRecord(value) &&
+    isString(value["summary"]) &&
+    isArrayOf(value["spending"], isString) &&
+    isString(value["lastTrip"]) &&
+    isArrayOf(value["nextTrips"], isPlaceReason)
+  );
+}
+
+/** A stop suggestion as the server sends it and the trip's AI cache stores it. */
+export function isSuggestion(value: unknown): value is Suggestion {
+  return (
+    isRecord(value) &&
+    isString(value["summary"]) &&
+    isOptionalString(value["bestTime"]) &&
+    isArrayOf(value["mustSee"], isNamedReason) &&
+    isArrayOf(value["food"], isNamedReason) &&
+    isArrayOf(value["tips"], isString) &&
+    (value["alongTheWay"] === undefined || isArrayOf(value["alongTheWay"], isNamedReason))
+  );
 }
 
 /** One AI call per click, and only when the numbers changed since the last answer (cached by hash). */

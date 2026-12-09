@@ -25,13 +25,13 @@ export function conversations(ctx: TripCtx): { sections: Conversation[]; dms: Co
       label: s.name,
       emoji: s.emoji,
       hint: s.hint,
-      target: { scope: "group", section: s.id } as Target,
+      target: { scope: "group", section: s.id } satisfies Target,
     })),
     ...ctx.channels.map((c) => ({
       key: c.id,
       label: c.name,
       emoji: c.emoji,
-      target: { scope: "group", section: c.id } as Target,
+      target: { scope: "group", section: c.id } satisfies Target,
     })),
   ];
   const dms: Conversation[] = ctx.members.flatMap((m): Conversation[] =>

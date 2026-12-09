@@ -3,6 +3,7 @@
 import { onAuthStateChanged, signInAnonymously, type User } from "firebase/auth";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { auth, firebaseConfigured } from "@/lib/firebase";
+import { isFiniteNumber, isOptionalString, isRecord, isString, parseJson } from "@/lib/guards";
 import { readStored, useStoredString, writeStored } from "@/lib/use-stored";
 
 /**
@@ -99,14 +100,24 @@ export function distinctTrips(list: RecentTrip[]): RecentTrip[] {
   });
 }
 
-/** Parses the stored list; anything malformed reads as no trips rather than crashing the page. */
+function isRecentTrip(value: unknown): value is RecentTrip {
+  return (
+    isRecord(value) &&
+    isString(value["id"]) &&
+    isString(value["name"]) &&
+    isFiniteNumber(value["at"]) &&
+    isOptionalString(value["emoji"]) &&
+    isOptionalString(value["example"])
+  );
+}
+
+/**
+ * Parses the stored list. Malformed storage reads as no trips, and a malformed entry is dropped,
+ * rather than crashing the page.
+ */
 export function parseRecentTrips(raw: string | null): RecentTrip[] {
-  try {
-    const list: unknown = JSON.parse(raw ?? "[]");
-    return Array.isArray(list) ? (list as RecentTrip[]) : [];
-  } catch {
-    return [];
-  }
+  const list = parseJson(raw);
+  return Array.isArray(list) ? list.filter(isRecentTrip) : [];
 }
 
 export function recentTrips(): RecentTrip[] {

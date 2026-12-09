@@ -128,7 +128,7 @@ function exampleMessage(
             total: m.bill.total,
             paidBy: id(m.bill.paidBy),
             spentAt: at(m.bill.at),
-            category: "food" as Category,
+            category: "food" satisfies Category,
             expenseId: null,
             remainder: "payer" as const,
           },

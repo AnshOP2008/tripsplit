@@ -21,6 +21,9 @@ import { toMinor } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const EMOJIS = ["🧳", "🏔️", "🏖️", "🐪", "🏰", "🌆", "🚂", "🏕️", "🛕", "🌴"];
+/** New trips let anyone with the link join, until an admin changes it. */
+const DEFAULT_POLICY: JoinPolicy = "open";
+
 const POLICIES: { value: JoinPolicy; icon: typeof Users; title: string; text: string }[] = [
   { value: "open", icon: Users, title: "Anyone with the link", text: "People join instantly." },
   {
@@ -216,7 +219,7 @@ export default function NewTripClient() {
     currency: "INR",
     budget: "",
     emoji: "🧳",
-    policy: "open" as JoinPolicy,
+    policy: DEFAULT_POLICY,
   });
   const [originPlace, setOriginPlace] = useState<Place | null>(null);
   const [destPlace, setDestPlace] = useState<Place | null>(null);

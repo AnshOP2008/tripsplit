@@ -49,22 +49,29 @@ export function isTabKey(value: unknown): value is TabKey {
   return typeof value === "string" && (TAB_KEYS as readonly string[]).includes(value);
 }
 
-/** Desktop sidebar order (design 10.1 shell). */
-export const NAV: { key: TabKey; label: string; title: string; icon: IconType }[] = [
-  { key: "overview", label: "Overview", title: "Overview", icon: Home },
-  { key: "route", label: "Route & map", title: "Route planner", icon: RouteIcon },
-  { key: "expenses", label: "Expenses", title: "Expenses", icon: Receipt },
-  { key: "balances", label: "Balances", title: "Balances", icon: Scale },
-  { key: "chat", label: "Chat", title: "Group chat", icon: MessageCircle },
-  { key: "ai", label: "AI chat", title: "AI chat", icon: AiIcon },
-  { key: "report", label: "Analytics", title: "Trip summary", icon: BarChart3 },
-  { key: "travels", label: "My travels", title: "Your travel insights", icon: TrendingUp },
-  { key: "people", label: "People & settings", title: "Trip settings", icon: Settings },
-];
-export const NAV_BY_KEY = Object.fromEntries(NAV.map((n) => [n.key, n])) as Record<
-  TabKey,
-  (typeof NAV)[number]
->;
+/** One section's menu entry. */
+export interface NavItem {
+  key: TabKey;
+  label: string;
+  title: string;
+  icon: IconType;
+}
+
+/** Every section's menu entry; the type makes sure none is missing. */
+export const NAV_BY_KEY: Record<TabKey, NavItem> = {
+  overview: { key: "overview", label: "Overview", title: "Overview", icon: Home },
+  route: { key: "route", label: "Route & map", title: "Route planner", icon: RouteIcon },
+  expenses: { key: "expenses", label: "Expenses", title: "Expenses", icon: Receipt },
+  balances: { key: "balances", label: "Balances", title: "Balances", icon: Scale },
+  chat: { key: "chat", label: "Chat", title: "Group chat", icon: MessageCircle },
+  ai: { key: "ai", label: "AI chat", title: "AI chat", icon: AiIcon },
+  report: { key: "report", label: "Analytics", title: "Trip summary", icon: BarChart3 },
+  travels: { key: "travels", label: "My travels", title: "Your travel insights", icon: TrendingUp },
+  people: { key: "people", label: "People & settings", title: "Trip settings", icon: Settings },
+};
+
+/** Desktop sidebar order (design 10.1 shell): the order of `TAB_KEYS`. */
+export const NAV: NavItem[] = TAB_KEYS.map((key) => NAV_BY_KEY[key]);
 
 /** Emoji shown for a trip without a cover emoji. */
 export const DEFAULT_TRIP_EMOJI = "🧳";

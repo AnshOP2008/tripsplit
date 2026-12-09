@@ -7,7 +7,8 @@ import { CloudSun, Lightbulb, MapPinned, Sparkles, UtensilsCrossed } from "lucid
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/bits";
 import { firestore } from "@/lib/firebase";
-import { aiFetch } from "@/lib/ai-client";
+import { isRecord, isString } from "@/lib/guards";
+import { aiFetch, isSuggestion } from "@/lib/ai-client";
 import type { Stop } from "@/lib/domain";
 import { MODE_META } from "@/lib/labels";
 import type { Suggestion } from "@/lib/ai/schemas";
@@ -111,7 +112,8 @@ export function Suggestions({ stop }: { stop: Stop }) {
     let live = true;
     getDoc(doc(firestore(), "trips", trip.id, "ai", cacheId))
       .then((s) => {
-        if (live && s.exists()) setData(s.data().data as Suggestion);
+        const cached: unknown = s.exists() ? s.data()["data"] : undefined;
+        if (live && isSuggestion(cached)) setData(cached);
       })
       .catch(() => {})
       .finally(() => live && setChecked(true));
@@ -133,12 +135,15 @@ export function Suggestions({ stop }: { stop: Stop }) {
         mode: leg ? MODE_META[leg.mode].label : undefined,
         days,
       });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "AI unavailable");
-      setData(j.data);
+      const body: unknown = await r.json();
+      const reply = isRecord(body) ? body : {};
+      if (!r.ok || !isSuggestion(reply["data"])) {
+        throw new Error(isString(reply["error"]) ? reply["error"] : "AI unavailable");
+      }
+      setData(reply["data"]);
       setDoc(doc(firestore(), "trips", trip.id, "ai", cacheId), {
-        data: j.data,
-        source: j.source,
+        data: reply["data"],
+        source: isString(reply["source"]) ? reply["source"] : "unknown",
         at: Date.now(),
       }).catch(() => {});
     } catch (e) {

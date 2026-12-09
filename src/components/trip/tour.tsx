@@ -248,7 +248,7 @@ export function Tour({
           rect.top < SCROLL_IF_ABOVE_PX ||
           rect.top > window.innerHeight * SCROLL_IF_BELOW_FRACTION
         ) {
-          el.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+          el.scrollIntoView({ block: "center", behavior: "instant" });
         }
       }
       setBox(highlightBox(el.getBoundingClientRect()));

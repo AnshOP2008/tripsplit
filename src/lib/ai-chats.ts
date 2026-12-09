@@ -1,4 +1,5 @@
 import type { ChatTurn } from "./ai-client";
+import { isArrayOf, isFiniteNumber, isRecord, isString, parseJson } from "./guards";
 
 /** One AI conversation. Kept on this device only (localStorage), per trip. */
 export interface AiThread {
@@ -65,16 +66,40 @@ export function withoutChat(store: AiStore, chatId: string): AiStore {
   return { chats, current: store.current === chatId ? (chats[0]?.id ?? null) : store.current };
 }
 
+export function isChatTurn(value: unknown): value is ChatTurn {
+  return (
+    isRecord(value) &&
+    (value["role"] === "user" || value["role"] === "assistant") &&
+    isString(value["content"])
+  );
+}
+
+function isAiThread(value: unknown): value is AiThread {
+  return (
+    isRecord(value) &&
+    isString(value["id"]) &&
+    isString(value["title"]) &&
+    isFiniteNumber(value["at"]) &&
+    isArrayOf(value["turns"], isChatTurn)
+  );
+}
+
+/** A stored chat list, checked field by field; anything else reads as no saved chats. */
+export function isAiStore(value: unknown): value is AiStore {
+  return (
+    isRecord(value) &&
+    (value["current"] === null || isString(value["current"])) &&
+    isArrayOf(value["chats"], isAiThread)
+  );
+}
+
 export function loadStore(tripId: string): AiStore {
   try {
-    const raw = localStorage.getItem(key(tripId));
-    if (raw) {
-      const store = JSON.parse(raw) as AiStore;
-      if (Array.isArray(store.chats)) return store;
-    }
+    const store = parseJson(localStorage.getItem(key(tripId)));
+    if (isAiStore(store)) return store;
     // The earlier single chat on the Analytics tab becomes the first chat.
-    const old = JSON.parse(localStorage.getItem(legacyKey(tripId)) ?? "[]") as ChatTurn[];
-    if (Array.isArray(old) && old.length) {
+    const old = parseJson(localStorage.getItem(legacyKey(tripId)));
+    if (isArrayOf(old, isChatTurn) && old.length) {
       const first = old.find((entry) => entry.role === "user");
       return {
         current: "c_legacy",

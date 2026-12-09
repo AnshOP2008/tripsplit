@@ -104,7 +104,7 @@ export function TripShell({
   useExpenseShortcut(ctx.closed, () => setAdding(true));
   const pending = ctx.isAdmin ? ctx.joinRequests.length : 0;
   const badgeFor = (tabKey: TabKey) => tabBadge(tabKey, pending, chatUnread);
-  const title = tab === "overview" ? trip.name : (NAV_BY_KEY[tab]?.title ?? trip.name);
+  const title = tab === "overview" ? trip.name : NAV_BY_KEY[tab].title;
   const runSearch = (event: React.FormEvent) => {
     event.preventDefault();
     router.replace(

@@ -8,10 +8,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   useEffect(() => {
     console.error(error);
   }, [error]);
-  const digest =
-    error instanceof Error && "digest" in error
-      ? String((error as Error & { digest?: string }).digest ?? "")
-      : "";
+  const digest = error instanceof Error && "digest" in error ? String(error.digest ?? "") : "";
   return (
     <StatusPage
       code="Oops"
