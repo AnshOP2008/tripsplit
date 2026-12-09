@@ -19,7 +19,8 @@ import { useTripCtx } from "./context";
 import type { Conversation } from "./chat";
 import { ChatImage } from "./chat-image";
 import { PollCard, PollDialog } from "./chat-poll";
-import { BillCard, BillDialog } from "./chat-bill";
+import { BillCard } from "./chat-bill";
+import { BillDialog } from "./chat-bill-form";
 
 /** The body of a chat message: text, photo, poll or bill. */
 export function MessageCard({ m }: { m: Message }) {
