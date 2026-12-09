@@ -55,10 +55,14 @@ function Fit({ points }: { points: [number, number][] }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [map]);
+  // Fit without animation: an animation frame that lands after the map is removed (leaving the
+  // page mid-zoom) would read a pane that no longer exists.
   useEffect(() => {
     const [only] = points;
-    if (points.length === 1 && only) map.setView(only, 10);
-    else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [34, 34] });
+    if (points.length === 1 && only) map.setView(only, 10, { animate: false });
+    else if (points.length > 1) {
+      map.fitBounds(L.latLngBounds(points), { padding: [34, 34], animate: false });
+    }
   }, [map, points]);
   return null;
 }
